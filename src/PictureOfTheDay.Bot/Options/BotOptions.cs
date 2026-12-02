@@ -13,7 +13,7 @@ public sealed class ScheduleOptions
     /// <summary>
     /// Target local time for daily broadcast in HH:mm format.
     /// </summary>
-    public string PublishTime { get; set; } = "10:00";
+    public string PublishTime { get; set; } = "06:00";
 
     /// <summary>
     /// IANA or Windows TimeZone ID (e.g. "Europe/Moscow" or "UTC").
