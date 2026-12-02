@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       Bot__Token: ${BOT_TOKEN}
-      Schedule__PublishTime: ${PUBLISH_TIME:-10:00}
+      Schedule__PublishTime: ${PUBLISH_TIME:-06:00}
       Schedule__TimeZoneId: ${TIME_ZONE_ID:-Europe/Moscow}
     volumes:
       - ./data:/app/data

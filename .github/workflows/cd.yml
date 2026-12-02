@@ -78,21 +78,24 @@ jobs:
 
   deploy:
     needs: build-and-publish
-    if: ${{ vars.DEPLOY_HOST != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Deploy container with BOT_TOKEN from GitHub Secrets
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           IMAGE: ghcr.io/${{ needs.build-and-publish.outputs.image_name }}:${{ needs.build-and-publish.outputs.version }}
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          USERNAME: ${{ secrets.USERNAME }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
+          if [ -z "$SSH_HOST" ]; then
+            echo "SSH_HOST secret is not set, skipping deploy."
+            exit 0
+          fi
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "${USERNAME}@${SSH_HOST}" bash -s <<EOF
             docker pull "${IMAGE}"
             docker rm -f picture-of-the-day-bot || true
             docker run -d --name picture-of-the-day-bot --restart unless-stopped \
