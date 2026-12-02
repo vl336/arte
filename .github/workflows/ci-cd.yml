@@ -5,6 +5,10 @@ on:
     branches:
       - main
       - master
+  pull_request:
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 permissions:
@@ -22,11 +26,21 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build solution
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Validate content
+        run: dotnet run --no-build --configuration Release --project src/PictureOfTheDay.ContentValidator -- Content/artworks.json Content/images
+
       - name: Run unit tests
-        run: dotnet test --configuration Release
+        run: dotnet test --no-build --configuration Release
 
   build-and-publish:
     needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     outputs:
       image_name: ${{ steps.meta.outputs.image_name }}
