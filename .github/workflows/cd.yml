@@ -86,15 +86,18 @@ jobs:
           IMAGE: ghcr.io/${{ needs.build-and-publish.outputs.image_name }}:${{ needs.build-and-publish.outputs.version }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          SSHPASS: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
           if [ -z "$DEPLOY_HOST" ]; then
             echo "DEPLOY_HOST secret is not set, skipping deploy."
             exit 0
           fi
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq sshpass
-          sshpass -e ssh -o StrictHostKeyChecking=no "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
+          ASKPASS_SCRIPT=$(mktemp)
+          trap 'rm -f "$ASKPASS_SCRIPT"' EXIT
+          chmod 700 "$ASKPASS_SCRIPT"
+          printf '#!/bin/sh\nprintenv DEPLOY_SSH_KEY\n' > "$ASKPASS_SCRIPT"
+          SSH_ASKPASS="$ASKPASS_SCRIPT" SSH_ASKPASS_REQUIRE=force \
+            ssh -o StrictHostKeyChecking=no "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
             docker pull "${IMAGE}"
             docker rm -f picture-of-the-day-bot || true
             docker run -d --name picture-of-the-day-bot --restart unless-stopped \
