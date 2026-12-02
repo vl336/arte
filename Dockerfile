@@ -27,6 +27,7 @@ WORKDIR /app
 
 COPY --from=build /app/publish ./
 COPY --from=build /src/Content ./Content
+COPY dataset/ ./dataset/
 
 RUN mkdir -p /app/data
 
