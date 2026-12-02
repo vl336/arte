@@ -9,14 +9,14 @@ COPY src/PictureOfTheDay.Bot/PictureOfTheDay.Bot.csproj src/PictureOfTheDay.Bot/
 RUN dotnet restore src/PictureOfTheDay.Bot/PictureOfTheDay.Bot.csproj && \
     dotnet restore src/PictureOfTheDay.ContentValidator/PictureOfTheDay.ContentValidator.csproj
 
-# Copy source code and content
+# Copy source code and dataset
 COPY src/ src/
-COPY Content/ Content/
+COPY dataset/ dataset/
 
-# Validate artworks.json, explanation <= 200 chars, and image file presence
+# Validate dataset.json, quiz constraints, and image file presence
 RUN dotnet run --no-restore --configuration Release \
     --project src/PictureOfTheDay.ContentValidator/PictureOfTheDay.ContentValidator.csproj \
-    -- Content/artworks.json Content/images
+    -- dataset/dataset.json dataset
 
 # Publish bot application
 RUN dotnet publish src/PictureOfTheDay.Bot/PictureOfTheDay.Bot.csproj \
@@ -26,8 +26,7 @@ FROM mcr.microsoft.com/dotnet/runtime:10.0 AS runtime
 WORKDIR /app
 
 COPY --from=build /app/publish ./
-COPY --from=build /src/Content ./Content
-COPY dataset/ ./dataset/
+COPY --from=build /src/dataset ./dataset
 
 RUN mkdir -p /app/data
 

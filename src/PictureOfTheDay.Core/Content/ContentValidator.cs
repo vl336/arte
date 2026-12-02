@@ -6,7 +6,7 @@ namespace PictureOfTheDay.Core.Content;
 public sealed record ContentValidationResult(bool IsValid, IReadOnlyList<string> Errors);
 
 /// <summary>
-/// Validates artworks.json structure, Telegram quiz constraints, and image file presence.
+/// Validates dataset.json structure, quiz option constraints, and image file presence.
 /// </summary>
 public static class ContentValidator
 {
@@ -24,85 +24,106 @@ public static class ContentValidator
     };
 
     public static ContentValidationResult ValidateFromFiles(
-        string artworksJsonPath,
-        string imagesDirectory,
-        out IReadOnlyList<Artwork> artworks)
+        string datasetJsonPath,
+        string datasetDirectory,
+        out IReadOnlyList<DatasetItem> items)
     {
-        artworks = [];
-        var errors = new List<string>();
+        items = [];
 
-        if (!File.Exists(artworksJsonPath))
+        if (!File.Exists(datasetJsonPath))
         {
-            errors.Add($"Metadata file not found: '{artworksJsonPath}'.");
-            return new ContentValidationResult(false, errors);
+            return new ContentValidationResult(false, [$"Dataset metadata file not found: '{datasetJsonPath}'."]);
         }
 
-        if (!Directory.Exists(imagesDirectory))
+        if (!Directory.Exists(datasetDirectory))
         {
-            errors.Add($"Images directory not found: '{imagesDirectory}'.");
-            return new ContentValidationResult(false, errors);
+            return new ContentValidationResult(false, [$"Dataset directory not found: '{datasetDirectory}'."]);
         }
 
-        List<Artwork>? parsed;
+        List<DatasetItem>? parsed;
         try
         {
-            var json = File.ReadAllText(artworksJsonPath);
-            parsed = JsonSerializer.Deserialize<List<Artwork>>(json, JsonOptions);
+            var json = File.ReadAllText(datasetJsonPath);
+            parsed = JsonSerializer.Deserialize<List<DatasetItem>>(json, JsonOptions);
         }
         catch (JsonException ex)
         {
-            errors.Add($"Invalid JSON in '{artworksJsonPath}': {ex.Message}");
-            return new ContentValidationResult(false, errors);
+            return new ContentValidationResult(false, [$"Invalid JSON in '{datasetJsonPath}': {ex.Message}"]);
         }
 
         if (parsed is null || parsed.Count == 0)
         {
-            errors.Add("artworks.json must contain a non-empty array of artworks.");
-            return new ContentValidationResult(false, errors);
+            return new ContentValidationResult(false, ["dataset.json must contain a non-empty array of artworks."]);
         }
 
-        var result = Validate(parsed, imagesDirectory);
-        artworks = parsed;
+        var result = Validate(parsed, datasetDirectory);
+        items = parsed;
         return result;
     }
 
     public static ContentValidationResult Validate(
-        IEnumerable<Artwork> artworks,
-        string imagesDirectory)
+        IEnumerable<DatasetItem> items,
+        string datasetDirectory)
     {
         var errors = new List<string>();
-        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var seenDates = new HashSet<DateOnly>();
-        var fullImagesRoot = Path.GetFullPath(imagesDirectory);
+        var seenIds = new HashSet<int>();
+        var distinctAuthors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var distinctTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var fullDatasetRoot = Path.GetFullPath(datasetDirectory);
         var index = 0;
 
-        foreach (var artwork in artworks)
+        foreach (var item in items)
         {
-            var prefix = $"Artwork[{index}] (Id='{artwork.Id}')";
+            var prefix = $"DatasetItem[{index}] (Id={item.Id})";
 
-            if (string.IsNullOrWhiteSpace(artwork.Id))
+            if (item.Id <= 0)
             {
-                errors.Add($"{prefix}: Id is required.");
+                errors.Add($"{prefix}: Id must be a positive integer.");
             }
-            else if (!seenIds.Add(artwork.Id))
+            else if (!seenIds.Add(item.Id))
             {
-                errors.Add($"{prefix}: Duplicate Id '{artwork.Id}'.");
-            }
-
-            if (artwork.PublishDate == default)
-            {
-                errors.Add($"{prefix}: PublishDate is required (format YYYY-MM-DD).");
-            }
-            else if (!seenDates.Add(artwork.PublishDate))
-            {
-                errors.Add($"{prefix}: Duplicate PublishDate '{artwork.PublishDate:yyyy-MM-dd}'.");
+                errors.Add($"{prefix}: Duplicate Id {item.Id}.");
             }
 
-            ValidateImageFile(prefix, artwork.ImageFile, fullImagesRoot, errors);
-            ValidateQuiz($"{prefix}.AuthorQuiz", artwork.AuthorQuiz, errors);
-            ValidateQuiz($"{prefix}.TitleQuiz", artwork.TitleQuiz, errors);
+            if (string.IsNullOrWhiteSpace(item.Title))
+            {
+                errors.Add($"{prefix}: Title is required.");
+            }
+            else if (item.Title.Length > MaxOptionLength)
+            {
+                errors.Add($"{prefix}: Title length ({item.Title.Length}) exceeds Telegram quiz option limit of {MaxOptionLength}.");
+            }
+            else
+            {
+                distinctTitles.Add(item.Title.Trim());
+            }
+
+            if (string.IsNullOrWhiteSpace(item.Author))
+            {
+                errors.Add($"{prefix}: Author is required.");
+            }
+            else if (item.Author.Length > MaxOptionLength)
+            {
+                errors.Add($"{prefix}: Author length ({item.Author.Length}) exceeds Telegram quiz option limit of {MaxOptionLength}.");
+            }
+            else
+            {
+                distinctAuthors.Add(item.Author.Trim());
+            }
+
+            ValidateImageFile(prefix, item.File, fullDatasetRoot, errors);
 
             index++;
+        }
+
+        if (distinctAuthors.Count < MinOptionsCount)
+        {
+            errors.Add($"Dataset must contain at least {MinOptionsCount} distinct authors to generate author quizzes (found {distinctAuthors.Count}).");
+        }
+
+        if (distinctTitles.Count < MinOptionsCount)
+        {
+            errors.Add($"Dataset must contain at least {MinOptionsCount} distinct titles to generate title quizzes (found {distinctTitles.Count}).");
         }
 
         return new ContentValidationResult(errors.Count == 0, errors);
@@ -111,73 +132,26 @@ public static class ContentValidator
     private static void ValidateImageFile(
         string prefix,
         string imageFile,
-        string fullImagesRoot,
+        string fullDatasetRoot,
         List<string> errors)
     {
         if (string.IsNullOrWhiteSpace(imageFile))
         {
-            errors.Add($"{prefix}: ImageFile is required.");
+            errors.Add($"{prefix}: File is required.");
             return;
         }
 
-        var combinedPath = Path.GetFullPath(Path.Combine(fullImagesRoot, imageFile));
-        if (!combinedPath.StartsWith(fullImagesRoot, StringComparison.OrdinalIgnoreCase))
+        var normalizedRelative = imageFile.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+        var combinedPath = Path.GetFullPath(Path.Combine(fullDatasetRoot, normalizedRelative));
+        if (!combinedPath.StartsWith(fullDatasetRoot, StringComparison.OrdinalIgnoreCase))
         {
-            errors.Add($"{prefix}: ImageFile '{imageFile}' must reside inside '{fullImagesRoot}'.");
+            errors.Add($"{prefix}: File '{imageFile}' must reside inside '{fullDatasetRoot}'.");
             return;
         }
 
         if (!File.Exists(combinedPath))
         {
             errors.Add($"{prefix}: Image file not found at '{combinedPath}'.");
-        }
-    }
-
-    private static void ValidateQuiz(string prefix, QuizQuestion? quiz, List<string> errors)
-    {
-        if (quiz is null)
-        {
-            errors.Add($"{prefix}: Quiz object is required.");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(quiz.Question))
-        {
-            errors.Add($"{prefix}: Question is required.");
-        }
-        else if (quiz.Question.Length > MaxQuestionLength)
-        {
-            errors.Add($"{prefix}: Question length ({quiz.Question.Length}) exceeds Telegram limit of {MaxQuestionLength}.");
-        }
-
-        if (quiz.Options is null || quiz.Options.Count < MinOptionsCount || quiz.Options.Count > MaxOptionsCount)
-        {
-            errors.Add($"{prefix}: Options must contain between {MinOptionsCount} and {MaxOptionsCount} items.");
-        }
-        else
-        {
-            for (var i = 0; i < quiz.Options.Count; i++)
-            {
-                var option = quiz.Options[i];
-                if (string.IsNullOrWhiteSpace(option))
-                {
-                    errors.Add($"{prefix}.Options[{i}]: Option cannot be empty.");
-                }
-                else if (option.Length > MaxOptionLength)
-                {
-                    errors.Add($"{prefix}.Options[{i}]: Option length ({option.Length}) exceeds Telegram limit of {MaxOptionLength}.");
-                }
-            }
-
-            if (quiz.CorrectOptionId < 0 || quiz.CorrectOptionId >= quiz.Options.Count)
-            {
-                errors.Add($"{prefix}: CorrectOptionId ({quiz.CorrectOptionId}) is out of range [0..{quiz.Options.Count - 1}].");
-            }
-        }
-
-        if (quiz.Explanation is not null && quiz.Explanation.Length > MaxExplanationLength)
-        {
-            errors.Add($"{prefix}: Explanation length ({quiz.Explanation.Length}) exceeds limit of {MaxExplanationLength} characters.");
         }
     }
 }

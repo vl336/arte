@@ -1,12 +1,35 @@
 namespace PictureOfTheDay.Core.Models;
 
+using System.Text.Json.Serialization;
+
+/// <summary>
+/// Represents an artwork entry in dataset/dataset.json.
+/// </summary>
+public sealed class DatasetItem
+{
+    public int Id { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string Author { get; init; } = string.Empty;
+    public string Period { get; init; } = string.Empty;
+    public string Description { get; init; } = string.Empty;
+    public string File { get; init; } = string.Empty;
+
+    [JsonPropertyName("wiki_title")]
+    public string? WikiTitle { get; init; }
+
+    [JsonPropertyName("wiki_url")]
+    public string? WikiUrl { get; init; }
+
+    [JsonPropertyName("image_url")]
+    public string? ImageUrl { get; init; }
+}
+
 /// <summary>
 /// Represents a daily artwork release with its image and two quiz polls.
 /// </summary>
 public sealed class Artwork
 {
     public string Id { get; init; } = string.Empty;
-    public DateOnly PublishDate { get; init; }
     public string ImageFile { get; init; } = string.Empty;
     public QuizQuestion AuthorQuiz { get; init; } = new();
     public QuizQuestion TitleQuiz { get; init; } = new();

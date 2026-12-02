@@ -33,19 +33,7 @@ jobs:
         run: dotnet build --no-restore --configuration Release
 
       - name: Validate content
-        run: dotnet run --no-build --configuration Release --project src/PictureOfTheDay.ContentValidator -- Content/artworks.json Content/images
-
-      - name: Validate dataset
-        run: |
-          python3 -c '
-          import json, pathlib
-          root = pathlib.Path("dataset")
-          items = json.loads((root / "dataset.json").read_text(encoding="utf-8"))
-          assert isinstance(items, list) and len(items) > 0, "dataset.json must be a non-empty list"
-          missing = [item["file"] for item in items if not (root / item["file"]).is_file()]
-          assert not missing, f"Missing dataset images: {missing}"
-          print(f"Validated {len(items)} dataset items.")
-          '
+        run: dotnet run --no-build --configuration Release --project src/PictureOfTheDay.ContentValidator -- dataset/dataset.json dataset
 
       - name: Run unit tests
         run: dotnet test --no-build --configuration Release

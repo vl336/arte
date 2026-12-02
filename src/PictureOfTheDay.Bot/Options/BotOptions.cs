@@ -25,10 +25,3 @@ public sealed class ScheduleOptions
     /// </summary>
     public TimeSpan CheckInterval { get; set; } = TimeSpan.FromMinutes(5);
 }
-
-public sealed class ContentOptions
-{
-    public const string SectionName = "Content";
-    public string ArtworksJsonPath { get; set; } = Path.Combine("Content", "artworks.json");
-    public string ImagesDirectory { get; set; } = Path.Combine("Content", "images");
-}

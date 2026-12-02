@@ -29,11 +29,7 @@ if (!string.IsNullOrWhiteSpace(sqliteBuilder.DataSource) && sqliteBuilder.DataSo
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 
-builder.Services.AddSingleton<IContentCatalog>(sp =>
-{
-    var contentOptions = sp.GetRequiredService<IOptions<ContentOptions>>().Value;
-    return new ContentCatalog(contentOptions.ArtworksJsonPath, contentOptions.ImagesDirectory);
-});
+builder.Services.AddSingleton<IContentCatalog, ContentCatalog>();
 
 builder.Services.AddSingleton<ITelegramBotClient>(sp =>
 {

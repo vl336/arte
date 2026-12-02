@@ -20,7 +20,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         modelBuilder.Entity<SentHistory>(entity =>
         {
-            entity.HasKey(x => new { x.ArtworkId, x.ChatId });
+            entity.HasKey(x => new { x.ArtworkId, x.ChatId, x.PublishDate });
             entity.Property(x => x.ArtworkId).HasMaxLength(128).IsRequired();
             entity.Property(x => x.PublishDate).IsRequired();
             entity.Property(x => x.UpdatedAt).IsRequired();

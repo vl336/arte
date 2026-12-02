@@ -13,11 +13,11 @@ Telegram-бот «Картина дня» на базе **C# (.NET 10)**, **Tele
 
 ## Добавление контента
 
-1. Поместите изображение картины в `Content/images/`.
-2. Добавьте запись в `Content/artworks.json` (лимит `explanation` — до 200 символов).
+1. Поместите изображение картины в `dataset/images/`.
+2. Добавьте запись в `dataset/dataset.json` (`id`, `title`, `author`, `period`, `description`, `file`). Вопросы викторины по автору и названию формируются автоматически из датасета с суточной ротацией.
 3. Проверьте контент локально:
    ```bash
-   dotnet run --project src/PictureOfTheDay.ContentValidator -- Content/artworks.json Content/images
+   dotnet run --project src/PictureOfTheDay.ContentValidator -- dataset/dataset.json dataset
    ```
 
 ## Запуск в Docker
@@ -27,7 +27,7 @@ Telegram-бот «Картина дня» на базе **C# (.NET 10)**, **Tele
    ```bash
    docker compose up -d --build
    ```
-   Во время `docker build` автоматически выполняется валидация `Content/artworks.json` и файлов в `Content/images/`. База данных `bot.db` хранится в `./data` (volume `/app/data`).
+   Во время `docker build` автоматически выполняется валидация `dataset/dataset.json` и файлов в `dataset/images/`. База данных `bot.db` хранится в `./data` (volume `/app/data`).
 
 ## Тесты
 

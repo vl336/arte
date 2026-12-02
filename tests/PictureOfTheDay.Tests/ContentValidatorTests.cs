@@ -10,6 +10,7 @@ public sealed class ContentValidatorTests : IDisposable
     public ContentValidatorTests()
     {
         Directory.CreateDirectory(_tempDir);
+        Directory.CreateDirectory(Path.Combine(_tempDir, "images"));
     }
 
     public void Dispose()
@@ -21,127 +22,125 @@ public sealed class ContentValidatorTests : IDisposable
     }
 
     [Fact]
-    public void Validate_ValidArtwork_ReturnsSuccess()
+    public void Validate_ValidDataset_ReturnsSuccess()
     {
-        var imagePath = Path.Combine(_tempDir, "pic.png");
-        File.WriteAllBytes(imagePath, [1, 2, 3]);
+        CreateImage("images/1.jpg");
+        CreateImage("images/2.jpg");
 
-        var artwork = CreateValidArtwork("art-1", new DateOnly(2026, 12, 2), "pic.png");
-        var result = ContentValidator.Validate([artwork], _tempDir);
+        var items = new[]
+        {
+            CreateItem(1, "Автор 1", "Картина 1", "images/1.jpg"),
+            CreateItem(2, "Автор 2", "Картина 2", "images/2.jpg")
+        };
+
+        var result = ContentValidator.Validate(items, _tempDir);
 
         Assert.True(result.IsValid);
         Assert.Empty(result.Errors);
     }
 
     [Fact]
-    public void Validate_ExplanationExceeds200Chars_ReturnsError()
-    {
-        var imagePath = Path.Combine(_tempDir, "pic.png");
-        File.WriteAllBytes(imagePath, [1, 2, 3]);
-
-        var artwork = new Artwork
-        {
-            Id = "art-1",
-            PublishDate = new DateOnly(2026, 12, 2),
-            ImageFile = "pic.png",
-            AuthorQuiz = new QuizQuestion
-            {
-                Question = "Кто автор?",
-                Options = ["A", "B"],
-                CorrectOptionId = 0,
-                Explanation = new string('x', 201)
-            },
-            TitleQuiz = new QuizQuestion
-            {
-                Question = "Название?",
-                Options = ["X", "Y"],
-                CorrectOptionId = 1,
-                Explanation = "OK"
-            }
-        };
-
-        var result = ContentValidator.Validate([artwork], _tempDir);
-
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.Contains("Explanation length (201)"));
-    }
-
-    [Fact]
     public void Validate_MissingImageFile_ReturnsError()
     {
-        var artwork = CreateValidArtwork("art-1", new DateOnly(2026, 12, 2), "missing.png");
-        var result = ContentValidator.Validate([artwork], _tempDir);
+        CreateImage("images/1.jpg");
+
+        var items = new[]
+        {
+            CreateItem(1, "Автор 1", "Картина 1", "images/1.jpg"),
+            CreateItem(2, "Автор 2", "Картина 2", "images/missing.jpg")
+        };
+
+        var result = ContentValidator.Validate(items, _tempDir);
 
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.Contains("Image file not found"));
     }
 
     [Fact]
-    public void Validate_DuplicatePublishDate_ReturnsError()
+    public void Validate_DuplicateId_ReturnsError()
     {
-        var imagePath = Path.Combine(_tempDir, "pic.png");
-        File.WriteAllBytes(imagePath, [1, 2, 3]);
+        CreateImage("images/1.jpg");
+        CreateImage("images/2.jpg");
 
-        var a1 = CreateValidArtwork("art-1", new DateOnly(2026, 12, 2), "pic.png");
-        var a2 = CreateValidArtwork("art-2", new DateOnly(2026, 12, 2), "pic.png");
+        var items = new[]
+        {
+            CreateItem(1, "Автор 1", "Картина 1", "images/1.jpg"),
+            CreateItem(1, "Автор 2", "Картина 2", "images/2.jpg")
+        };
 
-        var result = ContentValidator.Validate([a1, a2], _tempDir);
+        var result = ContentValidator.Validate(items, _tempDir);
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.Contains("Duplicate PublishDate"));
+        Assert.Contains(result.Errors, e => e.Contains("Duplicate Id 1"));
     }
 
     [Fact]
-    public void Validate_InvalidCorrectOptionId_ReturnsError()
+    public void Validate_TitleExceeds100Chars_ReturnsError()
     {
-        var imagePath = Path.Combine(_tempDir, "pic.png");
-        File.WriteAllBytes(imagePath, [1, 2, 3]);
+        CreateImage("images/1.jpg");
+        CreateImage("images/2.jpg");
 
-        var artwork = new Artwork
+        var items = new[]
         {
-            Id = "art-1",
-            PublishDate = new DateOnly(2026, 12, 2),
-            ImageFile = "pic.png",
-            AuthorQuiz = new QuizQuestion
-            {
-                Question = "Кто автор?",
-                Options = ["A", "B"],
-                CorrectOptionId = 5,
-                Explanation = "OK"
-            },
-            TitleQuiz = new QuizQuestion
-            {
-                Question = "Название?",
-                Options = ["X", "Y"],
-                CorrectOptionId = 0,
-                Explanation = "OK"
-            }
+            CreateItem(1, "Автор 1", new string('A', 101), "images/1.jpg"),
+            CreateItem(2, "Автор 2", "Картина 2", "images/2.jpg")
         };
 
-        var result = ContentValidator.Validate([artwork], _tempDir);
+        var result = ContentValidator.Validate(items, _tempDir);
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.Contains("CorrectOptionId (5) is out of range"));
+        Assert.Contains(result.Errors, e => e.Contains("Title length (101)"));
     }
 
-    private static Artwork CreateValidArtwork(string id, DateOnly date, string imageFile) => new()
+    [Fact]
+    public void Validate_SingleAuthorAcrossDataset_ReturnsError()
+    {
+        CreateImage("images/1.jpg");
+        CreateImage("images/2.jpg");
+
+        var items = new[]
+        {
+            CreateItem(1, "Один автор", "Картина 1", "images/1.jpg"),
+            CreateItem(2, "Один автор", "Картина 2", "images/2.jpg")
+        };
+
+        var result = ContentValidator.Validate(items, _tempDir);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("distinct authors"));
+    }
+
+    [Fact]
+    public void Validate_PathTraversalInFile_ReturnsError()
+    {
+        CreateImage("images/1.jpg");
+
+        var items = new[]
+        {
+            CreateItem(1, "Автор 1", "Картина 1", "images/1.jpg"),
+            CreateItem(2, "Автор 2", "Картина 2", "../outside.jpg")
+        };
+
+        var result = ContentValidator.Validate(items, _tempDir);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("must reside inside"));
+    }
+
+    private void CreateImage(string relativePath)
+    {
+        var fullPath = Path.Combine(_tempDir, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        File.WriteAllBytes(fullPath, [1, 2, 3]);
+    }
+
+    private static DatasetItem CreateItem(int id, string author, string title, string file) => new()
     {
         Id = id,
-        PublishDate = date,
-        ImageFile = imageFile,
-        AuthorQuiz = new QuizQuestion
-        {
-            Question = "Кто автор?",
-            Options = ["А", "Б"],
-            CorrectOptionId = 0,
-            Explanation = "Краткое пояснение."
-        },
-        TitleQuiz = new QuizQuestion
-        {
-            Question = "Как называется?",
-            Options = ["В", "Г"],
-            CorrectOptionId = 1,
-            Explanation = "Краткое пояснение."
-        }
+        Author = author,
+        Title = title,
+        Period = "XIX век",
+        Description = "Описание картины.",
+        File = file
     };
 }
