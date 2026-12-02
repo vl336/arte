@@ -29,18 +29,15 @@ public static class ContentValidator
         out IReadOnlyList<DatasetItem> items)
     {
         items = [];
-        var errors = new List<string>();
 
         if (!File.Exists(datasetJsonPath))
         {
-            errors.Add($"Dataset metadata file not found: '{datasetJsonPath}'.");
-            return new ContentValidationResult(false, errors);
+            return new ContentValidationResult(false, [$"Dataset metadata file not found: '{datasetJsonPath}'."]);
         }
 
         if (!Directory.Exists(datasetDirectory))
         {
-            errors.Add($"Dataset directory not found: '{datasetDirectory}'.");
-            return new ContentValidationResult(false, errors);
+            return new ContentValidationResult(false, [$"Dataset directory not found: '{datasetDirectory}'."]);
         }
 
         List<DatasetItem>? parsed;
@@ -51,14 +48,12 @@ public static class ContentValidator
         }
         catch (JsonException ex)
         {
-            errors.Add($"Invalid JSON in '{datasetJsonPath}': {ex.Message}");
-            return new ContentValidationResult(false, errors);
+            return new ContentValidationResult(false, [$"Invalid JSON in '{datasetJsonPath}': {ex.Message}"]);
         }
 
         if (parsed is null || parsed.Count == 0)
         {
-            errors.Add("dataset.json must contain a non-empty array of artworks.");
-            return new ContentValidationResult(false, errors);
+            return new ContentValidationResult(false, ["dataset.json must contain a non-empty array of artworks."]);
         }
 
         var result = Validate(parsed, datasetDirectory);
