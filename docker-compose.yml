@@ -1,0 +1,11 @@
+services:
+  bot:
+    build: .
+    container_name: picture-of-the-day-bot
+    restart: unless-stopped
+    environment:
+      Bot__Token: ${BOT_TOKEN}
+      Schedule__PublishTime: ${PUBLISH_TIME:-10:00}
+      Schedule__TimeZoneId: ${TIME_ZONE_ID:-Europe/Moscow}
+    volumes:
+      - ./data:/app/data

@@ -1,0 +1,259 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using PictureOfTheDay.Bot.Data;
+using PictureOfTheDay.Bot.Data.Entities;
+using PictureOfTheDay.Bot.Options;
+using PictureOfTheDay.Bot.Services;
+using PictureOfTheDay.Core.Content;
+using PictureOfTheDay.Core.Models;
+
+namespace PictureOfTheDay.Tests;
+
+public sealed class DailyBroadcastServiceTests : IAsyncLifetime
+{
+    private readonly SqliteConnection _connection;
+    private readonly ServiceProvider _serviceProvider;
+    private readonly FakeTimeProvider _timeProvider;
+    private readonly FakeTelegramSender _sender;
+    private readonly FakeContentCatalog _catalog;
+
+    public DailyBroadcastServiceTests()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        _connection.Open();
+
+        _timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 9, 55, 0, TimeSpan.Zero));
+        _sender = new FakeTelegramSender();
+        _catalog = new FakeContentCatalog();
+
+        var services = new ServiceCollection();
+        services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
+        _serviceProvider = services.BuildServiceProvider();
+    }
+
+    public async Task InitializeAsync()
+    {
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _serviceProvider.DisposeAsync();
+        await _connection.DisposeAsync();
+    }
+
+    private DailyBroadcastService CreateService(string publishTime = "10:00", string timeZoneId = "UTC")
+    {
+        var options = Microsoft.Extensions.Options.Options.Create(new ScheduleOptions
+        {
+            PublishTime = publishTime,
+            TimeZoneId = timeZoneId,
+            CheckInterval = TimeSpan.FromMinutes(5)
+        });
+
+        return new DailyBroadcastService(
+            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _catalog,
+            _sender,
+            _timeProvider,
+            options,
+            NullLogger<DailyBroadcastService>.Instance);
+    }
+
+    [Fact]
+    public async Task ProcessTickAsync_BeforeTargetTime_DoesNotSendAnything()
+    {
+        await SeedSubscriberAsync(chatId: 1001, isActive: true);
+        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
+
+        var service = CreateService("10:00", "UTC");
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        Assert.Empty(_sender.SentEvents);
+    }
+
+    [Fact]
+    public async Task ProcessTickAsync_AtOrAfterTargetTime_SendsAll3MessagesAndRecordsHistory()
+    {
+        await SeedSubscriberAsync(chatId: 1001, isActive: true);
+        await SeedSubscriberAsync(chatId: 1002, isActive: false); // inactive must be skipped
+        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
+
+        _timeProvider.Advance(TimeSpan.FromMinutes(7)); // 10:02 UTC >= 10:00 UTC
+        var service = CreateService("10:00", "UTC");
+
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        Assert.Equal(3, _sender.SentEvents.Count);
+        Assert.Equal("photo:1001", _sender.SentEvents[0]);
+        Assert.Equal("poll:1001:author?", _sender.SentEvents[1]);
+        Assert.Equal("poll:1001:title?", _sender.SentEvents[2]);
+
+        // Second tick on same day must not resend
+        await service.ProcessTickAsync(CancellationToken.None);
+        Assert.Equal(3, _sender.SentEvents.Count);
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var history = await db.SentHistory.SingleAsync();
+        Assert.True(history.IsPhotoSent);
+        Assert.True(history.IsAuthorQuizSent);
+        Assert.True(history.IsTitleQuizSent);
+    }
+
+    [Fact]
+    public async Task ProcessTickAsync_PartialDeliveryFailure_ResumesOnlyMissingSteps()
+    {
+        await SeedSubscriberAsync(chatId: 2001, isActive: true);
+        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
+
+        _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 10:05 UTC
+        var service = CreateService("10:00", "UTC");
+
+        // Fail on the 2nd message (AuthorQuiz)
+        _sender.FailOnCallNumber = 2;
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        Assert.Single(_sender.SentEvents);
+        Assert.Equal("photo:2001", _sender.SentEvents[0]);
+
+        // Recover and run next tick -> should send ONLY author quiz and title quiz
+        _sender.FailOnCallNumber = null;
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        Assert.Equal(3, _sender.SentEvents.Count);
+        Assert.Equal("poll:2001:author?", _sender.SentEvents[1]);
+        Assert.Equal("poll:2001:title?", _sender.SentEvents[2]);
+    }
+
+    [Fact]
+    public async Task ProcessTickAsync_BotBlockedByUser_DeactivatesSubscriber()
+    {
+        await SeedSubscriberAsync(chatId: 3001, isActive: true);
+        await SeedSubscriberAsync(chatId: 3002, isActive: true);
+        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
+
+        _sender.BlockedChatIds.Add(3001);
+        _timeProvider.Advance(TimeSpan.FromMinutes(10));
+        var service = CreateService("10:00", "UTC");
+
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        // 3002 still received all 3 messages
+        Assert.Equal(3, _sender.SentEvents.Count);
+        Assert.All(_sender.SentEvents, e => Assert.Contains(":3002", e));
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var blockedSub = await db.Subscribers.SingleAsync(s => s.ChatId == 3001);
+        Assert.False(blockedSub.IsActive);
+    }
+
+    [Fact]
+    public async Task ProcessTickAsync_NextDayRollover_DeliversNextDayArtwork()
+    {
+        await SeedSubscriberAsync(chatId: 4001, isActive: true);
+        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
+        _catalog.Add(CreateArtwork("art-2", new DateOnly(2026, 12, 3)));
+
+        _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 2026-12-02 10:05
+        var service = CreateService("10:00", "UTC");
+
+        await service.ProcessTickAsync(CancellationToken.None);
+        Assert.Equal(3, _sender.SentEvents.Count);
+
+        // Advance 24 hours -> 2026-12-03 10:05
+        _timeProvider.Advance(TimeSpan.FromDays(1));
+        await service.ProcessTickAsync(CancellationToken.None);
+        Assert.Equal(6, _sender.SentEvents.Count);
+    }
+
+    private async Task SeedSubscriberAsync(long chatId, bool isActive)
+    {
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Subscribers.Add(new Subscriber
+        {
+            ChatId = chatId,
+            SubscribedAt = _timeProvider.GetUtcNow(),
+            IsActive = isActive
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private static Artwork CreateArtwork(string id, DateOnly date) => new()
+    {
+        Id = id,
+        PublishDate = date,
+        ImageFile = $"{id}.png",
+        AuthorQuiz = new QuizQuestion
+        {
+            Question = "author?",
+            Options = ["A", "B"],
+            CorrectOptionId = 0,
+            Explanation = "A"
+        },
+        TitleQuiz = new QuizQuestion
+        {
+            Question = "title?",
+            Options = ["X", "Y"],
+            CorrectOptionId = 1,
+            Explanation = "Y"
+        }
+    };
+
+    private sealed class FakeContentCatalog : IContentCatalog
+    {
+        private readonly Dictionary<DateOnly, Artwork> _items = new();
+        public void Add(Artwork artwork) => _items[artwork.PublishDate] = artwork;
+        public Artwork? GetByDate(DateOnly date) => _items.GetValueOrDefault(date);
+        public string GetImagePath(Artwork artwork) => artwork.ImageFile;
+    }
+
+    private sealed class FakeTelegramSender : ITelegramSender
+    {
+        private int _callCounter;
+        public List<string> SentEvents { get; } = [];
+        public HashSet<long> BlockedChatIds { get; } = [];
+        public int? FailOnCallNumber { get; set; }
+
+        public Task SendPhotoAsync(long chatId, string imagePath, CancellationToken cancellationToken)
+        {
+            CheckFailures(chatId);
+            SentEvents.Add($"photo:{chatId}");
+            return Task.CompletedTask;
+        }
+
+        public Task SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
+        {
+            CheckFailures(chatId);
+            SentEvents.Add($"poll:{chatId}:{quiz.Question}");
+            return Task.CompletedTask;
+        }
+
+        public Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken)
+        {
+            SentEvents.Add($"text:{chatId}:{text}");
+            return Task.CompletedTask;
+        }
+
+        private void CheckFailures(long chatId)
+        {
+            _callCounter++;
+            if (BlockedChatIds.Contains(chatId))
+            {
+                throw new BotBlockedByUserException(chatId, new InvalidOperationException("Forbidden"));
+            }
+
+            if (FailOnCallNumber == _callCounter)
+            {
+                throw new InvalidOperationException("Simulated network error");
+            }
+        }
+    }
+}
