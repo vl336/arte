@@ -87,6 +87,8 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
         run: |
           if [ -z "$DEPLOY_HOST" ]; then
             echo "DEPLOY_HOST secret is not set, skipping deploy."
@@ -98,6 +100,8 @@ jobs:
           printf '#!/bin/sh\nprintenv DEPLOY_SSH_KEY\n' > "$ASKPASS_SCRIPT"
           SSH_ASKPASS="$ASKPASS_SCRIPT" SSH_ASKPASS_REQUIRE=force \
             ssh -o StrictHostKeyChecking=no "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
+            set -e
+            echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
             docker pull "${IMAGE}"
             docker rm -f picture-of-the-day-bot || true
             docker run -d --name picture-of-the-day-bot --restart unless-stopped \
