@@ -33,7 +33,7 @@ jobs:
         run: dotnet build --no-restore --configuration Release
 
       - name: Validate content
-        run: dotnet run --no-build --configuration Release --project src/PictureOfTheDay.ContentValidator -- Content/artworks.json Content/images
+        run: dotnet run --no-build --configuration Release --project src/PictureOfTheDay.ContentValidator -- dataset/dataset.json dataset
 
       - name: Validate dataset
         run: |

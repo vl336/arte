@@ -32,7 +32,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connect
 builder.Services.AddSingleton<IContentCatalog>(sp =>
 {
     var contentOptions = sp.GetRequiredService<IOptions<ContentOptions>>().Value;
-    return new ContentCatalog(contentOptions.ArtworksJsonPath, contentOptions.ImagesDirectory);
+    return new ContentCatalog(contentOptions.DatasetJsonPath, contentOptions.DatasetDirectory);
 });
 
 builder.Services.AddSingleton<ITelegramBotClient>(sp =>

@@ -29,6 +29,6 @@ public sealed class ScheduleOptions
 public sealed class ContentOptions
 {
     public const string SectionName = "Content";
-    public string ArtworksJsonPath { get; set; } = Path.Combine("Content", "artworks.json");
-    public string ImagesDirectory { get; set; } = Path.Combine("Content", "images");
+    public string DatasetJsonPath { get; set; } = Path.Combine("dataset", "dataset.json");
+    public string DatasetDirectory { get; set; } = "dataset";
 }

@@ -69,7 +69,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
     public async Task ProcessTickAsync_BeforeTargetTime_DoesNotSendAnything()
     {
         await SeedSubscriberAsync(chatId: 1001, isActive: true);
-        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
 
         var service = CreateService("10:00", "UTC");
         await service.ProcessTickAsync(CancellationToken.None);
@@ -82,7 +82,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
     {
         await SeedSubscriberAsync(chatId: 1001, isActive: true);
         await SeedSubscriberAsync(chatId: 1002, isActive: false); // inactive must be skipped
-        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
 
         _timeProvider.Advance(TimeSpan.FromMinutes(7)); // 10:02 UTC >= 10:00 UTC
         var service = CreateService("10:00", "UTC");
@@ -110,7 +110,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
     public async Task ProcessTickAsync_PartialDeliveryFailure_ResumesOnlyMissingSteps()
     {
         await SeedSubscriberAsync(chatId: 2001, isActive: true);
-        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
 
         _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 10:05 UTC
         var service = CreateService("10:00", "UTC");
@@ -136,7 +136,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
     {
         await SeedSubscriberAsync(chatId: 3001, isActive: true);
         await SeedSubscriberAsync(chatId: 3002, isActive: true);
-        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
 
         _sender.BlockedChatIds.Add(3001);
         _timeProvider.Advance(TimeSpan.FromMinutes(10));
@@ -158,8 +158,8 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
     public async Task ProcessTickAsync_NextDayRollover_DeliversNextDayArtwork()
     {
         await SeedSubscriberAsync(chatId: 4001, isActive: true);
-        _catalog.Add(CreateArtwork("art-1", new DateOnly(2026, 12, 2)));
-        _catalog.Add(CreateArtwork("art-2", new DateOnly(2026, 12, 3)));
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
+        _catalog.Add(new DateOnly(2026, 12, 3), CreateArtwork("art-2"));
 
         _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 2026-12-02 10:05
         var service = CreateService("10:00", "UTC");
@@ -186,10 +186,9 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
-    private static Artwork CreateArtwork(string id, DateOnly date) => new()
+    private static Artwork CreateArtwork(string id) => new()
     {
         Id = id,
-        PublishDate = date,
         ImageFile = $"{id}.png",
         AuthorQuiz = new QuizQuestion
         {
@@ -210,7 +209,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
     private sealed class FakeContentCatalog : IContentCatalog
     {
         private readonly Dictionary<DateOnly, Artwork> _items = new();
-        public void Add(Artwork artwork) => _items[artwork.PublishDate] = artwork;
+        public void Add(DateOnly date, Artwork artwork) => _items[date] = artwork;
         public Artwork? GetByDate(DateOnly date) => _items.GetValueOrDefault(date);
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
     }
