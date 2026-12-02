@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.Options;
 using PictureOfTheDay.Core.Models;
 
 namespace PictureOfTheDay.Core.Content;
@@ -20,6 +21,11 @@ public sealed class ContentCatalog : IContentCatalog
     private readonly IReadOnlyList<string> _distinctAuthors;
     private readonly IReadOnlyList<string> _distinctTitles;
     private readonly string _datasetDirectory;
+
+    public ContentCatalog(IOptions<ContentOptions> options)
+        : this(options.Value.DatasetJsonPath, options.Value.DatasetDirectory)
+    {
+    }
 
     public ContentCatalog(string datasetJsonPath, string datasetDirectory)
     {
