@@ -198,6 +198,15 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-daily-3"));
 
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(999, "/daily"), CancellationToken.None);
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer
+            {
+                PollId = "poll-999-1",
+                OptionIds = [0]
+            }
+        }, CancellationToken.None);
+
         _timeProvider.Advance(TimeSpan.FromSeconds(15));
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(999, "/daily"), CancellationToken.None);
 
@@ -211,8 +220,12 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         Assert.True(history.IsTitleQuizSent);
         Assert.Equal("poll-999-3", history.AuthorPollId);
         Assert.Equal(0, history.AuthorCorrectOptionId);
+        Assert.Null(history.AuthorSelectedOptionId);
+        Assert.Null(history.AuthorAnsweredAt);
         Assert.Equal("poll-999-4", history.TitlePollId);
         Assert.Equal(1, history.TitleCorrectOptionId);
+        Assert.Null(history.TitleSelectedOptionId);
+        Assert.Null(history.TitleAnsweredAt);
     }
 
     [Fact]

@@ -251,7 +251,7 @@ public sealed class TelegramUpdateHandler(
 
     private async Task HandlePollAnswerAsync(PollAnswer pollAnswer, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(pollAnswer.PollId) || pollAnswer.OptionIds.Length == 0)
+        if (string.IsNullOrWhiteSpace(pollAnswer.PollId) || pollAnswer.OptionIds is not { Length: > 0 })
         {
             return;
         }
@@ -259,39 +259,35 @@ public sealed class TelegramUpdateHandler(
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var history = await db.SentHistory
-            .FirstOrDefaultAsync(
-                h => h.AuthorPollId == pollAnswer.PollId || h.TitlePollId == pollAnswer.PollId,
-                cancellationToken);
-
-        if (history is null)
-        {
-            logger.LogDebug("Received PollAnswer for unknown PollId {PollId}.", pollAnswer.PollId);
-            return;
-        }
-
         var selectedOptionId = pollAnswer.OptionIds[0];
         var now = timeProvider.GetUtcNow();
 
-        if (history.AuthorPollId == pollAnswer.PollId)
+        var authorUpdated = await db.SentHistory
+            .Where(h => h.AuthorPollId == pollAnswer.PollId && h.AuthorSelectedOptionId == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(h => h.AuthorSelectedOptionId, selectedOptionId)
+                    .SetProperty(h => h.AuthorAnsweredAt, now)
+                    .SetProperty(h => h.UpdatedAt, now),
+                cancellationToken);
+
+        if (authorUpdated > 0)
         {
-            if (history.AuthorSelectedOptionId is null)
-            {
-                history.AuthorSelectedOptionId = selectedOptionId;
-                history.AuthorAnsweredAt = now;
-                history.UpdatedAt = now;
-                await db.SaveChangesAsync(cancellationToken);
-            }
+            return;
         }
-        else if (history.TitlePollId == pollAnswer.PollId)
+
+        var titleUpdated = await db.SentHistory
+            .Where(h => h.TitlePollId == pollAnswer.PollId && h.TitleSelectedOptionId == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(h => h.TitleSelectedOptionId, selectedOptionId)
+                    .SetProperty(h => h.TitleAnsweredAt, now)
+                    .SetProperty(h => h.UpdatedAt, now),
+                cancellationToken);
+
+        if (titleUpdated == 0)
         {
-            if (history.TitleSelectedOptionId is null)
-            {
-                history.TitleSelectedOptionId = selectedOptionId;
-                history.TitleAnsweredAt = now;
-                history.UpdatedAt = now;
-                await db.SaveChangesAsync(cancellationToken);
-            }
+            logger.LogDebug("PollAnswer for PollId {PollId} did not match an unanswered poll.", pollAnswer.PollId);
         }
     }
 }
