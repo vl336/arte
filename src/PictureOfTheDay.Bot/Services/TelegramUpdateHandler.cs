@@ -27,6 +27,12 @@ public sealed class TelegramUpdateHandler(
         Update update,
         CancellationToken cancellationToken)
     {
+        if (update.PollAnswer is { } pollAnswer)
+        {
+            await HandlePollAnswerAsync(pollAnswer, cancellationToken);
+            return;
+        }
+
         if (update.Message is not { } message)
         {
             return;
@@ -240,6 +246,48 @@ public sealed class TelegramUpdateHandler(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to send text response to {ChatId}.", chatId);
+        }
+    }
+
+    private async Task HandlePollAnswerAsync(PollAnswer pollAnswer, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(pollAnswer.PollId) || pollAnswer.OptionIds is not { Length: > 0 })
+        {
+            return;
+        }
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var selectedOptionId = pollAnswer.OptionIds[0];
+        var now = timeProvider.GetUtcNow();
+
+        var authorUpdated = await db.SentHistory
+            .Where(h => h.AuthorPollId == pollAnswer.PollId && h.AuthorSelectedOptionId == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(h => h.AuthorSelectedOptionId, selectedOptionId)
+                    .SetProperty(h => h.AuthorAnsweredAt, now)
+                    .SetProperty(h => h.UpdatedAt, now),
+                cancellationToken);
+
+        if (authorUpdated > 0)
+        {
+            return;
+        }
+
+        var titleUpdated = await db.SentHistory
+            .Where(h => h.TitlePollId == pollAnswer.PollId && h.TitleSelectedOptionId == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(h => h.TitleSelectedOptionId, selectedOptionId)
+                    .SetProperty(h => h.TitleAnsweredAt, now)
+                    .SetProperty(h => h.UpdatedAt, now),
+                cancellationToken);
+
+        if (titleUpdated == 0)
+        {
+            logger.LogDebug("PollAnswer for PollId {PollId} did not match an unanswered poll.", pollAnswer.PollId);
         }
     }
 }

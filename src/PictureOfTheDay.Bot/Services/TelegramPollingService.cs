@@ -25,7 +25,7 @@ public sealed class TelegramPollingService(
 
         var receiverOptions = new ReceiverOptions
         {
-            AllowedUpdates = [UpdateType.Message],
+            AllowedUpdates = [UpdateType.Message, UpdateType.PollAnswer],
             DropPendingUpdates = false
         };
 

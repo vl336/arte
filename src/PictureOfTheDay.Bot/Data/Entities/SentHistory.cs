@@ -12,4 +12,14 @@ public sealed class SentHistory
     public bool IsAuthorQuizSent { get; set; }
     public bool IsTitleQuizSent { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+
+    public string? AuthorPollId { get; set; }
+    public int? AuthorCorrectOptionId { get; set; }
+    public int? AuthorSelectedOptionId { get; set; }
+    public DateTimeOffset? AuthorAnsweredAt { get; set; }
+
+    public string? TitlePollId { get; set; }
+    public int? TitleCorrectOptionId { get; set; }
+    public int? TitleSelectedOptionId { get; set; }
+    public DateTimeOffset? TitleAnsweredAt { get; set; }
 }

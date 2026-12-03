@@ -113,6 +113,10 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         Assert.True(history.IsPhotoSent);
         Assert.True(history.IsAuthorQuizSent);
         Assert.True(history.IsTitleQuizSent);
+        Assert.Equal("poll-1001-1", history.AuthorPollId);
+        Assert.Equal(0, history.AuthorCorrectOptionId);
+        Assert.Equal("poll-1001-2", history.TitlePollId);
+        Assert.Equal(1, history.TitleCorrectOptionId);
     }
 
     [Fact]
@@ -138,6 +142,14 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         Assert.Equal(3, _sender.SentEvents.Count);
         Assert.Equal("poll:2001:author?", _sender.SentEvents[1]);
         Assert.Equal("poll:2001:title?", _sender.SentEvents[2]);
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var history = await db.SentHistory.SingleAsync();
+        Assert.False(string.IsNullOrEmpty(history.AuthorPollId));
+        Assert.Equal(0, history.AuthorCorrectOptionId);
+        Assert.False(string.IsNullOrEmpty(history.TitlePollId));
+        Assert.Equal(1, history.TitleCorrectOptionId);
     }
 
     [Fact]
@@ -237,11 +249,13 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
             return Task.CompletedTask;
         }
 
-        public Task SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
+        private int _pollCounter;
+        public Task<string> SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
         {
             CheckFailures(chatId);
             SentEvents.Add($"poll:{chatId}:{quiz.Question}");
-            return Task.CompletedTask;
+            _pollCounter++;
+            return Task.FromResult($"poll-{chatId}-{_pollCounter}");
         }
 
         public Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken)
