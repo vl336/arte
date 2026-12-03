@@ -27,6 +27,12 @@ public sealed class TelegramUpdateHandler(
         Update update,
         CancellationToken cancellationToken)
     {
+        if (update.PollAnswer is { } pollAnswer)
+        {
+            await HandlePollAnswerAsync(pollAnswer, cancellationToken);
+            return;
+        }
+
         if (update.Message is not { } message)
         {
             return;
@@ -240,6 +246,52 @@ public sealed class TelegramUpdateHandler(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to send text response to {ChatId}.", chatId);
+        }
+    }
+
+    private async Task HandlePollAnswerAsync(PollAnswer pollAnswer, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(pollAnswer.PollId) || pollAnswer.OptionIds.Length == 0)
+        {
+            return;
+        }
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var history = await db.SentHistory
+            .FirstOrDefaultAsync(
+                h => h.AuthorPollId == pollAnswer.PollId || h.TitlePollId == pollAnswer.PollId,
+                cancellationToken);
+
+        if (history is null)
+        {
+            logger.LogDebug("Received PollAnswer for unknown PollId {PollId}.", pollAnswer.PollId);
+            return;
+        }
+
+        var selectedOptionId = pollAnswer.OptionIds[0];
+        var now = timeProvider.GetUtcNow();
+
+        if (history.AuthorPollId == pollAnswer.PollId)
+        {
+            if (history.AuthorSelectedOptionId is null)
+            {
+                history.AuthorSelectedOptionId = selectedOptionId;
+                history.AuthorAnsweredAt = now;
+                history.UpdatedAt = now;
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+        else if (history.TitlePollId == pollAnswer.PollId)
+        {
+            if (history.TitleSelectedOptionId is null)
+            {
+                history.TitleSelectedOptionId = selectedOptionId;
+                history.TitleAnsweredAt = now;
+                history.UpdatedAt = now;
+                await db.SaveChangesAsync(cancellationToken);
+            }
         }
     }
 }

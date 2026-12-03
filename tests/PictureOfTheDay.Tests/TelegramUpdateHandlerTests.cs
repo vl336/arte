@@ -149,6 +149,10 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         Assert.True(history.IsPhotoSent);
         Assert.True(history.IsAuthorQuizSent);
         Assert.True(history.IsTitleQuizSent);
+        Assert.Equal("poll-777-1", history.AuthorPollId);
+        Assert.Equal(0, history.AuthorCorrectOptionId);
+        Assert.Equal("poll-777-2", history.TitlePollId);
+        Assert.Equal(1, history.TitleCorrectOptionId);
     }
 
     [Fact]
@@ -205,6 +209,10 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         Assert.True(history.IsPhotoSent);
         Assert.True(history.IsAuthorQuizSent);
         Assert.True(history.IsTitleQuizSent);
+        Assert.Equal("poll-999-3", history.AuthorPollId);
+        Assert.Equal(0, history.AuthorCorrectOptionId);
+        Assert.Equal("poll-999-4", history.TitlePollId);
+        Assert.Equal(1, history.TitleCorrectOptionId);
     }
 
     [Fact]
@@ -306,6 +314,98 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         }
     };
 
+    [Fact]
+    public async Task HandleUpdateAsync_PollAnswer_RecordsSelectedOptionsAndTimestamps()
+    {
+        ITelegramBotClient? dummyClient = null;
+        var initialTime = _timeProvider.GetUtcNow();
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
+            {
+                ArtworkId = "42",
+                ChatId = 777,
+                PublishDate = new DateOnly(2026, 12, 2),
+                IsPhotoSent = true,
+                IsAuthorQuizSent = true,
+                IsTitleQuizSent = true,
+                AuthorPollId = "poll-author-777",
+                AuthorCorrectOptionId = 2,
+                TitlePollId = "poll-title-777",
+                TitleCorrectOptionId = 1,
+                UpdatedAt = initialTime
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Correct author answer
+        var authorAnsweredAt = _timeProvider.GetUtcNow();
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer
+            {
+                PollId = "poll-author-777",
+                OptionIds = [2]
+            }
+        }, CancellationToken.None);
+
+        // Incorrect title answer
+        _timeProvider.Advance(TimeSpan.FromMinutes(1));
+        var titleAnsweredAt = _timeProvider.GetUtcNow();
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer
+            {
+                PollId = "poll-title-777",
+                OptionIds = [0]
+            }
+        }, CancellationToken.None);
+
+        // Duplicate PollAnswer must not overwrite existing answer or timestamp
+        _timeProvider.Advance(TimeSpan.FromMinutes(1));
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer
+            {
+                PollId = "poll-author-777",
+                OptionIds = [3]
+            }
+        }, CancellationToken.None);
+
+        // Unknown PollId and empty OptionIds must be safely ignored
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer
+            {
+                PollId = "unknown-poll",
+                OptionIds = [1]
+            }
+        }, CancellationToken.None);
+
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer
+            {
+                PollId = "poll-author-777",
+                OptionIds = []
+            }
+        }, CancellationToken.None);
+
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var history = await db.SentHistory.SingleAsync();
+            Assert.Equal(2, history.AuthorSelectedOptionId);
+            Assert.Equal(history.AuthorCorrectOptionId, history.AuthorSelectedOptionId);
+            Assert.Equal(authorAnsweredAt, history.AuthorAnsweredAt);
+            Assert.Equal(0, history.TitleSelectedOptionId);
+            Assert.NotEqual(history.TitleCorrectOptionId, history.TitleSelectedOptionId);
+            Assert.Equal(titleAnsweredAt, history.TitleAnsweredAt);
+            Assert.Equal(titleAnsweredAt, history.UpdatedAt);
+        }
+    }
+
     private static Update CreatePrivateMessage(long chatId, string text) => new()
     {
         Message = new Message
@@ -326,6 +426,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     private sealed class RecordingSender : ITelegramSender
     {
         public List<(long ChatId, string Text)> Messages { get; } = [];
+        private int _pollCounter;
         public List<string> SentEvents { get; } = [];
         public HashSet<long> BlockedChatIds { get; } = [];
         public bool ThrowOnSend { get; set; }
@@ -337,11 +438,12 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             return Task.CompletedTask;
         }
 
-        public Task SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
+        public Task<string> SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
         {
             CheckFailures(chatId);
             SentEvents.Add($"poll:{chatId}:{quiz.Question}");
-            return Task.CompletedTask;
+            _pollCounter++;
+            return Task.FromResult($"poll-{chatId}-{_pollCounter}");
         }
 
         public Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken)

@@ -24,7 +24,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(x => x.ArtworkId).HasMaxLength(128).IsRequired();
             entity.Property(x => x.PublishDate).IsRequired();
             entity.Property(x => x.UpdatedAt).IsRequired();
+            entity.Property(x => x.AuthorPollId).HasMaxLength(128);
+            entity.Property(x => x.TitlePollId).HasMaxLength(128);
             entity.HasIndex(x => x.PublishDate);
+            entity.HasIndex(x => x.AuthorPollId);
+            entity.HasIndex(x => x.TitlePollId);
         });
     }
 }

@@ -62,8 +62,55 @@ using (var scope = host.Services.CreateScope())
     await db.Database.EnsureCreatedAsync();
     if (db.Database.IsSqlite())
     {
-        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;");
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
+        await EnsureSentHistorySchemaAsync(db);
     }
 }
 
 await host.RunAsync();
+
+static async Task EnsureSentHistorySchemaAsync(AppDbContext db)
+{
+
+    var connection = db.Database.GetDbConnection();
+    if (connection.State != System.Data.ConnectionState.Open)
+    {
+        await connection.OpenAsync();
+    }
+
+    var existingColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    await using (var command = connection.CreateCommand())
+    {
+        command.CommandText = "PRAGMA table_info('SentHistory');";
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            existingColumns.Add(reader.GetString(1));
+        }
+    }
+
+    (string Name, string AlterSql)[] expectedColumns =
+    [
+        ("AuthorPollId", "ALTER TABLE SentHistory ADD COLUMN AuthorPollId TEXT NULL;"),
+        ("AuthorCorrectOptionId", "ALTER TABLE SentHistory ADD COLUMN AuthorCorrectOptionId INTEGER NULL;"),
+        ("AuthorSelectedOptionId", "ALTER TABLE SentHistory ADD COLUMN AuthorSelectedOptionId INTEGER NULL;"),
+        ("AuthorAnsweredAt", "ALTER TABLE SentHistory ADD COLUMN AuthorAnsweredAt TEXT NULL;"),
+        ("TitlePollId", "ALTER TABLE SentHistory ADD COLUMN TitlePollId TEXT NULL;"),
+        ("TitleCorrectOptionId", "ALTER TABLE SentHistory ADD COLUMN TitleCorrectOptionId INTEGER NULL;"),
+        ("TitleSelectedOptionId", "ALTER TABLE SentHistory ADD COLUMN TitleSelectedOptionId INTEGER NULL;"),
+        ("TitleAnsweredAt", "ALTER TABLE SentHistory ADD COLUMN TitleAnsweredAt TEXT NULL;")
+    ];
+
+    foreach (var (name, alterSql) in expectedColumns)
+    {
+        if (!existingColumns.Contains(name))
+        {
+            await db.Database.ExecuteSqlRawAsync(alterSql);
+        }
+    }
+
+    await db.Database.ExecuteSqlRawAsync(
+        "CREATE INDEX IF NOT EXISTS IX_SentHistory_AuthorPollId ON SentHistory (AuthorPollId);");
+    await db.Database.ExecuteSqlRawAsync(
+        "CREATE INDEX IF NOT EXISTS IX_SentHistory_TitlePollId ON SentHistory (TitlePollId);");
+}

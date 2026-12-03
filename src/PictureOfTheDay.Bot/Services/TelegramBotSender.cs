@@ -12,7 +12,7 @@ public sealed class BotBlockedByUserException(long chatId, Exception innerExcept
 public interface ITelegramSender
 {
     Task SendPhotoAsync(long chatId, string imagePath, CancellationToken cancellationToken);
-    Task SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken);
+    Task<string> SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken);
     Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken);
 }
 
@@ -35,20 +35,23 @@ public sealed class TelegramBotSender(ITelegramBotClient botClient) : ITelegramS
         }
     }
 
-    public async Task SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
+    public async Task<string> SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
     {
         try
         {
             var options = quiz.Options.Select(o => new InputPollOption(o));
-            await botClient.SendPoll(
+            var message = await botClient.SendPoll(
                 chatId: chatId,
                 question: quiz.Question,
                 options: options,
-                isAnonymous: true,
+                isAnonymous: false,
                 type: PollType.Quiz,
                 correctOptionIds: [quiz.CorrectOptionId],
                 explanation: quiz.Explanation,
                 cancellationToken: cancellationToken);
+
+            return message.Poll?.Id
+                ?? throw new InvalidOperationException("Telegram API did not return Poll.Id for sent quiz poll.");
         }
         catch (ApiRequestException ex) when (ex.ErrorCode == 403)
         {
