@@ -110,6 +110,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         }
 
         Assert.Equal(3, _sender.Messages.Count);
+        Assert.Contains("/daily", _sender.Messages[0].Text);
     }
 
     [Fact]
