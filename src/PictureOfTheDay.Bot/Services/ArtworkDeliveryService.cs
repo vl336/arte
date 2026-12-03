@@ -1,85 +1,111 @@
-using Microsoft.Extensions.Options;
+using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore;
 using PictureOfTheDay.Bot.Data;
 using PictureOfTheDay.Bot.Data.Entities;
-using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Core.Content;
 using PictureOfTheDay.Core.Models;
 
 namespace PictureOfTheDay.Bot.Services;
 
-/// <summary>
-/// Delivers daily artwork messages (photo, author quiz, title quiz) and tracks delivery state in <see cref="SentHistory"/>.
-/// </summary>
-public sealed class ArtworkDeliveryService
+public interface IArtworkDeliveryService
 {
-    private readonly IContentCatalog _catalog;
-    private readonly ITelegramSender _sender;
-    private readonly TimeProvider _timeProvider;
-    private readonly TimeZoneInfo _timeZone;
-
-    public ArtworkDeliveryService(
-        IContentCatalog catalog,
-        ITelegramSender sender,
-        TimeProvider timeProvider,
-        IOptions<ScheduleOptions> options)
-    {
-        _catalog = catalog;
-        _sender = sender;
-        _timeProvider = timeProvider;
-        _timeZone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZoneId);
-    }
-
-    public (DateOnly Today, TimeOnly CurrentTime) GetLocalNow()
-    {
-        var localNow = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), _timeZone);
-        return (DateOnly.FromDateTime(localNow.DateTime), TimeOnly.FromDateTime(localNow.DateTime));
-    }
-
-    public async Task DeliverAsync(
-        AppDbContext db,
+    Task DeliverAsync(
         long chatId,
         Artwork artwork,
         DateOnly publishDate,
-        SentHistory? history,
+        bool forceResend,
+        CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Delivers daily artwork messages (photo, author quiz, title quiz) with per-chat serialization
+/// and step-by-step <see cref="SentHistory"/> persistence.
+/// </summary>
+public sealed class ArtworkDeliveryService(
+    IServiceScopeFactory scopeFactory,
+    IContentCatalog catalog,
+    ITelegramSender sender,
+    TimeProvider timeProvider,
+    ILogger<ArtworkDeliveryService> logger) : IArtworkDeliveryService
+{
+    private readonly ConcurrentDictionary<long, SemaphoreSlim> _chatLocks = new();
+
+    public async Task DeliverAsync(
+        long chatId,
+        Artwork artwork,
+        DateOnly publishDate,
         bool forceResend,
         CancellationToken cancellationToken)
     {
-        if (history is null)
+        var chatLock = _chatLocks.GetOrAdd(chatId, static _ => new SemaphoreSlim(1, 1));
+        await chatLock.WaitAsync(cancellationToken);
+        try
         {
-            history = new SentHistory
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            var history = await db.SentHistory
+                .FirstOrDefaultAsync(
+                    x => x.ArtworkId == artwork.Id && x.ChatId == chatId && x.PublishDate == publishDate,
+                    cancellationToken);
+
+            if (history is null)
             {
-                ArtworkId = artwork.Id,
-                ChatId = chatId,
-                PublishDate = publishDate,
-                UpdatedAt = _timeProvider.GetUtcNow()
-            };
-            db.SentHistory.Add(history);
+                history = new SentHistory
+                {
+                    ArtworkId = artwork.Id,
+                    ChatId = chatId,
+                    PublishDate = publishDate,
+                    UpdatedAt = timeProvider.GetUtcNow()
+                };
+                db.SentHistory.Add(history);
+            }
+
+            var imagePath = catalog.GetImagePath(artwork);
+
+            try
+            {
+                if (forceResend || !history.IsPhotoSent)
+                {
+                    await sender.SendPhotoAsync(chatId, imagePath, cancellationToken);
+                    history.IsPhotoSent = true;
+                    history.UpdatedAt = timeProvider.GetUtcNow();
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+
+                if (forceResend || !history.IsAuthorQuizSent)
+                {
+                    await sender.SendQuizPollAsync(chatId, artwork.AuthorQuiz, cancellationToken);
+                    history.IsAuthorQuizSent = true;
+                    history.UpdatedAt = timeProvider.GetUtcNow();
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+
+                if (forceResend || !history.IsTitleQuizSent)
+                {
+                    await sender.SendQuizPollAsync(chatId, artwork.TitleQuiz, cancellationToken);
+                    history.IsTitleQuizSent = true;
+                    history.UpdatedAt = timeProvider.GetUtcNow();
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+            }
+            catch (BotBlockedByUserException)
+            {
+                logger.LogWarning("User {ChatId} blocked the bot. Deactivating if subscribed.", chatId);
+                var subscriber = await db.Subscribers
+                    .FirstOrDefaultAsync(s => s.ChatId == chatId, cancellationToken);
+                if (subscriber is not null && subscriber.IsActive)
+                {
+                    subscriber.IsActive = false;
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+
+                throw;
+            }
         }
-
-        var imagePath = _catalog.GetImagePath(artwork);
-
-        if (forceResend || !history.IsPhotoSent)
+        finally
         {
-            await _sender.SendPhotoAsync(chatId, imagePath, cancellationToken);
-            history.IsPhotoSent = true;
-            history.UpdatedAt = _timeProvider.GetUtcNow();
-            await db.SaveChangesAsync(cancellationToken);
-        }
-
-        if (forceResend || !history.IsAuthorQuizSent)
-        {
-            await _sender.SendQuizPollAsync(chatId, artwork.AuthorQuiz, cancellationToken);
-            history.IsAuthorQuizSent = true;
-            history.UpdatedAt = _timeProvider.GetUtcNow();
-            await db.SaveChangesAsync(cancellationToken);
-        }
-
-        if (forceResend || !history.IsTitleQuizSent)
-        {
-            await _sender.SendQuizPollAsync(chatId, artwork.TitleQuiz, cancellationToken);
-            history.IsTitleQuizSent = true;
-            history.UpdatedAt = _timeProvider.GetUtcNow();
-            await db.SaveChangesAsync(cancellationToken);
+            chatLock.Release();
         }
     }
 }

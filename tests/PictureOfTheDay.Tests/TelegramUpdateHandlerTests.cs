@@ -21,6 +21,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     private readonly FakeTimeProvider _timeProvider;
     private readonly RecordingSender _sender;
     private readonly FakeContentCatalog _catalog;
+    private readonly ScheduleClock _scheduleClock;
     private readonly ArtworkDeliveryService _deliveryService;
     private readonly TelegramUpdateHandler _handler;
 
@@ -40,16 +41,23 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             CheckInterval = TimeSpan.FromMinutes(5)
         });
 
-        _deliveryService = new ArtworkDeliveryService(_catalog, _sender, _timeProvider, scheduleOptions);
-
         var services = new ServiceCollection();
         services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
         _serviceProvider = services.BuildServiceProvider();
+
+        _scheduleClock = new ScheduleClock(_timeProvider, scheduleOptions);
+        _deliveryService = new ArtworkDeliveryService(
+            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _catalog,
+            _sender,
+            _timeProvider,
+            NullLogger<ArtworkDeliveryService>.Instance);
 
         _handler = new TelegramUpdateHandler(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _sender,
             _catalog,
+            _scheduleClock,
             _deliveryService,
             _timeProvider,
             NullLogger<TelegramUpdateHandler>.Instance);
@@ -167,6 +175,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         var broadcastService = new DailyBroadcastService(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _catalog,
+            _scheduleClock,
             _deliveryService,
             _timeProvider,
             scheduleOptions,
@@ -185,9 +194,85 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-daily-3"));
 
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(999, "/daily"), CancellationToken.None);
+        _timeProvider.Advance(TimeSpan.FromSeconds(15));
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(999, "/daily"), CancellationToken.None);
 
         Assert.Equal(6, _sender.SentEvents.Count);
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var history = await db.SentHistory.SingleAsync(h => h.ChatId == 999);
+        Assert.True(history.IsPhotoSent);
+        Assert.True(history.IsAuthorQuizSent);
+        Assert.True(history.IsTitleQuizSent);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_DailyCommand_CalledWithinCooldown_ThrottlesRequest()
+    {
+        ITelegramBotClient? dummyClient = null;
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-daily-cooldown"));
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(1010, "/daily"), CancellationToken.None);
+        _timeProvider.Advance(TimeSpan.FromSeconds(3));
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(1010, "/daily"), CancellationToken.None);
+
+        Assert.Equal(3, _sender.SentEvents.Count);
+        Assert.Single(_sender.Messages);
+        Assert.Contains("подождите", _sender.Messages[0].Text);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_DailyCommand_BotBlockedByUser_DeactivatesSubscriber()
+    {
+        ITelegramBotClient? dummyClient = null;
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-daily-blocked"));
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(1212, "/start"), CancellationToken.None);
+        _sender.BlockedChatIds.Add(1212);
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(1212, "/daily"), CancellationToken.None);
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var sub = await db.Subscribers.SingleAsync(s => s.ChatId == 1212);
+        Assert.False(sub.IsActive);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_DailyCommand_DeliveryAndFallbackFail_DoesNotThrow()
+    {
+        ITelegramBotClient? dummyClient = null;
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-daily-fail"));
+        _sender.ThrowOnSend = true;
+
+        var exception = await Record.ExceptionAsync(() =>
+            _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(1313, "/daily"), CancellationToken.None));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_DailyCommandWithBotMention_SendsArtwork()
+    {
+        ITelegramBotClient? dummyClient = null;
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-daily-mention"));
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(1414, "/daily@picture_bot"), CancellationToken.None);
+
+        Assert.Equal(3, _sender.SentEvents.Count);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_HelpCommand_ListsDailyAndHelp()
+    {
+        ITelegramBotClient? dummyClient = null;
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(1515, "/help"), CancellationToken.None);
+
+        Assert.Single(_sender.Messages);
+        Assert.Contains("/daily", _sender.Messages[0].Text);
+        Assert.Contains("/help", _sender.Messages[0].Text);
     }
 
     [Fact]
@@ -242,23 +327,41 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     {
         public List<(long ChatId, string Text)> Messages { get; } = [];
         public List<string> SentEvents { get; } = [];
+        public HashSet<long> BlockedChatIds { get; } = [];
+        public bool ThrowOnSend { get; set; }
 
         public Task SendPhotoAsync(long chatId, string imagePath, CancellationToken cancellationToken)
         {
+            CheckFailures(chatId);
             SentEvents.Add($"photo:{chatId}");
             return Task.CompletedTask;
         }
 
         public Task SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
         {
+            CheckFailures(chatId);
             SentEvents.Add($"poll:{chatId}:{quiz.Question}");
             return Task.CompletedTask;
         }
 
         public Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken)
         {
+            CheckFailures(chatId);
             Messages.Add((chatId, text));
             return Task.CompletedTask;
+        }
+
+        private void CheckFailures(long chatId)
+        {
+            if (BlockedChatIds.Contains(chatId))
+            {
+                throw new BotBlockedByUserException(chatId, new InvalidOperationException("Forbidden"));
+            }
+
+            if (ThrowOnSend)
+            {
+                throw new InvalidOperationException("Simulated send failure");
+            }
         }
     }
 }

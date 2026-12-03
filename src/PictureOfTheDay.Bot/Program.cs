@@ -48,7 +48,8 @@ builder.Services.AddSingleton<ITelegramBotClient>(sp =>
 });
 
 builder.Services.AddSingleton<ITelegramSender, TelegramBotSender>();
-builder.Services.AddSingleton<ArtworkDeliveryService>();
+builder.Services.AddSingleton<IScheduleClock, ScheduleClock>();
+builder.Services.AddSingleton<IArtworkDeliveryService, ArtworkDeliveryService>();
 builder.Services.AddSingleton<IUpdateHandler, TelegramUpdateHandler>();
 builder.Services.AddHostedService<TelegramPollingService>();
 builder.Services.AddHostedService<DailyBroadcastService>();
@@ -59,6 +60,10 @@ using (var scope = host.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.EnsureCreatedAsync();
+    if (db.Database.IsSqlite())
+    {
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;");
+    }
 }
 
 await host.RunAsync();

@@ -16,23 +16,25 @@ public sealed class DailyBroadcastService : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IContentCatalog _catalog;
-    private readonly ArtworkDeliveryService _deliveryService;
+    private readonly IScheduleClock _scheduleClock;
+    private readonly IArtworkDeliveryService _deliveryService;
     private readonly TimeProvider _timeProvider;
     private readonly ScheduleOptions _options;
     private readonly TimeOnly _targetTime;
-    private readonly TimeZoneInfo _timeZone;
     private readonly ILogger<DailyBroadcastService> _logger;
 
     public DailyBroadcastService(
         IServiceScopeFactory scopeFactory,
         IContentCatalog catalog,
-        ArtworkDeliveryService deliveryService,
+        IScheduleClock scheduleClock,
+        IArtworkDeliveryService deliveryService,
         TimeProvider timeProvider,
         IOptions<ScheduleOptions> options,
         ILogger<DailyBroadcastService> logger)
     {
         _scopeFactory = scopeFactory;
         _catalog = catalog;
+        _scheduleClock = scheduleClock;
         _deliveryService = deliveryService;
         _timeProvider = timeProvider;
         _options = options.Value;
@@ -43,8 +45,6 @@ public sealed class DailyBroadcastService : BackgroundService
             throw new InvalidOperationException(
                 $"Invalid Schedule:PublishTime '{_options.PublishTime}'. Expected HH:mm.");
         }
-
-        _timeZone = TimeZoneInfo.FindSystemTimeZoneById(_options.TimeZoneId);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -52,7 +52,7 @@ public sealed class DailyBroadcastService : BackgroundService
         _logger.LogInformation(
             "DailyBroadcastService started. Target time: {TargetTime} ({TimeZone}), interval: {Interval}.",
             _targetTime,
-            _timeZone.Id,
+            _options.TimeZoneId,
             _options.CheckInterval);
 
         await ProcessTickSafeAsync(stoppingToken);
@@ -82,7 +82,7 @@ public sealed class DailyBroadcastService : BackgroundService
 
     public async Task ProcessTickAsync(CancellationToken cancellationToken)
     {
-        var (today, currentTime) = _deliveryService.GetLocalNow();
+        var (today, currentTime) = _scheduleClock.GetLocalNow();
 
         if (currentTime < _targetTime)
         {
@@ -96,22 +96,25 @@ public sealed class DailyBroadcastService : BackgroundService
             return;
         }
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        List<long> pendingChatIds;
+        await using (var scope = _scopeFactory.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        // Active subscribers with either no SentHistory for today's artwork/date
-        // or incomplete delivery (!IsPhotoSent || !IsAuthorQuizSent || !IsTitleQuizSent).
-        var pendingSubscribers = await (
-            from s in db.Subscribers
-            where s.IsActive
-            join h in db.SentHistory.Where(x => x.ArtworkId == artwork.Id && x.PublishDate == today)
-                on s.ChatId equals h.ChatId into historyGroup
-            from h in historyGroup.DefaultIfEmpty()
-            where h == null || !h.IsPhotoSent || !h.IsAuthorQuizSent || !h.IsTitleQuizSent
-            select new { Subscriber = s, History = h }
-        ).ToListAsync(cancellationToken);
+            // Active subscribers with either no SentHistory for today's artwork/date
+            // or incomplete delivery (!IsPhotoSent || !IsAuthorQuizSent || !IsTitleQuizSent).
+            pendingChatIds = await (
+                from s in db.Subscribers
+                where s.IsActive
+                join h in db.SentHistory.Where(x => x.ArtworkId == artwork.Id && x.PublishDate == today)
+                    on s.ChatId equals h.ChatId into historyGroup
+                from h in historyGroup.DefaultIfEmpty()
+                where h == null || !h.IsPhotoSent || !h.IsAuthorQuizSent || !h.IsTitleQuizSent
+                select s.ChatId
+            ).ToListAsync(cancellationToken);
+        }
 
-        if (pendingSubscribers.Count == 0)
+        if (pendingChatIds.Count == 0)
         {
             return;
         }
@@ -120,28 +123,24 @@ public sealed class DailyBroadcastService : BackgroundService
             "Delivering artwork '{ArtworkId}' ({Date}) to {Count} pending subscriber(s).",
             artwork.Id,
             today,
-            pendingSubscribers.Count);
+            pendingChatIds.Count);
 
-        foreach (var item in pendingSubscribers)
+        foreach (var chatId in pendingChatIds)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             try
             {
                 await _deliveryService.DeliverAsync(
-                    db,
-                    item.Subscriber.ChatId,
+                    chatId,
                     artwork,
                     today,
-                    item.History,
                     forceResend: false,
                     cancellationToken);
             }
             catch (BotBlockedByUserException)
             {
-                _logger.LogWarning("Subscriber {ChatId} blocked the bot. Marking inactive.", item.Subscriber.ChatId);
-                item.Subscriber.IsActive = false;
-                await db.SaveChangesAsync(cancellationToken);
+                // Subscriber deactivation and logging are handled by ArtworkDeliveryService.
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -153,7 +152,7 @@ public sealed class DailyBroadcastService : BackgroundService
                     ex,
                     "Failed to deliver artwork '{ArtworkId}' to subscriber {ChatId}. Will retry on next tick.",
                     artwork.Id,
-                    item.Subscriber.ChatId);
+                    chatId);
             }
         }
     }
