@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using PictureOfTheDay.Bot.Data;
+using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Bot.Services;
+using PictureOfTheDay.Core.Content;
 using PictureOfTheDay.Core.Models;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -18,6 +20,8 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     private readonly ServiceProvider _serviceProvider;
     private readonly FakeTimeProvider _timeProvider;
     private readonly RecordingSender _sender;
+    private readonly FakeContentCatalog _catalog;
+    private readonly ArtworkDeliveryService _deliveryService;
     private readonly TelegramUpdateHandler _handler;
 
     public TelegramUpdateHandlerTests()
@@ -25,8 +29,18 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
 
-        _timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 12, 0, 0, TimeSpan.Zero));
+        _timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 5, 0, 0, TimeSpan.Zero));
         _sender = new RecordingSender();
+        _catalog = new FakeContentCatalog();
+
+        var scheduleOptions = Microsoft.Extensions.Options.Options.Create(new ScheduleOptions
+        {
+            PublishTime = "06:00",
+            TimeZoneId = "UTC",
+            CheckInterval = TimeSpan.FromMinutes(5)
+        });
+
+        _deliveryService = new ArtworkDeliveryService(_catalog, _sender, _timeProvider, scheduleOptions);
 
         var services = new ServiceCollection();
         services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
@@ -35,6 +49,8 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         _handler = new TelegramUpdateHandler(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _sender,
+            _catalog,
+            _deliveryService,
             _timeProvider,
             NullLogger<TelegramUpdateHandler>.Instance);
     }
@@ -106,6 +122,105 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         Assert.Empty(_sender.Messages);
     }
 
+    [Fact]
+    public async Task HandleUpdateAsync_DailyCommand_UnsubscribedUser_SendsArtworkAndRecordsHistory()
+    {
+        ITelegramBotClient? dummyClient = null;
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-daily-1"));
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(777, "/daily"), CancellationToken.None);
+
+        Assert.Equal(3, _sender.SentEvents.Count);
+        Assert.Equal("photo:777", _sender.SentEvents[0]);
+        Assert.Equal("poll:777:author?", _sender.SentEvents[1]);
+        Assert.Equal("poll:777:title?", _sender.SentEvents[2]);
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var history = await db.SentHistory.SingleAsync(h => h.ChatId == 777);
+        Assert.True(history.IsPhotoSent);
+        Assert.True(history.IsAuthorQuizSent);
+        Assert.True(history.IsTitleQuizSent);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_DailyCommand_FollowedByBroadcastTick_DoesNotSendDuplicate()
+    {
+        ITelegramBotClient? dummyClient = null;
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-daily-2"));
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(888, "/start"), CancellationToken.None);
+        _sender.SentEvents.Clear();
+
+        // User calls /daily at 05:00 UTC (before 06:00 PublishTime)
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(888, "/daily"), CancellationToken.None);
+        Assert.Equal(3, _sender.SentEvents.Count);
+
+        // Advance past PublishTime (06:05 UTC) and run scheduled broadcast
+        _timeProvider.Advance(TimeSpan.FromMinutes(65));
+        var scheduleOptions = Microsoft.Extensions.Options.Options.Create(new ScheduleOptions
+        {
+            PublishTime = "06:00",
+            TimeZoneId = "UTC",
+            CheckInterval = TimeSpan.FromMinutes(5)
+        });
+        var broadcastService = new DailyBroadcastService(
+            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _catalog,
+            _deliveryService,
+            _timeProvider,
+            scheduleOptions,
+            NullLogger<DailyBroadcastService>.Instance);
+
+        await broadcastService.ProcessTickAsync(CancellationToken.None);
+
+        // No duplicate messages sent by the scheduler
+        Assert.Equal(3, _sender.SentEvents.Count);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_DailyCommand_CalledTwiceSameDay_ResendsArtwork()
+    {
+        ITelegramBotClient? dummyClient = null;
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-daily-3"));
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(999, "/daily"), CancellationToken.None);
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(999, "/daily"), CancellationToken.None);
+
+        Assert.Equal(6, _sender.SentEvents.Count);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_DailyCommand_NoArtworkForToday_SendsFallbackText()
+    {
+        ITelegramBotClient? dummyClient = null;
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(111, "/daily"), CancellationToken.None);
+
+        Assert.Single(_sender.Messages);
+        Assert.Equal((111, "На сегодня картина не запланирована."), _sender.Messages[0]);
+    }
+
+    private static Artwork CreateArtwork(string id) => new()
+    {
+        Id = id,
+        ImageFile = $"{id}.png",
+        AuthorQuiz = new QuizQuestion
+        {
+            Question = "author?",
+            Options = ["A", "B"],
+            CorrectOptionId = 0,
+            Explanation = "A"
+        },
+        TitleQuiz = new QuizQuestion
+        {
+            Question = "title?",
+            Options = ["X", "Y"],
+            CorrectOptionId = 1,
+            Explanation = "Y"
+        }
+    };
+
     private static Update CreatePrivateMessage(long chatId, string text) => new()
     {
         Message = new Message
@@ -115,11 +230,31 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         }
     };
 
+    private sealed class FakeContentCatalog : IContentCatalog
+    {
+        private readonly Dictionary<DateOnly, Artwork> _items = new();
+        public void Add(DateOnly date, Artwork artwork) => _items[date] = artwork;
+        public Artwork? GetByDate(DateOnly date) => _items.GetValueOrDefault(date);
+        public string GetImagePath(Artwork artwork) => artwork.ImageFile;
+    }
+
     private sealed class RecordingSender : ITelegramSender
     {
         public List<(long ChatId, string Text)> Messages { get; } = [];
-        public Task SendPhotoAsync(long chatId, string imagePath, CancellationToken cancellationToken) => Task.CompletedTask;
-        public Task SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken) => Task.CompletedTask;
+        public List<string> SentEvents { get; } = [];
+
+        public Task SendPhotoAsync(long chatId, string imagePath, CancellationToken cancellationToken)
+        {
+            SentEvents.Add($"photo:{chatId}");
+            return Task.CompletedTask;
+        }
+
+        public Task SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
+        {
+            SentEvents.Add($"poll:{chatId}:{quiz.Question}");
+            return Task.CompletedTask;
+        }
+
         public Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken)
         {
             Messages.Add((chatId, text));

@@ -48,6 +48,7 @@ builder.Services.AddSingleton<ITelegramBotClient>(sp =>
 });
 
 builder.Services.AddSingleton<ITelegramSender, TelegramBotSender>();
+builder.Services.AddSingleton<ArtworkDeliveryService>();
 builder.Services.AddSingleton<IUpdateHandler, TelegramUpdateHandler>();
 builder.Services.AddHostedService<TelegramPollingService>();
 builder.Services.AddHostedService<DailyBroadcastService>();

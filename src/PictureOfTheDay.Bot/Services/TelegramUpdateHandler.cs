@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PictureOfTheDay.Bot.Data;
 using PictureOfTheDay.Bot.Data.Entities;
+using PictureOfTheDay.Core.Content;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
@@ -11,6 +12,8 @@ namespace PictureOfTheDay.Bot.Services;
 public sealed class TelegramUpdateHandler(
     IServiceScopeFactory scopeFactory,
     ITelegramSender sender,
+    IContentCatalog catalog,
+    ArtworkDeliveryService deliveryService,
     TimeProvider timeProvider,
     ILogger<TelegramUpdateHandler> logger) : IUpdateHandler
 {
@@ -53,6 +56,9 @@ public sealed class TelegramUpdateHandler(
             case "/status":
                 await HandleStatusAsync(chatId, cancellationToken);
                 break;
+            case "/daily":
+                await HandleDailyAsync(chatId, cancellationToken);
+                break;
             case "/help":
                 await sender.SendTextAsync(
                     chatId,
@@ -60,7 +66,8 @@ public sealed class TelegramUpdateHandler(
                     "Команды:\n" +
                     "/start — подписаться на ежедневную рассылку\n" +
                     "/stop — отписаться от рассылки\n" +
-                    "/status — проверить статус подписки",
+                    "/status — проверить статус подписки\n" +
+                    "/daily — получить сегодняшнюю картину прямо сейчас",
                     cancellationToken);
                 break;
         }
@@ -147,5 +154,62 @@ public sealed class TelegramUpdateHandler(
             : "Вы не подписаны. Чтобы подписаться, отправьте /start.";
 
         await sender.SendTextAsync(chatId, statusText, cancellationToken);
+    }
+
+    private async Task HandleDailyAsync(long chatId, CancellationToken cancellationToken)
+    {
+        var (today, _) = deliveryService.GetLocalNow();
+        var artwork = catalog.GetByDate(today);
+        if (artwork is null)
+        {
+            await sender.SendTextAsync(
+                chatId,
+                "На сегодня картина не запланирована.",
+                cancellationToken);
+            return;
+        }
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var history = await db.SentHistory
+            .FirstOrDefaultAsync(
+                x => x.ArtworkId == artwork.Id && x.ChatId == chatId && x.PublishDate == today,
+                cancellationToken);
+
+        try
+        {
+            await deliveryService.DeliverAsync(
+                db,
+                chatId,
+                artwork,
+                today,
+                history,
+                forceResend: true,
+                cancellationToken);
+        }
+        catch (BotBlockedByUserException)
+        {
+            logger.LogWarning("User {ChatId} blocked the bot during /daily. Deactivating if subscribed.", chatId);
+            var subscriber = await db.Subscribers
+                .FirstOrDefaultAsync(s => s.ChatId == chatId, cancellationToken);
+            if (subscriber is not null && subscriber.IsActive)
+            {
+                subscriber.IsActive = false;
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to deliver artwork '{ArtworkId}' via /daily to {ChatId}.", artwork.Id, chatId);
+            await sender.SendTextAsync(
+                chatId,
+                "Не удалось отправить сегодняшнюю картину. Попробуйте позже.",
+                cancellationToken);
+        }
     }
 }

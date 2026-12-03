@@ -16,7 +16,7 @@ public sealed class DailyBroadcastService : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IContentCatalog _catalog;
-    private readonly ITelegramSender _sender;
+    private readonly ArtworkDeliveryService _deliveryService;
     private readonly TimeProvider _timeProvider;
     private readonly ScheduleOptions _options;
     private readonly TimeOnly _targetTime;
@@ -26,14 +26,14 @@ public sealed class DailyBroadcastService : BackgroundService
     public DailyBroadcastService(
         IServiceScopeFactory scopeFactory,
         IContentCatalog catalog,
-        ITelegramSender sender,
+        ArtworkDeliveryService deliveryService,
         TimeProvider timeProvider,
         IOptions<ScheduleOptions> options,
         ILogger<DailyBroadcastService> logger)
     {
         _scopeFactory = scopeFactory;
         _catalog = catalog;
-        _sender = sender;
+        _deliveryService = deliveryService;
         _timeProvider = timeProvider;
         _options = options.Value;
         _logger = logger;
@@ -82,9 +82,7 @@ public sealed class DailyBroadcastService : BackgroundService
 
     public async Task ProcessTickAsync(CancellationToken cancellationToken)
     {
-        var localNow = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), _timeZone);
-        var today = DateOnly.FromDateTime(localNow.DateTime);
-        var currentTime = TimeOnly.FromDateTime(localNow.DateTime);
+        var (today, currentTime) = _deliveryService.GetLocalNow();
 
         if (currentTime < _targetTime)
         {
@@ -97,8 +95,6 @@ public sealed class DailyBroadcastService : BackgroundService
             _logger.LogDebug("No artwork scheduled for {Date}.", today);
             return;
         }
-
-        var imagePath = _catalog.GetImagePath(artwork);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -130,44 +126,16 @@ public sealed class DailyBroadcastService : BackgroundService
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var history = item.History;
-            if (history is null)
-            {
-                history = new SentHistory
-                {
-                    ArtworkId = artwork.Id,
-                    ChatId = item.Subscriber.ChatId,
-                    PublishDate = today,
-                    UpdatedAt = _timeProvider.GetUtcNow()
-                };
-                db.SentHistory.Add(history);
-            }
-
             try
             {
-                if (!history.IsPhotoSent)
-                {
-                    await _sender.SendPhotoAsync(item.Subscriber.ChatId, imagePath, cancellationToken);
-                    history.IsPhotoSent = true;
-                    history.UpdatedAt = _timeProvider.GetUtcNow();
-                    await db.SaveChangesAsync(cancellationToken);
-                }
-
-                if (!history.IsAuthorQuizSent)
-                {
-                    await _sender.SendQuizPollAsync(item.Subscriber.ChatId, artwork.AuthorQuiz, cancellationToken);
-                    history.IsAuthorQuizSent = true;
-                    history.UpdatedAt = _timeProvider.GetUtcNow();
-                    await db.SaveChangesAsync(cancellationToken);
-                }
-
-                if (!history.IsTitleQuizSent)
-                {
-                    await _sender.SendQuizPollAsync(item.Subscriber.ChatId, artwork.TitleQuiz, cancellationToken);
-                    history.IsTitleQuizSent = true;
-                    history.UpdatedAt = _timeProvider.GetUtcNow();
-                    await db.SaveChangesAsync(cancellationToken);
-                }
+                await _deliveryService.DeliverAsync(
+                    db,
+                    item.Subscriber.ChatId,
+                    artwork,
+                    today,
+                    item.History,
+                    forceResend: false,
+                    cancellationToken);
             }
             catch (BotBlockedByUserException)
             {

@@ -56,10 +56,12 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
             CheckInterval = TimeSpan.FromMinutes(5)
         });
 
+        var deliveryService = new ArtworkDeliveryService(_catalog, _sender, _timeProvider, options);
+
         return new DailyBroadcastService(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _catalog,
-            _sender,
+            deliveryService,
             _timeProvider,
             options,
             NullLogger<DailyBroadcastService>.Instance);
