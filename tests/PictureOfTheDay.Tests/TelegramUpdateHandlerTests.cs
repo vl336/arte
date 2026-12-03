@@ -420,6 +420,152 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task HandleUpdateAsync_StatsCommand_WithNoAnswers_ReturnsEmptyStateMessage()
+    {
+        ITelegramBotClient? dummyClient = null;
+
+        // No SentHistory rows at all
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(500, "/stats"), CancellationToken.None);
+
+        // SentHistory row with unanswered polls
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
+            {
+                ArtworkId = "1",
+                ChatId = 500,
+                PublishDate = new DateOnly(2026, 12, 2),
+                IsPhotoSent = true,
+                IsAuthorQuizSent = true,
+                IsTitleQuizSent = true,
+                AuthorPollId = "poll-a",
+                AuthorCorrectOptionId = 1,
+                TitlePollId = "poll-t",
+                TitleCorrectOptionId = 2,
+                UpdatedAt = _timeProvider.GetUtcNow()
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(500, "/stats"), CancellationToken.None);
+
+        Assert.Equal(2, _sender.Messages.Count);
+        Assert.All(_sender.Messages, m =>
+        {
+            Assert.Equal(500, m.ChatId);
+            Assert.Contains("Вы ещё не ответили ни на один опрос", m.Text);
+        });
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_StatsCommand_WithAnsweredPolls_ReturnsTotalAndAccuracy()
+    {
+        ITelegramBotClient? dummyClient = null;
+        var now = _timeProvider.GetUtcNow();
+
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.SentHistory.AddRange(
+                // User 600: 2 correct (author + title)
+                new PictureOfTheDay.Bot.Data.Entities.SentHistory
+                {
+                    ArtworkId = "1",
+                    ChatId = 600,
+                    PublishDate = new DateOnly(2026, 12, 1),
+                    AuthorCorrectOptionId = 1,
+                    AuthorSelectedOptionId = 1,
+                    TitleCorrectOptionId = 2,
+                    TitleSelectedOptionId = 2,
+                    UpdatedAt = now
+                },
+                // User 600: 1 wrong (author), title unanswered
+                new PictureOfTheDay.Bot.Data.Entities.SentHistory
+                {
+                    ArtworkId = "2",
+                    ChatId = 600,
+                    PublishDate = new DateOnly(2026, 12, 2),
+                    AuthorCorrectOptionId = 0,
+                    AuthorSelectedOptionId = 3,
+                    TitleCorrectOptionId = 1,
+                    TitleSelectedOptionId = null,
+                    UpdatedAt = now
+                },
+                // Different user 601: must not affect user 600 stats
+                new PictureOfTheDay.Bot.Data.Entities.SentHistory
+                {
+                    ArtworkId = "1",
+                    ChatId = 601,
+                    PublishDate = new DateOnly(2026, 12, 1),
+                    AuthorCorrectOptionId = 0,
+                    AuthorSelectedOptionId = 0,
+                    UpdatedAt = now
+                });
+            await db.SaveChangesAsync();
+        }
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(600, "/stats"), CancellationToken.None);
+
+        var message = Assert.Single(_sender.Messages);
+        Assert.Equal(600, message.ChatId);
+        Assert.Contains("Ответов: 3", message.Text);
+        Assert.Contains("Правильных: 2 (67%)", message.Text);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_StatsCommand_AfterPollAnswerUpdates_ReflectsNewAnswers()
+    {
+        ITelegramBotClient? dummyClient = null;
+        var now = _timeProvider.GetUtcNow();
+
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
+            {
+                ArtworkId = "10",
+                ChatId = 700,
+                PublishDate = new DateOnly(2026, 12, 2),
+                IsPhotoSent = true,
+                IsAuthorQuizSent = true,
+                IsTitleQuizSent = true,
+                AuthorPollId = "stats-poll-author",
+                AuthorCorrectOptionId = 1,
+                TitlePollId = "stats-poll-title",
+                TitleCorrectOptionId = 2,
+                UpdatedAt = now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer
+            {
+                PollId = "stats-poll-author",
+                OptionIds = [1]
+            }
+        }, CancellationToken.None);
+
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer
+            {
+                PollId = "stats-poll-title",
+                OptionIds = [0]
+            }
+        }, CancellationToken.None);
+
+        await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(700, "/stats"), CancellationToken.None);
+
+        var message = Assert.Single(_sender.Messages);
+        Assert.Equal(700, message.ChatId);
+        Assert.Contains("Ответов: 2", message.Text);
+        Assert.Contains("Правильных: 1 (50%)", message.Text);
+    }
+
     private static Update CreatePrivateMessage(long chatId, string text) => new()
     {
         Message = new Message
