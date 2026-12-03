@@ -14,6 +14,7 @@ public sealed class TelegramPollingService(
     [
         new() { Command = "start", Description = "Подписаться на ежедневную рассылку" },
         new() { Command = "daily", Description = "Получить сегодняшнюю картину прямо сейчас" },
+        new() { Command = "stats", Description = "Посмотреть статистику ответов на опросы" },
         new() { Command = "status", Description = "Проверить статус подписки" },
         new() { Command = "stop", Description = "Отписаться от рассылки" },
         new() { Command = "help", Description = "Показать список команд" }

@@ -70,6 +70,9 @@ public sealed class TelegramUpdateHandler(
             case "/daily":
                 await HandleDailyAsync(chatId, cancellationToken);
                 break;
+            case "/stats":
+                await HandleStatsAsync(chatId, cancellationToken);
+                break;
             case "/help":
                 await TrySendTextAsync(
                     chatId,
@@ -79,6 +82,7 @@ public sealed class TelegramUpdateHandler(
                     "/stop — отписаться от рассылки\n" +
                     "/status — проверить статус подписки\n" +
                     "/daily — получить сегодняшнюю картину прямо сейчас\n" +
+                    "/stats — посмотреть статистику ответов на опросы\n" +
                     "/help — показать список команд",
                     cancellationToken);
                 break;
@@ -166,6 +170,66 @@ public sealed class TelegramUpdateHandler(
             : "Вы не подписаны. Чтобы подписаться, отправьте /start.";
 
         await TrySendTextAsync(chatId, statusText, cancellationToken);
+    }
+
+    private async Task HandleStatsAsync(long chatId, CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var rows = await db.SentHistory
+            .AsNoTracking()
+            .Where(h => h.ChatId == chatId)
+            .Select(h => new
+            {
+                h.AuthorSelectedOptionId,
+                h.AuthorCorrectOptionId,
+                h.TitleSelectedOptionId,
+                h.TitleCorrectOptionId
+            })
+            .ToListAsync(cancellationToken);
+
+        var answeredCount = 0;
+        var correctCount = 0;
+
+        foreach (var row in rows)
+        {
+            CountQuizAnswer(row.AuthorSelectedOptionId, row.AuthorCorrectOptionId, ref answeredCount, ref correctCount);
+            CountQuizAnswer(row.TitleSelectedOptionId, row.TitleCorrectOptionId, ref answeredCount, ref correctCount);
+        }
+
+        string statsText;
+        if (answeredCount == 0)
+        {
+            statsText = "Вы ещё не ответили ни на один опрос. Отправьте /daily, чтобы получить сегодняшнюю картину и пройти викторину.";
+        }
+        else
+        {
+            var accuracyPercent = (int)Math.Round(
+                correctCount * 100.0 / answeredCount,
+                MidpointRounding.AwayFromZero);
+
+            statsText =
+                "Ваша статистика по опросам:\n" +
+                $"Ответов: {answeredCount}\n" +
+                $"Правильных: {correctCount} ({accuracyPercent}%)";
+        }
+
+        await TrySendTextAsync(chatId, statsText, cancellationToken);
+    }
+
+    private static void CountQuizAnswer(int? selectedOptionId, int? correctOptionId, ref int answeredCount, ref int correctCount)
+    {
+        if (selectedOptionId is null || correctOptionId is null)
+        {
+            return;
+        }
+
+        answeredCount++;
+        if (selectedOptionId == correctOptionId)
+        {
+            correctCount++;
+        }
     }
 
     private async Task HandleDailyAsync(long chatId, CancellationToken cancellationToken)
