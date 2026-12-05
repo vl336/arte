@@ -1,0 +1,99 @@
+using PictureOfTheDay.IntegrationTests.Infrastructure;
+
+namespace PictureOfTheDay.IntegrationTests;
+
+public sealed class QuizAndStatsTests : IAsyncLifetime
+{
+    private readonly BotTestApp _app = new();
+
+    public Task InitializeAsync() => _app.InitializeAsync();
+    public Task DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    public async Task StatsCommand_WithNoAnswers_ReportsEmptyStats()
+    {
+        var chatId = _app.NewChatId();
+
+        await _app.SendCommandAsync(chatId, "/stats");
+
+        Assert.Contains("Вы ещё не ответили ни на один опрос", _app.Telegram.ForChat(chatId).LastMessageText);
+    }
+
+    [Fact]
+    public async Task PollAnswer_ForAuthorQuiz_IsRecordedAndShownInStats()
+    {
+        var chatId = _app.NewChatId();
+        await _app.Given.SentHistory(chatId, _app.Today)
+            .WithAuthorQuiz("poll-author-1", correctOptionId: 1)
+            .CreateAsync();
+
+        await _app.AnswerPollAsync(chatId, "poll-author-1", optionId: 1);
+        await _app.SendCommandAsync(chatId, "/stats");
+
+        var text = _app.Telegram.ForChat(chatId).LastMessageText;
+        Assert.Contains("Ответов: 1", text);
+        Assert.Contains("Правильных: 1 (100%)", text);
+    }
+
+    [Fact]
+    public async Task PollAnswer_ForTitleQuiz_IsRecordedAndShownInStats()
+    {
+        var chatId = _app.NewChatId();
+        await _app.Given.SentHistory(chatId, _app.Today)
+            .WithTitleQuiz("poll-title-1", correctOptionId: 2)
+            .CreateAsync();
+
+        await _app.AnswerPollAsync(chatId, "poll-title-1", optionId: 0);
+        await _app.SendCommandAsync(chatId, "/stats");
+
+        var text = _app.Telegram.ForChat(chatId).LastMessageText;
+        Assert.Contains("Ответов: 1", text);
+        Assert.Contains("Правильных: 0 (0%)", text);
+    }
+
+    [Fact]
+    public async Task StatsCommand_MixedAnswers_CalculatesAccuracyPercent()
+    {
+        var chatId = _app.NewChatId();
+        await _app.Given.SentHistory(chatId, _app.Today)
+            .WithAuthorQuiz("poll-author-2", correctOptionId: 0)
+            .WithTitleQuiz("poll-title-2", correctOptionId: 3)
+            .CreateAsync();
+
+        await _app.AnswerPollAsync(chatId, "poll-author-2", optionId: 0);
+        await _app.AnswerPollAsync(chatId, "poll-title-2", optionId: 1);
+        await _app.SendCommandAsync(chatId, "/stats");
+
+        var text = _app.Telegram.ForChat(chatId).LastMessageText;
+        Assert.Contains("Ответов: 2", text);
+        Assert.Contains("Правильных: 1 (50%)", text);
+    }
+
+    [Fact]
+    public async Task PollAnswer_DuplicateForSamePoll_DoesNotOverwriteFirstAnswer()
+    {
+        var chatId = _app.NewChatId();
+        await _app.Given.SentHistory(chatId, _app.Today)
+            .WithAuthorQuiz("poll-author-3", correctOptionId: 2)
+            .CreateAsync();
+
+        await _app.AnswerPollAsync(chatId, "poll-author-3", optionId: 0);
+        await _app.AnswerPollAsync(chatId, "poll-author-3", optionId: 2);
+        await _app.SendCommandAsync(chatId, "/stats");
+
+        var text = _app.Telegram.ForChat(chatId).LastMessageText;
+        Assert.Contains("Ответов: 1", text);
+        Assert.Contains("Правильных: 0 (0%)", text);
+    }
+
+    [Fact]
+    public async Task PollAnswer_ForUnknownPollId_IsIgnoredWithoutError()
+    {
+        var chatId = _app.NewChatId();
+
+        await _app.AnswerPollAsync(chatId, "non-existent-poll", optionId: 0);
+        await _app.SendCommandAsync(chatId, "/stats");
+
+        Assert.Contains("Вы ещё не ответили ни на один опрос", _app.Telegram.ForChat(chatId).LastMessageText);
+    }
+}
