@@ -71,12 +71,85 @@ public static class BotHostBuilder
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.EnsureCreatedAsync(cancellationToken);
+        if (db.Database.IsSqlite())
+        {
+            await BaselineLegacySqliteDatabaseIfNeededAsync(db, cancellationToken);
+        }
+
+        await db.Database.MigrateAsync(cancellationToken);
+
         if (db.Database.IsSqlite())
         {
             await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
+        }
+    }
+
+    private static async Task BaselineLegacySqliteDatabaseIfNeededAsync(
+        AppDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var initialMigrationId = db.Database.GetMigrations().FirstOrDefault();
+        if (string.IsNullOrEmpty(initialMigrationId))
+        {
+            return;
+        }
+
+        var connection = db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open)
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+
+        var existingTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table';";
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                existingTables.Add(reader.GetString(0));
+            }
+        }
+
+        var hasLegacyTables = existingTables.Contains("Subscribers") || existingTables.Contains("SentHistory");
+        if (!hasLegacyTables)
+        {
+            return;
+        }
+
+        var hasMigrationsTable = existingTables.Contains("__EFMigrationsHistory");
+        if (hasMigrationsTable)
+        {
+            await using var countCmd = connection.CreateCommand();
+            countCmd.CommandText = "SELECT COUNT(*) FROM \"__EFMigrationsHistory\";";
+            var count = Convert.ToInt64(await countCmd.ExecuteScalarAsync(cancellationToken));
+            if (count > 0)
+            {
+                return;
+            }
+        }
+
+        if (existingTables.Contains("SentHistory"))
+        {
             await EnsureSentHistorySchemaAsync(db, cancellationToken);
         }
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+                "MigrationId" TEXT NOT NULL CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
+                "ProductVersion" TEXT NOT NULL
+            );
+            """,
+            cancellationToken);
+
+        var productVersion = typeof(DbContext).Assembly.GetName().Version?.ToString(3) ?? "10.0.0";
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT OR IGNORE INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+            VALUES ({initialMigrationId}, {productVersion});
+            """,
+            cancellationToken);
     }
 
     private static async Task EnsureSentHistorySchemaAsync(AppDbContext db, CancellationToken cancellationToken)
