@@ -22,6 +22,10 @@ public sealed class DailyBroadcastService : BackgroundService
     private readonly ScheduleOptions _options;
     private readonly TimeOnly _targetTime;
     private readonly ILogger<DailyBroadcastService> _logger;
+    private long _completedTicks;
+
+    public long CompletedTicks => Interlocked.Read(ref _completedTicks);
+    public event Action? TickCompleted;
 
     public DailyBroadcastService(
         IServiceScopeFactory scopeFactory,
@@ -77,6 +81,11 @@ public sealed class DailyBroadcastService : BackgroundService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled error during broadcast tick.");
+        }
+        finally
+        {
+            Interlocked.Increment(ref _completedTicks);
+            TickCompleted?.Invoke();
         }
     }
 

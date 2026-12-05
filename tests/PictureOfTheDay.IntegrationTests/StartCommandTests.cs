@@ -40,4 +40,15 @@ public sealed class StartCommandTests : IAsyncLifetime
         Assert.Null(await _app.Db.FindSubscriberAsync(-100500));
         Assert.Empty(_app.Telegram.ForChat(-100500).Messages);
     }
+
+    [Fact]
+    public async Task StartCommand_WithBotMention_CreatesActiveSubscriber()
+    {
+        await _app.SendCommandAsync(1003, "/start@potd_test_bot");
+
+        var subscriber = await _app.Db.FindSubscriberAsync(1003);
+        Assert.NotNull(subscriber);
+        Assert.True(subscriber.IsActive);
+        Assert.Contains("Вы подписаны", _app.Telegram.ForChat(1003).LastMessageText);
+    }
 }

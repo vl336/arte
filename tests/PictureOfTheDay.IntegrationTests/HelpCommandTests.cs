@@ -22,4 +22,13 @@ public sealed class HelpCommandTests : IAsyncLifetime
         Assert.Contains("/status", text);
         Assert.Contains("/stop", text);
     }
+
+    [Fact]
+    public async Task UnknownCommand_AndPlainText_AreIgnored()
+    {
+        await _app.SendCommandAsync(4002, "/unknown");
+        await _app.SendCommandAsync(4002, "просто текст");
+
+        Assert.Empty(_app.Telegram.ForChat(4002).Messages);
+    }
 }

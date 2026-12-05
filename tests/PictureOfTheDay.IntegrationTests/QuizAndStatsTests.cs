@@ -79,4 +79,13 @@ public sealed class QuizAndStatsTests : IAsyncLifetime
         Assert.Contains("Ответов: 1", text);
         Assert.Contains("Правильных: 0 (0%)", text);
     }
+
+    [Fact]
+    public async Task PollAnswer_ForUnknownPollId_IsIgnoredWithoutError()
+    {
+        await _app.AnswerPollAsync(6006, "non-existent-poll", optionId: 0);
+        await _app.SendCommandAsync(6006, "/stats");
+
+        Assert.Contains("Вы ещё не ответили ни на один опрос", _app.Telegram.ForChat(6006).LastMessageText);
+    }
 }

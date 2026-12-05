@@ -1,10 +1,10 @@
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using PictureOfTheDay.Bot;
+using PictureOfTheDay.Bot.Services;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -19,6 +19,7 @@ public sealed class BotTestApp : IAsyncLifetime
     private readonly string _tempDirectory;
     private IHost? _host;
     private HttpClient? _httpClient;
+    private DailyBroadcastService? _broadcastService;
 
     public BotTestApp() : this(useRealDataset: false)
     {
@@ -28,7 +29,7 @@ public sealed class BotTestApp : IAsyncLifetime
     {
         _useRealDataset = useRealDataset;
         _tempDirectory = Path.Combine(Path.GetTempPath(), $"potd-it-{Guid.NewGuid():N}");
-        TimeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 5, 55, 0, TimeSpan.Zero));
+        TimeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 5, 50, 0, TimeSpan.Zero));
         Telegram = new FakeTelegramApiHandler();
     }
 
@@ -55,7 +56,7 @@ public sealed class BotTestApp : IAsyncLifetime
         {
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = $"Data Source={dbPath}",
+                ["ConnectionStrings:DefaultConnection"] = $"Data Source={dbPath};Pooling=False",
                 ["Bot:Token"] = "123456:TEST_TOKEN",
                 ["Schedule:PublishTime"] = "06:00",
                 ["Schedule:TimeZoneId"] = "UTC",
@@ -74,8 +75,10 @@ public sealed class BotTestApp : IAsyncLifetime
         var scopeFactory = _host.Services.GetRequiredService<IServiceScopeFactory>();
         Given = new BotGiven(scopeFactory, TimeProvider);
         Db = new BotDbState(scopeFactory);
+        _broadcastService = _host.Services.GetServices<IHostedService>().OfType<DailyBroadcastService>().Single();
 
         await Telegram.WaitForCommandsRegisteredAsync(DefaultTimeout);
+        await WaitUntilAsync(() => _broadcastService.CompletedTicks >= 1);
     }
 
     public async Task DisposeAsync()
@@ -87,8 +90,6 @@ public sealed class BotTestApp : IAsyncLifetime
         }
 
         _httpClient?.Dispose();
-        Telegram.Dispose();
-        SqliteConnection.ClearAllPools();
 
         if (Directory.Exists(_tempDirectory))
         {
@@ -127,16 +128,22 @@ public sealed class BotTestApp : IAsyncLifetime
             }
         }, DefaultTimeout);
 
-    public async Task AdvanceTimeAsync(TimeSpan delta)
+    public void AdvanceTime(TimeSpan delta) => TimeProvider.Advance(delta);
+
+    public async Task AdvanceTimeAndWaitTickAsync(TimeSpan delta)
     {
+        var beforeTicks = _broadcastService!.CompletedTicks;
         TimeProvider.Advance(delta);
-        await Task.Delay(50);
+        await WaitUntilAsync(() => _broadcastService.CompletedTicks > beforeTicks);
     }
 
-    public async Task WaitUntilAsync(Func<bool> condition, TimeSpan? timeout = null)
+    public async Task WaitUntilAsync(Func<bool> condition, TimeSpan? timeout = null) =>
+        await WaitUntilAsync(() => Task.FromResult(condition()), timeout);
+
+    public async Task WaitUntilAsync(Func<Task<bool>> condition, TimeSpan? timeout = null)
     {
         var deadline = DateTime.UtcNow + (timeout ?? DefaultTimeout);
-        while (!condition())
+        while (!await condition())
         {
             if (DateTime.UtcNow >= deadline)
             {

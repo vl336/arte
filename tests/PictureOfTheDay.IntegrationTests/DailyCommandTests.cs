@@ -26,7 +26,7 @@ public sealed class DailyCommandTests : IAsyncLifetime
     public async Task DailyCommand_WithinCooldown_ReturnsWaitMessageWithoutResending()
     {
         await _app.SendCommandAsync(5002, "/daily");
-        await _app.AdvanceTimeAsync(TimeSpan.FromSeconds(5));
+        _app.AdvanceTime(TimeSpan.FromSeconds(5));
 
         await _app.SendCommandAsync(5002, "/daily");
 
@@ -40,7 +40,7 @@ public sealed class DailyCommandTests : IAsyncLifetime
     public async Task DailyCommand_AfterCooldown_ResendsArtwork()
     {
         await _app.SendCommandAsync(5003, "/daily");
-        await _app.AdvanceTimeAsync(TimeSpan.FromSeconds(11));
+        _app.AdvanceTime(TimeSpan.FromSeconds(11));
 
         await _app.SendCommandAsync(5003, "/daily");
 

@@ -17,7 +17,7 @@ public sealed class FakeTelegramApiHandler : HttpMessageHandler
     private readonly Channel<Update> _incomingUpdates = Channel.CreateUnbounded<Update>();
     private readonly ConcurrentDictionary<int, TaskCompletionSource> _processedWaiters = new();
     private readonly ConcurrentDictionary<long, bool> _blockedChats = new();
-    private readonly ConcurrentQueue<(string Method, HttpStatusCode StatusCode)> _forcedFailures = new();
+    private readonly ConcurrentDictionary<string, ConcurrentQueue<HttpStatusCode>> _forcedFailures = new(StringComparer.OrdinalIgnoreCase);
     private readonly TaskCompletionSource _commandsRegisteredTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private readonly Lock _recordsLock = new();
@@ -71,8 +71,11 @@ public sealed class FakeTelegramApiHandler : HttpMessageHandler
 
     public void UnblockForChat(long chatId) => _blockedChats.TryRemove(chatId, out _);
 
-    public void FailNextCall(string method, HttpStatusCode statusCode = HttpStatusCode.InternalServerError) =>
-        _forcedFailures.Enqueue((method, statusCode));
+    public void FailNextCall(string method, HttpStatusCode statusCode = HttpStatusCode.InternalServerError)
+    {
+        var queue = _forcedFailures.GetOrAdd(method, static _ => new ConcurrentQueue<HttpStatusCode>());
+        queue.Enqueue(statusCode);
+    }
 
     public async Task WaitForCommandsRegisteredAsync(TimeSpan timeout)
     {
@@ -88,10 +91,17 @@ public sealed class FakeTelegramApiHandler : HttpMessageHandler
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _processedWaiters[updateId] = tcs;
 
-        await _incomingUpdates.Writer.WriteAsync(update);
+        try
+        {
+            await _incomingUpdates.Writer.WriteAsync(update);
 
-        using var cts = new CancellationTokenSource(timeout);
-        await tcs.Task.WaitAsync(cts.Token);
+            using var cts = new CancellationTokenSource(timeout);
+            await tcs.Task.WaitAsync(cts.Token);
+        }
+        finally
+        {
+            _processedWaiters.TryRemove(updateId, out _);
+        }
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(
@@ -100,15 +110,13 @@ public sealed class FakeTelegramApiHandler : HttpMessageHandler
     {
         var method = request.RequestUri?.AbsolutePath.Split('/').LastOrDefault() ?? string.Empty;
 
-        if (_forcedFailures.TryPeek(out var forced) &&
-            string.Equals(forced.Method, method, StringComparison.OrdinalIgnoreCase) &&
-            _forcedFailures.TryDequeue(out forced))
+        if (_forcedFailures.TryGetValue(method, out var queue) && queue.TryDequeue(out var forcedStatus))
         {
-            return JsonResponse(forced.StatusCode, new
+            return JsonResponse(forcedStatus, new
             {
                 ok = false,
-                error_code = (int)forced.StatusCode,
-                description = $"Simulated {forced.StatusCode} error"
+                error_code = (int)forcedStatus,
+                description = $"Simulated {forcedStatus} error"
             });
         }
 
