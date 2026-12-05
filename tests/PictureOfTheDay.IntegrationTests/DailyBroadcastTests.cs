@@ -81,11 +81,9 @@ public sealed class DailyBroadcastTests : IAsyncLifetime
         _app.Telegram.FailNextCall("sendPoll", HttpStatusCode.InternalServerError);
 
         await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // 06:00 UTC: photo ok, author poll fails
-        await _app.WaitUntilAsync(async () =>
-        {
-            var history = await _app.Db.FindSentHistoryAsync(subscriber.ChatId, _app.Today);
-            return history is { IsPhotoSent: true, IsAuthorQuizSent: false };
-        });
+        await _app.WaitUntilAsync(
+            () => _app.Db.FindSentHistoryAsync(subscriber.ChatId, _app.Today),
+            history => history is { IsPhotoSent: true, IsAuthorQuizSent: false });
 
         await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // 06:05 UTC: resumes author + title polls
         await _app.WaitUntilAsync(() => _app.Telegram.ForChat(subscriber.ChatId).Polls.Count == 2);

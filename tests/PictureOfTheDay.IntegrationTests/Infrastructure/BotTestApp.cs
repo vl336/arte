@@ -155,6 +155,29 @@ public sealed class BotTestApp : IAsyncLifetime
         }
     }
 
+    public async Task<T> WaitUntilAsync<T>(
+        Func<Task<T?>> fetch,
+        Func<T?, bool> condition,
+        TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? DefaultTimeout);
+        while (true)
+        {
+            var value = await fetch();
+            if (condition(value))
+            {
+                return value!;
+            }
+
+            if (DateTime.UtcNow >= deadline)
+            {
+                throw new TimeoutException("Timed out waiting for expected integration test condition.");
+            }
+
+            await Task.Delay(15);
+        }
+    }
+
     private static (string DatasetJsonPath, string DatasetDirectory) ResolveRealDatasetPaths()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

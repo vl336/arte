@@ -16,14 +16,10 @@ public sealed class BotBlockedTests : IAsyncLifetime
         _app.Telegram.SimulateBlockedForChat(subscriber.ChatId);
 
         await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // 06:00 UTC
-        await _app.WaitUntilAsync(async () =>
-        {
-            var sub = await _app.Db.FindSubscriberAsync(subscriber.ChatId);
-            return sub is { IsActive: false };
-        });
+        var updated = await _app.WaitUntilAsync(
+            () => _app.Db.FindSubscriberAsync(subscriber.ChatId),
+            sub => sub is { IsActive: false });
 
-        var updated = await _app.Db.FindSubscriberAsync(subscriber.ChatId);
-        Assert.NotNull(updated);
         Assert.False(updated.IsActive);
         Assert.Empty(_app.Telegram.ForChat(subscriber.ChatId).Photos);
     }
@@ -35,11 +31,9 @@ public sealed class BotBlockedTests : IAsyncLifetime
         _app.Telegram.SimulateBlockedForChat(subscriber.ChatId);
 
         await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5));
-        await _app.WaitUntilAsync(async () =>
-        {
-            var sub = await _app.Db.FindSubscriberAsync(subscriber.ChatId);
-            return sub is { IsActive: false };
-        });
+        await _app.WaitUntilAsync(
+            () => _app.Db.FindSubscriberAsync(subscriber.ChatId),
+            sub => sub is { IsActive: false });
 
         _app.Telegram.UnblockForChat(subscriber.ChatId);
         await _app.SendCommandAsync(subscriber.ChatId, "/start");
