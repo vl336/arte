@@ -15,8 +15,8 @@ public sealed class DailyBroadcastTests : IAsyncLifetime
     {
         var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
 
-        // Current time is 05:55 UTC, PublishTime is 06:00 UTC.
-        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(2)); // 05:57 UTC
+        // App starts at 05:55 UTC while PublishTime is 06:00 UTC; +2 min keeps it before PublishTime.
+        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(2));
 
         var sent = _app.Telegram.ForChat(subscriber.ChatId);
         Assert.Empty(sent.Photos);
@@ -29,7 +29,7 @@ public sealed class DailyBroadcastTests : IAsyncLifetime
         var activeSubscriber = await _app.Given.Subscriber().Active().CreateAsync();
         var inactiveSubscriber = await _app.Given.Subscriber().Inactive().CreateAsync();
 
-        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // 06:00 UTC
+        await _app.AdvanceToPublishTimeAsync();
         await _app.WaitUntilAsync(() => _app.Telegram.ForChat(activeSubscriber.ChatId).Polls.Count == 2);
 
         var activeSent = _app.Telegram.ForChat(activeSubscriber.ChatId);
@@ -48,10 +48,10 @@ public sealed class DailyBroadcastTests : IAsyncLifetime
     {
         var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
 
-        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // 06:00 UTC
+        await _app.AdvanceToPublishTimeAsync();
         await _app.WaitUntilAsync(() => _app.Telegram.ForChat(subscriber.ChatId).Polls.Count == 2);
 
-        await _app.AdvanceTimeAsync(TimeSpan.FromHours(1)); // 07:00 UTC
+        await _app.AdvanceTimeAsync(TimeSpan.FromHours(1));
 
         var sent = _app.Telegram.ForChat(subscriber.ChatId);
         Assert.Single(sent.Photos);
@@ -63,10 +63,10 @@ public sealed class DailyBroadcastTests : IAsyncLifetime
     {
         var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
 
-        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // Day 1 06:00 UTC
+        await _app.AdvanceToPublishTimeAsync();
         await _app.WaitUntilAsync(() => _app.Telegram.ForChat(subscriber.ChatId).Polls.Count == 2);
 
-        await _app.AdvanceTimeAsync(TimeSpan.FromHours(24)); // Day 2 06:00 UTC
+        await _app.AdvanceTimeAsync(TimeSpan.FromHours(24));
         await _app.WaitUntilAsync(() => _app.Telegram.ForChat(subscriber.ChatId).Polls.Count == 4);
 
         var sent = _app.Telegram.ForChat(subscriber.ChatId);
@@ -80,12 +80,12 @@ public sealed class DailyBroadcastTests : IAsyncLifetime
         var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
         _app.Telegram.FailNextCall("sendPoll", HttpStatusCode.InternalServerError);
 
-        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // 06:00 UTC: photo ok, author poll fails
+        await _app.AdvanceToPublishTimeAsync();
         await _app.WaitUntilAsync(
             () => _app.Db.FindSentHistoryAsync(subscriber.ChatId, _app.Today),
             history => history is { IsPhotoSent: true, IsAuthorQuizSent: false });
 
-        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // 06:05 UTC: resumes author + title polls
+        await _app.AdvanceToNextBroadcastTickAsync();
         await _app.WaitUntilAsync(() => _app.Telegram.ForChat(subscriber.ChatId).Polls.Count == 2);
 
         var sent = _app.Telegram.ForChat(subscriber.ChatId);

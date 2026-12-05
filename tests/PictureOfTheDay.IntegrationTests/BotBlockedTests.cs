@@ -15,7 +15,7 @@ public sealed class BotBlockedTests : IAsyncLifetime
         var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
         _app.Telegram.SimulateBlockedForChat(subscriber.ChatId);
 
-        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // 06:00 UTC
+        await _app.AdvanceToPublishTimeAsync();
         var updated = await _app.WaitUntilAsync(
             () => _app.Db.FindSubscriberAsync(subscriber.ChatId),
             sub => sub is { IsActive: false });
@@ -30,7 +30,7 @@ public sealed class BotBlockedTests : IAsyncLifetime
         var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
         _app.Telegram.SimulateBlockedForChat(subscriber.ChatId);
 
-        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5));
+        await _app.AdvanceToPublishTimeAsync();
         await _app.WaitUntilAsync(
             () => _app.Db.FindSubscriberAsync(subscriber.ChatId),
             sub => sub is { IsActive: false });

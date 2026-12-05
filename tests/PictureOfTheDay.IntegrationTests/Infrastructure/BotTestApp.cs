@@ -87,7 +87,8 @@ public sealed class BotTestApp : IAsyncLifetime
     {
         if (_host is not null)
         {
-            await _host.StopAsync();
+            using var stopCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await _host.StopAsync(stopCts.Token);
             _host.Dispose();
         }
 
@@ -137,6 +138,16 @@ public sealed class BotTestApp : IAsyncLifetime
         TimeProvider.Advance(delta);
         await Task.Delay(50);
     }
+
+    /// <summary>
+    /// Advances time from the initial 05:55 UTC to the scheduled 06:00 UTC publish time.
+    /// </summary>
+    public Task AdvanceToPublishTimeAsync() => AdvanceTimeAsync(TimeSpan.FromMinutes(5));
+
+    /// <summary>
+    /// Advances time by one broadcast scheduler interval (5 minutes).
+    /// </summary>
+    public Task AdvanceToNextBroadcastTickAsync() => AdvanceTimeAsync(TimeSpan.FromMinutes(5));
 
     public async Task WaitUntilAsync(Func<bool> condition, TimeSpan? timeout = null) =>
         await WaitUntilAsync(() => Task.FromResult(condition()), timeout);
