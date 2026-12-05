@@ -10,31 +10,35 @@ using Telegram.Bot.Types.Enums;
 
 namespace PictureOfTheDay.IntegrationTests.Infrastructure;
 
-public sealed class BotTestApp : IAsyncLifetime
+public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DefaultCheckInterval = TimeSpan.FromMinutes(5);
     private static long _nextChatId = 10_000;
 
     private readonly bool _useRealDataset;
+    private readonly string _publishTime;
     private readonly string _tempDirectory;
     private readonly ObservableTimeProvider _observableTimeProvider;
     private IHost? _host;
     private HttpClient? _httpClient;
 
-    public BotTestApp() : this(useRealDataset: false)
+    public BotTestApp() : this(useRealDataset: false, publishTime: "06:00")
     {
     }
 
-    private BotTestApp(bool useRealDataset)
+    private BotTestApp(bool useRealDataset, string publishTime)
     {
         _useRealDataset = useRealDataset;
+        _publishTime = publishTime;
         _tempDirectory = Path.Combine(Path.GetTempPath(), $"potd-it-{Guid.NewGuid():N}");
         TimeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 5, 55, 0, TimeSpan.Zero));
-        _observableTimeProvider = new ObservableTimeProvider(TimeProvider);
+        _observableTimeProvider = new ObservableTimeProvider(TimeProvider, DefaultCheckInterval);
         Telegram = new FakeTelegramApiHandler();
     }
 
-    public static BotTestApp WithRealDataset() => new(useRealDataset: true);
+    public static BotTestApp WithRealDataset() => new(useRealDataset: true, publishTime: "06:00");
+    public static BotTestApp WithPublishTime(string publishTime) => new(useRealDataset: false, publishTime: publishTime);
 
     public FakeTimeProvider TimeProvider { get; }
     public FakeTelegramApiHandler Telegram { get; }
@@ -59,9 +63,9 @@ public sealed class BotTestApp : IAsyncLifetime
             {
                 ["ConnectionStrings:DefaultConnection"] = $"Data Source={dbPath};Pooling=False",
                 ["Bot:Token"] = "123456:TEST_TOKEN",
-                ["Schedule:PublishTime"] = "06:00",
+                ["Schedule:PublishTime"] = _publishTime,
                 ["Schedule:TimeZoneId"] = "UTC",
-                ["Schedule:CheckInterval"] = "00:05:00",
+                ["Schedule:CheckInterval"] = DefaultCheckInterval.ToString(),
                 ["Content:DatasetJsonPath"] = datasetJsonPath,
                 ["Content:DatasetDirectory"] = datasetDirectory
             });
@@ -99,6 +103,8 @@ public sealed class BotTestApp : IAsyncLifetime
             Directory.Delete(_tempDirectory, recursive: true);
         }
     }
+
+    ValueTask IAsyncDisposable.DisposeAsync() => new(DisposeAsync());
 
     public Task SendCommandAsync(long chatId, string text) =>
         Telegram.EnqueueUpdateAndWaitProcessedAsync(new Update
@@ -231,7 +237,7 @@ public sealed class BotTestApp : IAsyncLifetime
         return (jsonPath, datasetDir);
     }
 
-    private sealed class ObservableTimeProvider(FakeTimeProvider inner) : TimeProvider
+    private sealed class ObservableTimeProvider(FakeTimeProvider inner, TimeSpan expectedCheckInterval) : TimeProvider
     {
         private readonly TaskCompletionSource _broadcastTimerCreated = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -245,7 +251,7 @@ public sealed class BotTestApp : IAsyncLifetime
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
             var timer = inner.CreateTimer(callback, state, dueTime, period);
-            if (dueTime == TimeSpan.FromMinutes(5))
+            if (dueTime == expectedCheckInterval)
             {
                 _broadcastTimerCreated.TrySetResult();
             }

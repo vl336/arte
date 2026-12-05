@@ -13,12 +13,14 @@ public sealed class DailyBroadcastTests : IAsyncLifetime
     [Fact]
     public async Task Broadcast_BeforePublishTime_DoesNotSendAnything()
     {
-        var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
+        await using var app = BotTestApp.WithPublishTime("06:10");
+        await app.InitializeAsync();
+        var subscriber = await app.Given.Subscriber().Active().CreateAsync();
 
-        // App starts at 05:55 UTC while PublishTime is 06:00 UTC; +2 min keeps it before PublishTime.
-        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(2));
+        // Advances from 05:55 UTC to 06:00 UTC so a real scheduler tick runs before 06:10 UTC.
+        await app.AdvanceToNextBroadcastTickAsync();
 
-        var sent = _app.Telegram.ForChat(subscriber.ChatId);
+        var sent = app.Telegram.ForChat(subscriber.ChatId);
         Assert.Empty(sent.Photos);
         Assert.Empty(sent.Polls);
     }
@@ -81,9 +83,11 @@ public sealed class DailyBroadcastTests : IAsyncLifetime
         _app.Telegram.FailNextCall("sendPoll", HttpStatusCode.InternalServerError);
 
         await _app.AdvanceToPublishTimeAsync();
-        await _app.WaitUntilAsync(
-            () => _app.Db.FindSentHistoryAsync(subscriber.ChatId, _app.Today),
-            history => history is { IsPhotoSent: true, IsAuthorQuizSent: false });
+        await _app.WaitUntilAsync(() => _app.Telegram.FailedCallsCount == 1);
+        var history = await _app.Db.FindSentHistoryAsync(subscriber.ChatId, _app.Today);
+        Assert.NotNull(history);
+        Assert.True(history.IsPhotoSent);
+        Assert.False(history.IsAuthorQuizSent);
 
         await _app.AdvanceToNextBroadcastTickAsync();
         await _app.WaitUntilAsync(() => _app.Telegram.ForChat(subscriber.ChatId).Polls.Count == 2);

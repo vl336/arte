@@ -29,6 +29,9 @@ public sealed class FakeTelegramApiHandler : HttpMessageHandler
     private int _nextUpdateId;
     private int _nextMessageId;
     private int _nextPollId;
+    private int _failedCallsCount;
+
+    public int FailedCallsCount => Volatile.Read(ref _failedCallsCount);
 
     public IReadOnlyList<RecordedBotCommand> RegisteredCommands
     {
@@ -112,6 +115,7 @@ public sealed class FakeTelegramApiHandler : HttpMessageHandler
 
         if (_forcedFailures.TryGetValue(method, out var queue) && queue.TryDequeue(out var forcedStatus))
         {
+            Interlocked.Increment(ref _failedCallsCount);
             return JsonResponse(forcedStatus, new
             {
                 ok = false,
