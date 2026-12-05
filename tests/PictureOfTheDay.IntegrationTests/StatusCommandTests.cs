@@ -12,28 +12,30 @@ public sealed class StatusCommandTests : IAsyncLifetime
     [Fact]
     public async Task StatusCommand_WhenNotSubscribed_ReportsInactive()
     {
-        await _app.SendCommandAsync(3001, "/status");
+        var chatId = _app.NewChatId();
 
-        Assert.Contains("Вы не подписаны", _app.Telegram.ForChat(3001).LastMessageText);
+        await _app.SendCommandAsync(chatId, "/status");
+
+        Assert.Contains("Вы не подписаны", _app.Telegram.ForChat(chatId).LastMessageText);
     }
 
     [Fact]
     public async Task StatusCommand_WhenSubscribed_ReportsActive()
     {
-        await _app.Given.Subscriber(3002).Active().CreateAsync();
+        var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
 
-        await _app.SendCommandAsync(3002, "/status");
+        await _app.SendCommandAsync(subscriber.ChatId, "/status");
 
-        Assert.Contains("Подписка активна", _app.Telegram.ForChat(3002).LastMessageText);
+        Assert.Contains("Подписка активна", _app.Telegram.ForChat(subscriber.ChatId).LastMessageText);
     }
 
     [Fact]
     public async Task StatusCommand_WhenUnsubscribed_ReportsInactive()
     {
-        await _app.Given.Subscriber(3003).Inactive().CreateAsync();
+        var subscriber = await _app.Given.Subscriber().Inactive().CreateAsync();
 
-        await _app.SendCommandAsync(3003, "/status");
+        await _app.SendCommandAsync(subscriber.ChatId, "/status");
 
-        Assert.Contains("Вы не подписаны", _app.Telegram.ForChat(3003).LastMessageText);
+        Assert.Contains("Вы не подписаны", _app.Telegram.ForChat(subscriber.ChatId).LastMessageText);
     }
 }

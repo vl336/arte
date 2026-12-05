@@ -5,9 +5,10 @@ using PictureOfTheDay.Bot.Data.Entities;
 
 namespace PictureOfTheDay.IntegrationTests.Infrastructure;
 
-public sealed class BotGiven(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+public sealed class BotGiven(IServiceScopeFactory scopeFactory, TimeProvider timeProvider, Func<long> nextChatId)
 {
-    public SubscriberBuilder Subscriber(long chatId) => new(scopeFactory, timeProvider, chatId);
+    public SubscriberBuilder Subscriber(long? chatId = null) =>
+        new(scopeFactory, timeProvider, chatId ?? nextChatId());
 
     public SentHistoryBuilder SentHistory(long chatId, DateOnly publishDate, string artworkId = "1") =>
         new(scopeFactory, timeProvider, chatId, publishDate, artworkId);
@@ -39,18 +40,20 @@ public sealed class SubscriberBuilder(
         return this;
     }
 
-    public async Task CreateAsync(CancellationToken cancellationToken = default)
+    public async Task<Subscriber> CreateAsync(CancellationToken cancellationToken = default)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        db.Subscribers.Add(new Subscriber
+        var subscriber = new Subscriber
         {
             ChatId = chatId,
             IsActive = _isActive,
             SubscribedAt = _subscribedAt ?? timeProvider.GetUtcNow()
-        });
+        };
+        db.Subscribers.Add(subscriber);
         await db.SaveChangesAsync(cancellationToken);
+        return subscriber;
     }
 }
 

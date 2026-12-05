@@ -12,22 +12,24 @@ public sealed class StartCommandTests : IAsyncLifetime
     [Fact]
     public async Task StartCommand_CreatesActiveSubscriberAndSendsWelcome()
     {
-        await _app.SendCommandAsync(1001, "/start");
+        var chatId = _app.NewChatId();
 
-        var subscriber = await _app.Db.FindSubscriberAsync(1001);
+        await _app.SendCommandAsync(chatId, "/start");
+
+        var subscriber = await _app.Db.FindSubscriberAsync(chatId);
         Assert.NotNull(subscriber);
         Assert.True(subscriber.IsActive);
-        Assert.Contains("Вы подписаны", _app.Telegram.ForChat(1001).LastMessageText);
+        Assert.Contains("Вы подписаны", _app.Telegram.ForChat(chatId).LastMessageText);
     }
 
     [Fact]
     public async Task StartCommand_WhenSubscriberInactive_ReactivatesSubscriber()
     {
-        await _app.Given.Subscriber(1002).Inactive().CreateAsync();
+        var existing = await _app.Given.Subscriber().Inactive().CreateAsync();
 
-        await _app.SendCommandAsync(1002, "/start");
+        await _app.SendCommandAsync(existing.ChatId, "/start");
 
-        var subscriber = await _app.Db.FindSubscriberAsync(1002);
+        var subscriber = await _app.Db.FindSubscriberAsync(existing.ChatId);
         Assert.NotNull(subscriber);
         Assert.True(subscriber.IsActive);
     }
@@ -35,20 +37,24 @@ public sealed class StartCommandTests : IAsyncLifetime
     [Fact]
     public async Task StartCommand_InGroupChat_IsIgnored()
     {
-        await _app.SendGroupCommandAsync(-100500, "/start");
+        var groupChatId = -_app.NewChatId();
 
-        Assert.Null(await _app.Db.FindSubscriberAsync(-100500));
-        Assert.Empty(_app.Telegram.ForChat(-100500).Messages);
+        await _app.SendGroupCommandAsync(groupChatId, "/start");
+
+        Assert.Null(await _app.Db.FindSubscriberAsync(groupChatId));
+        Assert.Empty(_app.Telegram.ForChat(groupChatId).Messages);
     }
 
     [Fact]
     public async Task StartCommand_WithBotMention_CreatesActiveSubscriber()
     {
-        await _app.SendCommandAsync(1003, "/start@potd_test_bot");
+        var chatId = _app.NewChatId();
 
-        var subscriber = await _app.Db.FindSubscriberAsync(1003);
+        await _app.SendCommandAsync(chatId, "/start@potd_test_bot");
+
+        var subscriber = await _app.Db.FindSubscriberAsync(chatId);
         Assert.NotNull(subscriber);
         Assert.True(subscriber.IsActive);
-        Assert.Contains("Вы подписаны", _app.Telegram.ForChat(1003).LastMessageText);
+        Assert.Contains("Вы подписаны", _app.Telegram.ForChat(chatId).LastMessageText);
     }
 }

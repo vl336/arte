@@ -12,22 +12,24 @@ public sealed class StopCommandTests : IAsyncLifetime
     [Fact]
     public async Task StopCommand_WhenSubscribed_DeactivatesSubscriberAndSendsConfirmation()
     {
-        await _app.Given.Subscriber(2001).Active().CreateAsync();
+        var existing = await _app.Given.Subscriber().Active().CreateAsync();
 
-        await _app.SendCommandAsync(2001, "/stop");
+        await _app.SendCommandAsync(existing.ChatId, "/stop");
 
-        var subscriber = await _app.Db.FindSubscriberAsync(2001);
+        var subscriber = await _app.Db.FindSubscriberAsync(existing.ChatId);
         Assert.NotNull(subscriber);
         Assert.False(subscriber.IsActive);
-        Assert.Contains("отписались", _app.Telegram.ForChat(2001).LastMessageText);
+        Assert.Contains("отписались", _app.Telegram.ForChat(existing.ChatId).LastMessageText);
     }
 
     [Fact]
     public async Task StopCommand_WhenNotSubscribed_SendsConfirmationWithoutError()
     {
-        await _app.SendCommandAsync(2002, "/stop");
+        var chatId = _app.NewChatId();
 
-        Assert.Null(await _app.Db.FindSubscriberAsync(2002));
-        Assert.Contains("отписались", _app.Telegram.ForChat(2002).LastMessageText);
+        await _app.SendCommandAsync(chatId, "/stop");
+
+        Assert.Null(await _app.Db.FindSubscriberAsync(chatId));
+        Assert.Contains("отписались", _app.Telegram.ForChat(chatId).LastMessageText);
     }
 }

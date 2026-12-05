@@ -12,9 +12,11 @@ public sealed class DailyCommandTests : IAsyncLifetime
     [Fact]
     public async Task DailyCommand_SendsPhotoAndTwoQuizzes()
     {
-        await _app.SendCommandAsync(5001, "/daily");
+        var chatId = _app.NewChatId();
 
-        var sent = _app.Telegram.ForChat(5001);
+        await _app.SendCommandAsync(chatId, "/daily");
+
+        var sent = _app.Telegram.ForChat(chatId);
         Assert.Single(sent.Photos);
         Assert.True(sent.Photos[0].ByteLength > 0);
         Assert.Equal(2, sent.Polls.Count);
@@ -25,12 +27,13 @@ public sealed class DailyCommandTests : IAsyncLifetime
     [Fact]
     public async Task DailyCommand_WithinCooldown_ReturnsWaitMessageWithoutResending()
     {
-        await _app.SendCommandAsync(5002, "/daily");
+        var chatId = _app.NewChatId();
+        await _app.SendCommandAsync(chatId, "/daily");
         _app.AdvanceTime(TimeSpan.FromSeconds(5));
 
-        await _app.SendCommandAsync(5002, "/daily");
+        await _app.SendCommandAsync(chatId, "/daily");
 
-        var sent = _app.Telegram.ForChat(5002);
+        var sent = _app.Telegram.ForChat(chatId);
         Assert.Single(sent.Photos);
         Assert.Equal(2, sent.Polls.Count);
         Assert.Contains("подождите", sent.LastMessageText);
@@ -39,12 +42,13 @@ public sealed class DailyCommandTests : IAsyncLifetime
     [Fact]
     public async Task DailyCommand_AfterCooldown_ResendsArtwork()
     {
-        await _app.SendCommandAsync(5003, "/daily");
+        var chatId = _app.NewChatId();
+        await _app.SendCommandAsync(chatId, "/daily");
         _app.AdvanceTime(TimeSpan.FromSeconds(11));
 
-        await _app.SendCommandAsync(5003, "/daily");
+        await _app.SendCommandAsync(chatId, "/daily");
 
-        var sent = _app.Telegram.ForChat(5003);
+        var sent = _app.Telegram.ForChat(chatId);
         Assert.Equal(2, sent.Photos.Count);
         Assert.Equal(4, sent.Polls.Count);
     }
@@ -52,11 +56,13 @@ public sealed class DailyCommandTests : IAsyncLifetime
     [Fact]
     public async Task DailyCommand_ForUnsubscribedUser_StillDeliversWithoutSubscribing()
     {
-        await _app.SendCommandAsync(5004, "/daily");
+        var chatId = _app.NewChatId();
 
-        var sent = _app.Telegram.ForChat(5004);
+        await _app.SendCommandAsync(chatId, "/daily");
+
+        var sent = _app.Telegram.ForChat(chatId);
         Assert.Single(sent.Photos);
         Assert.Equal(2, sent.Polls.Count);
-        Assert.Null(await _app.Db.FindSubscriberAsync(5004));
+        Assert.Null(await _app.Db.FindSubscriberAsync(chatId));
     }
 }

@@ -12,22 +12,25 @@ public sealed class QuizAndStatsTests : IAsyncLifetime
     [Fact]
     public async Task StatsCommand_WithNoAnswers_ReportsEmptyStats()
     {
-        await _app.SendCommandAsync(6001, "/stats");
+        var chatId = _app.NewChatId();
 
-        Assert.Contains("Вы ещё не ответили ни на один опрос", _app.Telegram.ForChat(6001).LastMessageText);
+        await _app.SendCommandAsync(chatId, "/stats");
+
+        Assert.Contains("Вы ещё не ответили ни на один опрос", _app.Telegram.ForChat(chatId).LastMessageText);
     }
 
     [Fact]
     public async Task PollAnswer_ForAuthorQuiz_IsRecordedAndShownInStats()
     {
-        await _app.Given.SentHistory(6002, _app.Today)
+        var chatId = _app.NewChatId();
+        await _app.Given.SentHistory(chatId, _app.Today)
             .WithAuthorQuiz("poll-author-1", correctOptionId: 1)
             .CreateAsync();
 
-        await _app.AnswerPollAsync(6002, "poll-author-1", optionId: 1);
-        await _app.SendCommandAsync(6002, "/stats");
+        await _app.AnswerPollAsync(chatId, "poll-author-1", optionId: 1);
+        await _app.SendCommandAsync(chatId, "/stats");
 
-        var text = _app.Telegram.ForChat(6002).LastMessageText;
+        var text = _app.Telegram.ForChat(chatId).LastMessageText;
         Assert.Contains("Ответов: 1", text);
         Assert.Contains("Правильных: 1 (100%)", text);
     }
@@ -35,14 +38,15 @@ public sealed class QuizAndStatsTests : IAsyncLifetime
     [Fact]
     public async Task PollAnswer_ForTitleQuiz_IsRecordedAndShownInStats()
     {
-        await _app.Given.SentHistory(6003, _app.Today)
+        var chatId = _app.NewChatId();
+        await _app.Given.SentHistory(chatId, _app.Today)
             .WithTitleQuiz("poll-title-1", correctOptionId: 2)
             .CreateAsync();
 
-        await _app.AnswerPollAsync(6003, "poll-title-1", optionId: 0);
-        await _app.SendCommandAsync(6003, "/stats");
+        await _app.AnswerPollAsync(chatId, "poll-title-1", optionId: 0);
+        await _app.SendCommandAsync(chatId, "/stats");
 
-        var text = _app.Telegram.ForChat(6003).LastMessageText;
+        var text = _app.Telegram.ForChat(chatId).LastMessageText;
         Assert.Contains("Ответов: 1", text);
         Assert.Contains("Правильных: 0 (0%)", text);
     }
@@ -50,16 +54,17 @@ public sealed class QuizAndStatsTests : IAsyncLifetime
     [Fact]
     public async Task StatsCommand_MixedAnswers_CalculatesAccuracyPercent()
     {
-        await _app.Given.SentHistory(6004, _app.Today)
+        var chatId = _app.NewChatId();
+        await _app.Given.SentHistory(chatId, _app.Today)
             .WithAuthorQuiz("poll-author-2", correctOptionId: 0)
             .WithTitleQuiz("poll-title-2", correctOptionId: 3)
             .CreateAsync();
 
-        await _app.AnswerPollAsync(6004, "poll-author-2", optionId: 0);
-        await _app.AnswerPollAsync(6004, "poll-title-2", optionId: 1);
-        await _app.SendCommandAsync(6004, "/stats");
+        await _app.AnswerPollAsync(chatId, "poll-author-2", optionId: 0);
+        await _app.AnswerPollAsync(chatId, "poll-title-2", optionId: 1);
+        await _app.SendCommandAsync(chatId, "/stats");
 
-        var text = _app.Telegram.ForChat(6004).LastMessageText;
+        var text = _app.Telegram.ForChat(chatId).LastMessageText;
         Assert.Contains("Ответов: 2", text);
         Assert.Contains("Правильных: 1 (50%)", text);
     }
@@ -67,15 +72,16 @@ public sealed class QuizAndStatsTests : IAsyncLifetime
     [Fact]
     public async Task PollAnswer_DuplicateForSamePoll_DoesNotOverwriteFirstAnswer()
     {
-        await _app.Given.SentHistory(6005, _app.Today)
+        var chatId = _app.NewChatId();
+        await _app.Given.SentHistory(chatId, _app.Today)
             .WithAuthorQuiz("poll-author-3", correctOptionId: 2)
             .CreateAsync();
 
-        await _app.AnswerPollAsync(6005, "poll-author-3", optionId: 0);
-        await _app.AnswerPollAsync(6005, "poll-author-3", optionId: 2);
-        await _app.SendCommandAsync(6005, "/stats");
+        await _app.AnswerPollAsync(chatId, "poll-author-3", optionId: 0);
+        await _app.AnswerPollAsync(chatId, "poll-author-3", optionId: 2);
+        await _app.SendCommandAsync(chatId, "/stats");
 
-        var text = _app.Telegram.ForChat(6005).LastMessageText;
+        var text = _app.Telegram.ForChat(chatId).LastMessageText;
         Assert.Contains("Ответов: 1", text);
         Assert.Contains("Правильных: 0 (0%)", text);
     }
@@ -83,9 +89,11 @@ public sealed class QuizAndStatsTests : IAsyncLifetime
     [Fact]
     public async Task PollAnswer_ForUnknownPollId_IsIgnoredWithoutError()
     {
-        await _app.AnswerPollAsync(6006, "non-existent-poll", optionId: 0);
-        await _app.SendCommandAsync(6006, "/stats");
+        var chatId = _app.NewChatId();
 
-        Assert.Contains("Вы ещё не ответили ни на один опрос", _app.Telegram.ForChat(6006).LastMessageText);
+        await _app.AnswerPollAsync(chatId, "non-existent-poll", optionId: 0);
+        await _app.SendCommandAsync(chatId, "/stats");
+
+        Assert.Contains("Вы ещё не ответили ни на один опрос", _app.Telegram.ForChat(chatId).LastMessageText);
     }
 }

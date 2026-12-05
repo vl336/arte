@@ -12,30 +12,40 @@ public sealed class BotBlockedTests : IAsyncLifetime
     [Fact]
     public async Task Broadcast_WhenUserBlockedBot_DeactivatesSubscriber()
     {
-        await _app.Given.Subscriber(8001).Active().CreateAsync();
-        _app.Telegram.SimulateBlockedForChat(8001);
+        var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
+        _app.Telegram.SimulateBlockedForChat(subscriber.ChatId);
 
-        await _app.AdvanceTimeAndWaitTickAsync(TimeSpan.FromMinutes(10)); // 06:00 UTC
+        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5)); // 06:00 UTC
+        await _app.WaitUntilAsync(async () =>
+        {
+            var sub = await _app.Db.FindSubscriberAsync(subscriber.ChatId);
+            return sub is { IsActive: false };
+        });
 
-        var subscriber = await _app.Db.FindSubscriberAsync(8001);
-        Assert.NotNull(subscriber);
-        Assert.False(subscriber.IsActive);
-        Assert.Empty(_app.Telegram.ForChat(8001).Photos);
+        var updated = await _app.Db.FindSubscriberAsync(subscriber.ChatId);
+        Assert.NotNull(updated);
+        Assert.False(updated.IsActive);
+        Assert.Empty(_app.Telegram.ForChat(subscriber.ChatId).Photos);
     }
 
     [Fact]
     public async Task StartCommand_AfterUserBlockedBot_ReactivatesSubscriber()
     {
-        await _app.Given.Subscriber(8002).Active().CreateAsync();
-        _app.Telegram.SimulateBlockedForChat(8002);
+        var subscriber = await _app.Given.Subscriber().Active().CreateAsync();
+        _app.Telegram.SimulateBlockedForChat(subscriber.ChatId);
 
-        await _app.AdvanceTimeAndWaitTickAsync(TimeSpan.FromMinutes(10));
+        await _app.AdvanceTimeAsync(TimeSpan.FromMinutes(5));
+        await _app.WaitUntilAsync(async () =>
+        {
+            var sub = await _app.Db.FindSubscriberAsync(subscriber.ChatId);
+            return sub is { IsActive: false };
+        });
 
-        _app.Telegram.UnblockForChat(8002);
-        await _app.SendCommandAsync(8002, "/start");
+        _app.Telegram.UnblockForChat(subscriber.ChatId);
+        await _app.SendCommandAsync(subscriber.ChatId, "/start");
 
-        var subscriber = await _app.Db.FindSubscriberAsync(8002);
-        Assert.NotNull(subscriber);
-        Assert.True(subscriber.IsActive);
+        var updated = await _app.Db.FindSubscriberAsync(subscriber.ChatId);
+        Assert.NotNull(updated);
+        Assert.True(updated.IsActive);
     }
 }

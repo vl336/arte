@@ -12,9 +12,11 @@ public sealed class HelpCommandTests : IAsyncLifetime
     [Fact]
     public async Task HelpCommand_SendsCommandsList()
     {
-        await _app.SendCommandAsync(4001, "/help");
+        var chatId = _app.NewChatId();
 
-        var text = _app.Telegram.ForChat(4001).LastMessageText;
+        await _app.SendCommandAsync(chatId, "/help");
+
+        var text = _app.Telegram.ForChat(chatId).LastMessageText;
         Assert.NotNull(text);
         Assert.Contains("/start", text);
         Assert.Contains("/daily", text);
@@ -26,9 +28,11 @@ public sealed class HelpCommandTests : IAsyncLifetime
     [Fact]
     public async Task UnknownCommand_AndPlainText_AreIgnored()
     {
-        await _app.SendCommandAsync(4002, "/unknown");
-        await _app.SendCommandAsync(4002, "просто текст");
+        var chatId = _app.NewChatId();
 
-        Assert.Empty(_app.Telegram.ForChat(4002).Messages);
+        await _app.SendCommandAsync(chatId, "/unknown");
+        await _app.SendCommandAsync(chatId, "просто текст");
+
+        Assert.Empty(_app.Telegram.ForChat(chatId).Messages);
     }
 }
