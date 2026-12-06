@@ -151,6 +151,60 @@ public sealed class ContentCatalogTests : IDisposable
         Assert.True(distinctOptionSets.Count > 1, "Expected different wrap-around dates to produce different author combinations.");
     }
 
+    [Fact]
+    public void GetByDate_HandlesFewerThanFourAuthorsAndNullMetadataCollections()
+    {
+        File.WriteAllBytes(Path.Combine(_tempDir, "images", "1.jpg"), [1, 2, 3]);
+        File.WriteAllBytes(Path.Combine(_tempDir, "images", "2.jpg"), [1, 2, 3]);
+        File.WriteAllBytes(Path.Combine(_tempDir, "images", "3.jpg"), [1, 2, 3]);
+
+        const string json = """
+        [
+          {
+            "id": 1,
+            "title": "Картина 1",
+            "author": "Автор А",
+            "period": "XIX век",
+            "description": "Описание 1",
+            "file": "images/1.jpg",
+            "movements": null,
+            "countries": null
+          },
+          {
+            "id": 2,
+            "title": "Картина 2",
+            "author": "Автор А",
+            "period": "XIX век",
+            "description": "Описание 2",
+            "file": "images/2.jpg",
+            "movements": [null, "  "],
+            "countries": []
+          },
+          {
+            "id": 3,
+            "title": "Картина 3",
+            "author": "Автор Б",
+            "period": "XIX век",
+            "description": "Описание 3",
+            "file": "images/3.jpg",
+            "movements": null,
+            "countries": null
+          }
+        ]
+        """;
+
+        var jsonPath = Path.Combine(_tempDir, "dataset-nulls.json");
+        File.WriteAllText(jsonPath, json);
+
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var artwork = catalog.GetByDate(new DateOnly(2026, 12, 6));
+
+        Assert.NotNull(artwork);
+        Assert.Equal(2, artwork.AuthorQuiz.Options.Count);
+        Assert.Equal(2, artwork.AuthorQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.InRange(artwork.AuthorQuiz.CorrectOptionId, 0, 1);
+    }
+
     private DatasetItem CreateItem(
         int id,
         string author,

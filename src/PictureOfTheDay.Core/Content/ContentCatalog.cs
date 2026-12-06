@@ -55,12 +55,14 @@ public sealed class ContentCatalog : IContentCatalog
         var index = (int)((uint)date.DayNumber % (uint)_items.Count);
         var item = _items[index];
 
-        var authorSeed = HashCode.Combine(date.DayNumber, item.Id, 1);
-        var authorDistractors = _authorSelector.SelectDistractors(item, QuizOptionsCount - 1, authorSeed);
+        var authorSelectSeed = CombineDeterministicSeed(date.DayNumber, item.Id, 1);
+        var authorShuffleSeed = CombineDeterministicSeed(date.DayNumber, item.Id, 2);
+        var authorDistractors = _authorSelector.SelectDistractors(item, QuizOptionsCount - 1, authorSelectSeed);
 
-        var titleSeed = HashCode.Combine(date.DayNumber, item.Id, 2);
+        var titleSelectSeed = CombineDeterministicSeed(date.DayNumber, item.Id, 3);
+        var titleShuffleSeed = CombineDeterministicSeed(date.DayNumber, item.Id, 4);
         var correctTitle = item.Title.Trim();
-        var titleDistractors = SelectRandomDistractors(correctTitle, _distinctTitles, QuizOptionsCount - 1, titleSeed);
+        var titleDistractors = SelectRandomDistractors(correctTitle, _distinctTitles, QuizOptionsCount - 1, titleSelectSeed);
 
         return new Artwork
         {
@@ -71,13 +73,13 @@ public sealed class ContentCatalog : IContentCatalog
                 correctAnswer: item.Author.Trim(),
                 distractors: authorDistractors,
                 explanation: BuildAuthorExplanation(item),
-                seed: authorSeed),
+                seed: authorShuffleSeed),
             TitleQuiz = BuildQuiz(
                 question: "Как называется эта картина?",
                 correctAnswer: correctTitle,
                 distractors: titleDistractors,
                 explanation: BuildTitleExplanation(item),
-                seed: titleSeed)
+                seed: titleShuffleSeed)
         };
     }
 
@@ -147,6 +149,21 @@ public sealed class ContentCatalog : IContentCatalog
         return string.IsNullOrWhiteSpace(item.Description)
             ? header
             : $"{header}. {item.Description.Trim()}";
+    }
+
+    private static int CombineDeterministicSeed(int dayNumber, int itemId, int salt)
+    {
+        unchecked
+        {
+            uint hash = 2166136261u;
+            hash = (hash ^ (uint)dayNumber) * 16777619u;
+            hash = (hash ^ (uint)itemId) * 16777619u;
+            hash = (hash ^ (uint)salt) * 16777619u;
+            hash ^= hash >> 16;
+            hash *= 0x85ebca6bu;
+            hash ^= hash >> 13;
+            return (int)hash;
+        }
     }
 
     private static string Truncate(string text, int maxLength)
