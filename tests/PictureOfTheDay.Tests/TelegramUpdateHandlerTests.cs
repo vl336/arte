@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using PictureOfTheDay.Bot.Data;
+using PictureOfTheDay.Bot.Data.Entities;
 using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Bot.Services;
 using PictureOfTheDay.Core.Content;
@@ -44,11 +45,17 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             _timeProvider,
             NullLogger<ArtworkDeliveryService>.Instance);
 
+        var messageLogService = new MessageLogService(
+            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _timeProvider,
+            NullLogger<MessageLogService>.Instance);
+
         _handler = new TelegramUpdateHandler(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _sender,
             _catalog,
             _deliveryService,
+            messageLogService,
             _timeProvider,
             NullLogger<TelegramUpdateHandler>.Instance);
     }
@@ -675,6 +682,175 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         Assert.Equal(700, message.ChatId);
         Assert.Contains("Ответов: 2", message.Text);
         Assert.Contains("Правильных: 1 (50%)", message.Text);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_PrivateMessages_AreLoggedWithSenderAndCommandInfo()
+    {
+        var commandUpdate = new Update
+        {
+            Id = 101,
+            Message = new Message
+            {
+                Id = 55,
+                Date = new DateTime(2026, 12, 2, 5, 1, 0, DateTimeKind.Utc),
+                Chat = new Chat { Id = 12345, Type = ChatType.Private, Username = "alice_chat" },
+                From = new User
+                {
+                    Id = 12345,
+                    IsBot = false,
+                    FirstName = "Alice",
+                    LastName = "Art",
+                    Username = "alice_user"
+                },
+                Text = "/start"
+            }
+        };
+
+        var plainTextUpdate = new Update
+        {
+            Id = 102,
+            Message = new Message
+            {
+                Id = 56,
+                Date = new DateTime(2026, 12, 2, 5, 2, 0, DateTimeKind.Utc),
+                Chat = new Chat { Id = 12345, Type = ChatType.Private, Username = "alice_chat" },
+                From = new User { Id = 12345, IsBot = false, FirstName = "Alice" },
+                Text = "Привет, бот!"
+            }
+        };
+
+        var nonTextUpdate = new Update
+        {
+            Id = 103,
+            Message = new Message
+            {
+                Id = 57,
+                Date = new DateTime(2026, 12, 2, 5, 3, 0, DateTimeKind.Utc),
+                Chat = new Chat { Id = 12345, Type = ChatType.Private },
+                From = new User { Id = 12345, IsBot = false, FirstName = "Alice" },
+                Sticker = new Sticker { FileId = "stk_1", FileUniqueId = "stk_u1", Width = 512, Height = 512 }
+            }
+        };
+
+        await _handler.HandleUpdateAsync(null!, commandUpdate, CancellationToken.None);
+        await _handler.HandleUpdateAsync(null!, plainTextUpdate, CancellationToken.None);
+        await _handler.HandleUpdateAsync(null!, nonTextUpdate, CancellationToken.None);
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var logs = await db.MessageLogs.OrderBy(x => x.Id).ToListAsync();
+
+        Assert.Equal(3, logs.Count);
+
+        Assert.Equal(MessageDirection.Incoming, logs[0].Direction);
+        Assert.True(logs[0].IsSuccess);
+        Assert.Equal(12345, logs[0].ChatId);
+        Assert.Equal("Private", logs[0].ChatType);
+        Assert.Equal("alice_chat", logs[0].ChatUsername);
+        Assert.Equal(12345, logs[0].FromUserId);
+        Assert.Equal("alice_user", logs[0].FromUsername);
+        Assert.Equal("Alice", logs[0].FromFirstName);
+        Assert.Equal("Art", logs[0].FromLastName);
+        Assert.False(logs[0].FromIsBot);
+        Assert.Null(logs[0].ToChatId);
+        Assert.Equal(55, logs[0].TelegramMessageId);
+        Assert.Equal(101, logs[0].UpdateId);
+        Assert.Equal("/start", logs[0].Command);
+        Assert.Equal("/start", logs[0].Text);
+        Assert.Equal("Text", logs[0].MessageType);
+
+        Assert.Null(logs[1].Command);
+        Assert.Equal("Привет, бот!", logs[1].Text);
+
+        Assert.Equal("Sticker", logs[2].MessageType);
+        Assert.Null(logs[2].Text);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_NonPrivateMessage_IsNotLogged()
+    {
+        var groupUpdate = new Update
+        {
+            Id = 201,
+            Message = new Message
+            {
+                Id = 77,
+                Chat = new Chat { Id = -100999, Type = ChatType.Group, Title = "Art Group" },
+                From = new User { Id = 42, IsBot = false, FirstName = "Bob" },
+                Text = "/start"
+            }
+        };
+
+        await _handler.HandleUpdateAsync(null!, groupUpdate, CancellationToken.None);
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Empty(await db.MessageLogs.ToListAsync());
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_CommandNormalizationAndBareSlash_AreHandledCorrectly()
+    {
+        var botCommandUpdate = new Update
+        {
+            Id = 301,
+            Message = new Message
+            {
+                Id = 81,
+                Chat = new Chat { Id = 555, Type = ChatType.Private },
+                Text = "/HELP@picture_bot\nextra"
+            }
+        };
+
+        var bareSlashUpdate = new Update
+        {
+            Id = 302,
+            Message = new Message
+            {
+                Id = 82,
+                Chat = new Chat { Id = 555, Type = ChatType.Private },
+                Text = "/"
+            }
+        };
+
+        await _handler.HandleUpdateAsync(null!, botCommandUpdate, CancellationToken.None);
+        await _handler.HandleUpdateAsync(null!, bareSlashUpdate, CancellationToken.None);
+
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var logs = await db.MessageLogs.Where(x => x.ChatId == 555).OrderBy(x => x.Id).ToListAsync();
+
+        Assert.Equal(2, logs.Count);
+        Assert.Equal("/help", logs[0].Command);
+        Assert.Single(_sender.Messages); // /help replied once
+        Assert.Null(logs[1].Command); // bare "/" is not treated as a command
+    }
+
+    [Fact]
+    public async Task MessageLogService_WhenDatabaseFails_DoesNotThrow()
+    {
+        using var uninitializedConnection = new SqliteConnection("DataSource=:memory:");
+        uninitializedConnection.Open();
+
+        var services = new ServiceCollection();
+        services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(uninitializedConnection));
+        await using var provider = services.BuildServiceProvider();
+
+        var logService = new MessageLogService(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            _timeProvider,
+            NullLogger<MessageLogService>.Instance);
+
+        var message = new Message
+        {
+            Id = 1,
+            Chat = new Chat { Id = 777, Type = ChatType.Private },
+            Text = "/start"
+        };
+
+        // MessageLogs table does not exist in uninitializedConnection; must swallow DB error.
+        await logService.LogIncomingMessageAsync(1, message, CancellationToken.None);
     }
 
     private static Update CreatePrivateMessage(long chatId, string text) => new()
