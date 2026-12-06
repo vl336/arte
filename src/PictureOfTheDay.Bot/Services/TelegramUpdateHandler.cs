@@ -15,6 +15,7 @@ public sealed class TelegramUpdateHandler(
     ITelegramSender sender,
     IContentCatalog catalog,
     IArtworkDeliveryService deliveryService,
+    IMessageLogService messageLogService,
     TimeProvider timeProvider,
     ILogger<TelegramUpdateHandler> logger) : IUpdateHandler
 {
@@ -43,15 +44,13 @@ public sealed class TelegramUpdateHandler(
             return;
         }
 
-        var text = message.Text?.Trim();
-        if (string.IsNullOrEmpty(text))
+        await messageLogService.LogIncomingMessageAsync(update.Id, message, cancellationToken);
+
+        var command = MessageLogService.ExtractCommand(message.Text);
+        if (command is null)
         {
             return;
         }
-
-        var command = text.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0]
-            .Split('@')[0]
-            .ToLowerInvariant();
 
         var chatId = message.Chat.Id;
 

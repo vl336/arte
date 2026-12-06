@@ -142,4 +142,17 @@ public sealed class BotDbState(IServiceScopeFactory scopeFactory)
         return await db.SentHistory.AsNoTracking()
             .FirstOrDefaultAsync(h => h.ChatId == chatId && h.PublishDate == publishDate, cancellationToken);
     }
+
+    public async Task<List<MessageLog>> GetMessageLogsAsync(long? chatId = null, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var query = db.MessageLogs.AsNoTracking();
+        if (chatId is not null)
+        {
+            query = query.Where(m => m.ChatId == chatId.Value);
+        }
+
+        return await query.OrderBy(m => m.Id).ToListAsync(cancellationToken);
+    }
 }

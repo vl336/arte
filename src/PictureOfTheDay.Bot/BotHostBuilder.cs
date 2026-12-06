@@ -55,6 +55,7 @@ public static class BotHostBuilder
             return new TelegramBotClient(token);
         });
 
+        builder.Services.AddSingleton<IMessageLogService, MessageLogService>();
         builder.Services.AddSingleton<ITelegramSender, TelegramBotSender>();
         builder.Services.AddSingleton<IArtworkDeliveryService, ArtworkDeliveryService>();
         builder.Services.AddSingleton<IUpdateHandler, TelegramUpdateHandler>();
