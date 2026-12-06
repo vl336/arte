@@ -65,6 +65,8 @@ public static class BotHostBuilder
         return builder.Build();
     }
 
+    private const string InitialMigrationId = "20261205153007_InitialCreate";
+
     public static async Task InitializeDatabaseAsync(
         IServiceProvider services,
         CancellationToken cancellationToken = default)
@@ -88,17 +90,8 @@ public static class BotHostBuilder
         AppDbContext db,
         CancellationToken cancellationToken)
     {
-        var initialMigrationId = db.Database.GetMigrations().FirstOrDefault();
-        if (string.IsNullOrEmpty(initialMigrationId))
-        {
-            return;
-        }
-
+        await db.Database.OpenConnectionAsync(cancellationToken);
         var connection = db.Database.GetDbConnection();
-        if (connection.State != System.Data.ConnectionState.Open)
-        {
-            await connection.OpenAsync(cancellationToken);
-        }
 
         var existingTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         await using (var command = connection.CreateCommand())
@@ -111,7 +104,7 @@ public static class BotHostBuilder
             }
         }
 
-        var hasLegacyTables = existingTables.Contains("Subscribers") || existingTables.Contains("SentHistory");
+        var hasLegacyTables = existingTables.Contains("Subscribers") && existingTables.Contains("SentHistory");
         if (!hasLegacyTables)
         {
             return;
@@ -129,10 +122,9 @@ public static class BotHostBuilder
             }
         }
 
-        if (existingTables.Contains("SentHistory"))
-        {
-            await EnsureSentHistorySchemaAsync(db, cancellationToken);
-        }
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        await EnsureSentHistorySchemaAsync(db, cancellationToken);
 
         await db.Database.ExecuteSqlRawAsync(
             """
@@ -147,9 +139,11 @@ public static class BotHostBuilder
         await db.Database.ExecuteSqlAsync(
             $"""
             INSERT OR IGNORE INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-            VALUES ({initialMigrationId}, {productVersion});
+            VALUES ({InitialMigrationId}, {productVersion});
             """,
             cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static async Task EnsureSentHistorySchemaAsync(AppDbContext db, CancellationToken cancellationToken)
@@ -193,6 +187,9 @@ public static class BotHostBuilder
 
         await db.Database.ExecuteSqlRawAsync(
             "CREATE INDEX IF NOT EXISTS IX_SentHistory_AuthorPollId ON SentHistory (AuthorPollId);",
+            cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            "CREATE INDEX IF NOT EXISTS IX_SentHistory_PublishDate ON SentHistory (PublishDate);",
             cancellationToken);
         await db.Database.ExecuteSqlRawAsync(
             "CREATE INDEX IF NOT EXISTS IX_SentHistory_TitlePollId ON SentHistory (TitlePollId);",
