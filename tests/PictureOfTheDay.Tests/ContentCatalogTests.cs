@@ -68,13 +68,55 @@ public sealed class ContentCatalogTests : IDisposable
         Assert.Equal(4, artDay1.AuthorQuiz.Options.Count);
         Assert.Equal(4, artDay1.AuthorQuiz.Options.Distinct().Count());
         Assert.InRange(artDay1.AuthorQuiz.CorrectOptionId, 0, 3);
-        Assert.True((artDay1.AuthorQuiz.Explanation?.Length ?? 0) <= ContentValidator.MaxExplanationLength);
 
         Assert.Equal(4, artDay1.TitleQuiz.Options.Count);
         Assert.Equal(4, artDay1.TitleQuiz.Options.Distinct().Count());
         Assert.InRange(artDay1.TitleQuiz.CorrectOptionId, 0, 3);
-        Assert.True((artDay1.TitleQuiz.Explanation?.Length ?? 0) <= ContentValidator.MaxExplanationLength);
+
+        var itemById = catalog.GetItemById(artDay1.Id);
+        Assert.NotNull(itemById);
+        Assert.Null(catalog.GetItemById("non-existent-id"));
 
         Assert.True(File.Exists(catalog.GetImagePath(artDay1)));
+    }
+
+    [Fact]
+    public void ArtworkDescriptionFormatter_IncludesAvailableMetadataAndHandlesMissingFields()
+    {
+        var fullItem = new DatasetItem
+        {
+            Id = 1,
+            Title = "Впечатление. Восход солнца",
+            Author = "Клод Моне",
+            Period = "XIX век · Импрессионизм",
+            Description = "Картина, давшая название импрессионизму.",
+            CreationYear = 1872,
+            AuthorBirthYear = 1840,
+            AuthorDeathYear = 1926,
+            Movements = ["импрессионизм"],
+            Countries = ["Франция"]
+        };
+
+        var formattedFull = ArtworkDescriptionFormatter.Format(fullItem);
+        Assert.Contains("«Впечатление. Восход солнца» (1872)", formattedFull);
+        Assert.Contains("Автор: Клод Моне (1840–1926)", formattedFull);
+        Assert.Contains("Страна: Франция", formattedFull);
+        Assert.Contains("Направление: импрессионизм", formattedFull);
+        Assert.Contains("Картина, давшая название импрессионизму.", formattedFull);
+
+        var minimalItem = new DatasetItem
+        {
+            Id = 2,
+            Title = "Без названия",
+            Author = "Неизвестный художник",
+            Period = "XVIII век",
+            Description = string.Empty
+        };
+
+        var formattedMinimal = ArtworkDescriptionFormatter.Format(minimalItem);
+        Assert.Contains("«Без названия»", formattedMinimal);
+        Assert.Contains("Автор: Неизвестный художник", formattedMinimal);
+        Assert.Contains("Период: XVIII век", formattedMinimal);
+        Assert.DoesNotContain("Страна:", formattedMinimal);
     }
 }

@@ -304,15 +304,13 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         {
             Question = "author?",
             Options = ["A", "B"],
-            CorrectOptionId = 0,
-            Explanation = "A"
+            CorrectOptionId = 0
         },
         TitleQuiz = new QuizQuestion
         {
             Question = "title?",
             Options = ["X", "Y"],
-            CorrectOptionId = 1,
-            Explanation = "Y"
+            CorrectOptionId = 1
         }
     };
 
@@ -405,6 +403,83 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             Assert.NotEqual(history.TitleCorrectOptionId, history.TitleSelectedOptionId);
             Assert.Equal(titleAnsweredAt, history.TitleAnsweredAt);
             Assert.Equal(titleAnsweredAt, history.UpdatedAt);
+        }
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_PollAnswer_SendsArtworkDescriptionOnceAfterBothPollsAnswered()
+    {
+        ITelegramBotClient? dummyClient = null;
+        var initialTime = _timeProvider.GetUtcNow();
+        _catalog.AddItem(new DatasetItem
+        {
+            Id = 42,
+            Title = "Звёздная ночь",
+            Author = "Винсент ван Гог",
+            Period = "XIX век · Постимпрессионизм",
+            Description = "Одна из самых известных картин художника.",
+            CreationYear = 1889,
+            AuthorBirthYear = 1853,
+            AuthorDeathYear = 1890,
+            Movements = ["постимпрессионизм"],
+            Countries = ["Нидерланды"]
+        });
+
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
+            {
+                ArtworkId = "42",
+                ChatId = 888,
+                PublishDate = new DateOnly(2026, 12, 2),
+                IsPhotoSent = true,
+                IsAuthorQuizSent = true,
+                IsTitleQuizSent = true,
+                AuthorPollId = "poll-author-888",
+                AuthorCorrectOptionId = 0,
+                TitlePollId = "poll-title-888",
+                TitleCorrectOptionId = 1,
+                UpdatedAt = initialTime
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Answer title poll first -> no description yet
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer { PollId = "poll-title-888", OptionIds = [1] }
+        }, CancellationToken.None);
+
+        Assert.Empty(_sender.Messages);
+
+        // Answer author poll second -> description sent once
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer { PollId = "poll-author-888", OptionIds = [0] }
+        }, CancellationToken.None);
+
+        Assert.Single(_sender.Messages);
+        Assert.Equal(888, _sender.Messages[0].ChatId);
+        Assert.Contains("«Звёздная ночь» (1889)", _sender.Messages[0].Text);
+        Assert.Contains("Автор: Винсент ван Гог (1853–1890)", _sender.Messages[0].Text);
+        Assert.Contains("Страна: Нидерланды", _sender.Messages[0].Text);
+        Assert.Contains("Направление: постимпрессионизм", _sender.Messages[0].Text);
+        Assert.Contains("Одна из самых известных картин художника.", _sender.Messages[0].Text);
+
+        // Duplicate PollAnswer must not resend description
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer { PollId = "poll-author-888", OptionIds = [1] }
+        }, CancellationToken.None);
+
+        Assert.Single(_sender.Messages);
+
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var history = await db.SentHistory.SingleAsync();
+            Assert.True(history.IsDescriptionSent);
         }
     }
 
@@ -566,8 +641,12 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     private sealed class FakeContentCatalog : IContentCatalog
     {
         private readonly Dictionary<DateOnly, Artwork> _items = new();
+        private readonly Dictionary<string, DatasetItem> _datasetItems = new(StringComparer.Ordinal);
+
         public void Add(DateOnly date, Artwork artwork) => _items[date] = artwork;
+        public void AddItem(DatasetItem item) => _datasetItems[item.Id.ToString()] = item;
         public Artwork? GetByDate(DateOnly date) => _items.GetValueOrDefault(date);
+        public DatasetItem? GetItemById(string artworkId) => _datasetItems.GetValueOrDefault(artworkId);
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
     }
 

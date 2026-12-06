@@ -81,6 +81,7 @@ public sealed class ArtworkDeliveryService(
                     history.AuthorCorrectOptionId = artwork.AuthorQuiz.CorrectOptionId;
                     history.AuthorSelectedOptionId = null;
                     history.AuthorAnsweredAt = null;
+                    history.IsDescriptionSent = false;
                     history.UpdatedAt = timeProvider.GetUtcNow();
                     await db.SaveChangesAsync(cancellationToken);
                 }
@@ -93,6 +94,7 @@ public sealed class ArtworkDeliveryService(
                     history.TitleCorrectOptionId = artwork.TitleQuiz.CorrectOptionId;
                     history.TitleSelectedOptionId = null;
                     history.TitleAnsweredAt = null;
+                    history.IsDescriptionSent = false;
                     history.UpdatedAt = timeProvider.GetUtcNow();
                     await db.SaveChangesAsync(cancellationToken);
                 }

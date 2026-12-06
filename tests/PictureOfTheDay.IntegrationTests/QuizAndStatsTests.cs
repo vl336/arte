@@ -96,4 +96,32 @@ public sealed class QuizAndStatsTests : IAsyncLifetime
 
         Assert.Contains("Вы ещё не ответили ни на один опрос", _app.Telegram.ForChat(chatId).LastMessageText);
     }
+
+    [Fact]
+    public async Task DailyPolls_AreSentWithoutExplanation_AndDescriptionIsSentOnlyAfterBothAnswers()
+    {
+        var chatId = _app.NewChatId();
+
+        await _app.SendCommandAsync(chatId, "/daily");
+
+        var polls = _app.Telegram.ForChat(chatId).Polls;
+        Assert.Equal(2, polls.Count);
+        Assert.All(polls, poll => Assert.Null(poll.Explanation));
+        Assert.Empty(_app.Telegram.ForChat(chatId).Messages);
+
+        // Answer only the first poll -> no description message yet
+        await _app.AnswerPollAsync(chatId, polls[0].PollId, optionId: 0);
+        Assert.Empty(_app.Telegram.ForChat(chatId).Messages);
+
+        // Answer the second poll -> description message is sent once
+        await _app.AnswerPollAsync(chatId, polls[1].PollId, optionId: 0);
+        var messages = _app.Telegram.ForChat(chatId).Messages;
+        Assert.Single(messages);
+        Assert.Contains("Автор:", messages[0].Text);
+        Assert.Contains("Шедевр Возрождения.", messages[0].Text);
+
+        // Duplicate answer -> description is not sent again
+        await _app.AnswerPollAsync(chatId, polls[1].PollId, optionId: 1);
+        Assert.Single(_app.Telegram.ForChat(chatId).Messages);
+    }
 }

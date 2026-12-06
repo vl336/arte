@@ -7,6 +7,7 @@ namespace PictureOfTheDay.Core.Content;
 public interface IContentCatalog
 {
     Artwork? GetByDate(DateOnly date);
+    DatasetItem? GetItemById(string artworkId);
     string GetImagePath(Artwork artwork);
 }
 
@@ -18,6 +19,7 @@ public sealed class ContentCatalog : IContentCatalog
     private const int QuizOptionsCount = 4;
 
     private readonly IReadOnlyList<DatasetItem> _items;
+    private readonly IReadOnlyDictionary<string, DatasetItem> _itemsById;
     private readonly IReadOnlyList<string> _distinctAuthors;
     private readonly IReadOnlyList<string> _distinctTitles;
     private readonly string _datasetDirectory;
@@ -38,6 +40,9 @@ public sealed class ContentCatalog : IContentCatalog
         }
 
         _items = items;
+        _itemsById = items.ToDictionary(
+            i => i.Id.ToString(CultureInfo.InvariantCulture),
+            StringComparer.Ordinal);
         _distinctAuthors = items
             .Select(i => i.Author.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -66,16 +71,17 @@ public sealed class ContentCatalog : IContentCatalog
                 question: "Кто написал эту картину?",
                 correctAnswer: item.Author.Trim(),
                 allAnswers: _distinctAuthors,
-                explanation: BuildAuthorExplanation(item),
                 seed: HashCode.Combine(date.DayNumber, item.Id, 1)),
             TitleQuiz = BuildQuiz(
                 question: "Как называется эта картина?",
                 correctAnswer: item.Title.Trim(),
                 allAnswers: _distinctTitles,
-                explanation: BuildTitleExplanation(item),
                 seed: HashCode.Combine(date.DayNumber, item.Id, 2))
         };
     }
+
+    public DatasetItem? GetItemById(string artworkId) =>
+        _itemsById.GetValueOrDefault(artworkId);
 
     public string GetImagePath(Artwork artwork)
     {
@@ -89,7 +95,6 @@ public sealed class ContentCatalog : IContentCatalog
         string question,
         string correctAnswer,
         IReadOnlyList<string> allAnswers,
-        string explanation,
         int seed)
     {
         var rng = new Random(seed);
@@ -116,34 +121,7 @@ public sealed class ContentCatalog : IContentCatalog
         {
             Question = question,
             Options = options,
-            CorrectOptionId = correctOptionId,
-            Explanation = Truncate(explanation, ContentValidator.MaxExplanationLength)
+            CorrectOptionId = correctOptionId
         };
-    }
-
-    private static string BuildAuthorExplanation(DatasetItem item)
-    {
-        var baseText = $"{item.Author} — «{item.Title}»";
-        return string.IsNullOrWhiteSpace(item.Period)
-            ? baseText
-            : $"{baseText} ({item.Period})";
-    }
-
-    private static string BuildTitleExplanation(DatasetItem item)
-    {
-        var header = $"«{item.Title}» — {item.Author}";
-        return string.IsNullOrWhiteSpace(item.Description)
-            ? header
-            : $"{header}. {item.Description.Trim()}";
-    }
-
-    private static string Truncate(string text, int maxLength)
-    {
-        if (string.IsNullOrEmpty(text) || text.Length <= maxLength)
-        {
-            return text;
-        }
-
-        return string.Concat(text.AsSpan(0, maxLength - 1), "…");
     }
 }

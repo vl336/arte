@@ -334,23 +334,78 @@ public sealed class TelegramUpdateHandler(
                     .SetProperty(h => h.UpdatedAt, now),
                 cancellationToken);
 
-        if (authorUpdated > 0)
+        if (authorUpdated == 0)
+        {
+            var titleUpdated = await db.SentHistory
+                .Where(h => h.TitlePollId == pollAnswer.PollId && h.TitleSelectedOptionId == null)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(h => h.TitleSelectedOptionId, selectedOptionId)
+                        .SetProperty(h => h.TitleAnsweredAt, now)
+                        .SetProperty(h => h.UpdatedAt, now),
+                    cancellationToken);
+
+            if (titleUpdated == 0)
+            {
+                logger.LogDebug("PollAnswer for PollId {PollId} did not match an unanswered poll.", pollAnswer.PollId);
+                return;
+            }
+        }
+
+        await TrySendArtworkDescriptionIfCompletedAsync(db, pollAnswer.PollId, now, cancellationToken);
+    }
+
+    private async Task TrySendArtworkDescriptionIfCompletedAsync(
+        AppDbContext db,
+        string pollId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var completed = await db.SentHistory
+            .AsNoTracking()
+            .Where(h =>
+                (h.AuthorPollId == pollId || h.TitlePollId == pollId) &&
+                h.AuthorSelectedOptionId != null &&
+                h.TitleSelectedOptionId != null &&
+                !h.IsDescriptionSent)
+            .Select(h => new { h.ArtworkId, h.ChatId, h.PublishDate })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (completed is null)
         {
             return;
         }
 
-        var titleUpdated = await db.SentHistory
-            .Where(h => h.TitlePollId == pollAnswer.PollId && h.TitleSelectedOptionId == null)
+        var claimed = await db.SentHistory
+            .Where(h =>
+                h.ArtworkId == completed.ArtworkId &&
+                h.ChatId == completed.ChatId &&
+                h.PublishDate == completed.PublishDate &&
+                h.AuthorSelectedOptionId != null &&
+                h.TitleSelectedOptionId != null &&
+                !h.IsDescriptionSent)
             .ExecuteUpdateAsync(
                 setters => setters
-                    .SetProperty(h => h.TitleSelectedOptionId, selectedOptionId)
-                    .SetProperty(h => h.TitleAnsweredAt, now)
+                    .SetProperty(h => h.IsDescriptionSent, true)
                     .SetProperty(h => h.UpdatedAt, now),
                 cancellationToken);
 
-        if (titleUpdated == 0)
+        if (claimed == 0)
         {
-            logger.LogDebug("PollAnswer for PollId {PollId} did not match an unanswered poll.", pollAnswer.PollId);
+            return;
         }
+
+        var item = catalog.GetItemById(completed.ArtworkId);
+        if (item is null)
+        {
+            logger.LogWarning(
+                "Artwork {ArtworkId} not found in catalog when sending description to chat {ChatId}.",
+                completed.ArtworkId,
+                completed.ChatId);
+            return;
+        }
+
+        var text = ArtworkDescriptionFormatter.Format(item);
+        await TrySendTextAsync(completed.ChatId, text, cancellationToken);
     }
 }
