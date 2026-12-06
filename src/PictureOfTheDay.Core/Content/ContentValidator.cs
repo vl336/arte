@@ -14,7 +14,6 @@ public static class ContentValidator
     public const int MinOptionsCount = 2;
     public const int MaxOptionsCount = 10;
     public const int MaxOptionLength = 100;
-    public const int MaxExplanationLength = 200;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

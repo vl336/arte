@@ -12,12 +12,14 @@ public static class ArtworkDescriptionFormatter
 
     public static string Format(DatasetItem item)
     {
+        ArgumentNullException.ThrowIfNull(item);
+
         var sb = new StringBuilder();
 
         var title = item.Title.Trim();
         if (item.CreationYear is { } creationYear)
         {
-            sb.Append($"«{title}» ({creationYear})");
+            sb.Append($"«{title}» ({FormatYear(creationYear)})");
         }
         else
         {
@@ -32,7 +34,7 @@ public static class ArtworkDescriptionFormatter
             metadataLines.Add($"Автор: {authorLine}");
         }
 
-        var countries = item.Countries
+        var countries = (item.Countries ?? [])
             .Where(c => !string.IsNullOrWhiteSpace(c))
             .Select(c => c.Trim())
             .ToArray();
@@ -41,7 +43,7 @@ public static class ArtworkDescriptionFormatter
             metadataLines.Add($"Страна: {string.Join(", ", countries)}");
         }
 
-        var movements = item.Movements
+        var movements = (item.Movements ?? [])
             .Where(m => !string.IsNullOrWhiteSpace(m))
             .Select(m => m.Trim())
             .ToArray();
@@ -74,7 +76,13 @@ public static class ArtworkDescriptionFormatter
             return result;
         }
 
-        return string.Concat(result.AsSpan(0, MaxTelegramMessageLength - 1), "…");
+        var cut = MaxTelegramMessageLength - 1;
+        if (cut > 0 && char.IsHighSurrogate(result[cut - 1]))
+        {
+            cut--;
+        }
+
+        return string.Concat(result.AsSpan(0, cut), "…");
     }
 
     private static string FormatAuthor(DatasetItem item)
@@ -87,10 +95,13 @@ public static class ArtworkDescriptionFormatter
 
         return (item.AuthorBirthYear, item.AuthorDeathYear) switch
         {
-            ({ } birth, { } death) => $"{author} ({birth}–{death})",
-            ({ } birth, null) => $"{author} (род. {birth})",
-            (null, { } death) => $"{author} (ум. {death})",
+            ({ } birth, { } death) => $"{author} ({FormatYear(birth)}–{FormatYear(death)})",
+            ({ } birth, null) => $"{author} (род. {FormatYear(birth)})",
+            (null, { } death) => $"{author} (ум. {FormatYear(death)})",
             _ => author
         };
     }
+
+    private static string FormatYear(int year) =>
+        year < 0 ? $"{-year} до н. э." : year.ToString();
 }

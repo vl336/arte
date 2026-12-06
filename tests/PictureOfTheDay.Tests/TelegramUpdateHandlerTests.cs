@@ -484,6 +484,54 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task HandleUpdateAsync_PollAnswer_TransientSendFailure_ResetsIsDescriptionSent()
+    {
+        ITelegramBotClient? dummyClient = null;
+        _catalog.AddItem(new DatasetItem
+        {
+            Id = 42,
+            Title = "Звёздная ночь",
+            Author = "Винсент ван Гог",
+            Description = "Описание."
+        });
+
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
+            {
+                ArtworkId = "42",
+                ChatId = 999,
+                PublishDate = new DateOnly(2026, 12, 2),
+                IsPhotoSent = true,
+                IsAuthorQuizSent = true,
+                IsTitleQuizSent = true,
+                AuthorPollId = "poll-author-999",
+                AuthorCorrectOptionId = 0,
+                AuthorSelectedOptionId = 0,
+                TitlePollId = "poll-title-999",
+                TitleCorrectOptionId = 1,
+                UpdatedAt = _timeProvider.GetUtcNow()
+            });
+            await db.SaveChangesAsync();
+        }
+
+        _sender.ThrowOnSend = true;
+        await _handler.HandleUpdateAsync(dummyClient!, new Update
+        {
+            PollAnswer = new PollAnswer { PollId = "poll-title-999", OptionIds = [1] }
+        }, CancellationToken.None);
+
+        Assert.Empty(_sender.Messages);
+        await using (var scope = _serviceProvider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var history = await db.SentHistory.SingleAsync();
+            Assert.False(history.IsDescriptionSent);
+        }
+    }
+
+    [Fact]
     public async Task HandleUpdateAsync_StatsCommand_WithNoAnswers_ReturnsEmptyStateMessage()
     {
         ITelegramBotClient? dummyClient = null;

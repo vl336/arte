@@ -368,6 +368,7 @@ public sealed class TelegramUpdateHandler(
                 h.AuthorSelectedOptionId != null &&
                 h.TitleSelectedOptionId != null &&
                 !h.IsDescriptionSent)
+            .OrderByDescending(h => h.PublishDate)
             .Select(h => new { h.ArtworkId, h.ChatId, h.PublishDate })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -406,6 +407,25 @@ public sealed class TelegramUpdateHandler(
         }
 
         var text = ArtworkDescriptionFormatter.Format(item);
-        await TrySendTextAsync(completed.ChatId, text, cancellationToken);
+        try
+        {
+            await sender.SendTextAsync(completed.ChatId, text, cancellationToken);
+        }
+        catch (BotBlockedByUserException)
+        {
+            logger.LogInformation("Cannot send artwork description to chat {ChatId}: bot was blocked by user.", completed.ChatId);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Failed to send artwork description to {ChatId}; resetting IsDescriptionSent.", completed.ChatId);
+            await db.SentHistory
+                .Where(h =>
+                    h.ArtworkId == completed.ArtworkId &&
+                    h.ChatId == completed.ChatId &&
+                    h.PublishDate == completed.PublishDate)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(h => h.IsDescriptionSent, false),
+                    CancellationToken.None);
+        }
     }
 }

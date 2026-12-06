@@ -118,5 +118,24 @@ public sealed class ContentCatalogTests : IDisposable
         Assert.Contains("Автор: Неизвестный художник", formattedMinimal);
         Assert.Contains("Период: XVIII век", formattedMinimal);
         Assert.DoesNotContain("Страна:", formattedMinimal);
+
+        var partialYearsAndNullLists = new DatasetItem
+        {
+            Id = 3,
+            Title = "Античная фреска",
+            Author = "Мастер",
+            CreationYear = -450,
+            AuthorBirthYear = -500,
+            AuthorDeathYear = null,
+            Countries = null!,
+            Movements = null!,
+            Description = new string('А', 5000)
+        };
+
+        var formattedBc = ArtworkDescriptionFormatter.Format(partialYearsAndNullLists);
+        Assert.Contains("«Античная фреска» (450 до н. э.)", formattedBc);
+        Assert.Contains("Автор: Мастер (род. 500 до н. э.)", formattedBc);
+        Assert.Equal(ArtworkDescriptionFormatter.MaxTelegramMessageLength, formattedBc.Length);
+        Assert.EndsWith("…", formattedBc);
     }
 }

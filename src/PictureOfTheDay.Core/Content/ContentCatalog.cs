@@ -81,7 +81,7 @@ public sealed class ContentCatalog : IContentCatalog
     }
 
     public DatasetItem? GetItemById(string artworkId) =>
-        _itemsById.GetValueOrDefault(artworkId);
+        string.IsNullOrEmpty(artworkId) ? null : _itemsById.GetValueOrDefault(artworkId);
 
     public string GetImagePath(Artwork artwork)
     {
