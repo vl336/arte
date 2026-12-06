@@ -20,6 +20,9 @@ public sealed class DatasetItem
     [JsonPropertyName("wiki_url")]
     public string? WikiUrl { get; init; }
 
+    [JsonPropertyName("author_wiki_url")]
+    public string? AuthorWikiUrl { get; init; }
+
     [JsonPropertyName("image_url")]
     public string? ImageUrl { get; init; }
 

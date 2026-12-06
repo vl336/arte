@@ -248,7 +248,9 @@ public sealed class ContentCatalogTests : IDisposable
             AuthorBirthYear = 1840,
             AuthorDeathYear = 1926,
             Movements = ["импрессионизм"],
-            Countries = ["Франция"]
+            Countries = ["Франция"],
+            WikiUrl = "https://ru.wikipedia.org/wiki/Impression",
+            AuthorWikiUrl = "https://ru.wikipedia.org/wiki/Monet"
         };
 
         var formattedFull = ArtworkDescriptionFormatter.Format(fullItem);
@@ -257,6 +259,8 @@ public sealed class ContentCatalogTests : IDisposable
         Assert.Contains("Страна: Франция", formattedFull);
         Assert.Contains("Направление: импрессионизм", formattedFull);
         Assert.Contains("Картина, давшая название импрессионизму.", formattedFull);
+        Assert.Contains("Картина в Википедии: https://ru.wikipedia.org/wiki/Impression", formattedFull);
+        Assert.Contains("Автор в Википедии: https://ru.wikipedia.org/wiki/Monet", formattedFull);
 
         var minimalItem = new DatasetItem
         {
