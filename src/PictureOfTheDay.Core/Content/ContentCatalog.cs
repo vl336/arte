@@ -21,7 +21,7 @@ public sealed class ContentCatalog : IContentCatalog
     private readonly IReadOnlyList<DatasetItem> _items;
     private readonly IReadOnlyDictionary<string, DatasetItem> _itemsById;
     private readonly AuthorSimilaritySelector _authorSelector;
-    private readonly IReadOnlyList<string> _distinctTitles;
+    private readonly TitleSimilaritySelector _titleSelector;
     private readonly string _datasetDirectory;
 
     public ContentCatalog(IOptions<ContentOptions> options)
@@ -44,10 +44,7 @@ public sealed class ContentCatalog : IContentCatalog
             i => i.Id.ToString(CultureInfo.InvariantCulture),
             StringComparer.Ordinal);
         _authorSelector = new AuthorSimilaritySelector(items);
-        _distinctTitles = items
-            .Select(i => i.Title.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        _titleSelector = new TitleSimilaritySelector(items);
     }
 
     public Artwork? GetByDate(DateOnly date)
@@ -62,6 +59,8 @@ public sealed class ContentCatalog : IContentCatalog
 
         var authorSeed = date.DayNumber;
         var authorDistractors = _authorSelector.SelectDistractors(item, QuizOptionsCount - 1, authorSeed);
+        var titleSeed = date.DayNumber + 1;
+        var titleDistractors = _titleSelector.SelectDistractors(item, QuizOptionsCount - 1, titleSeed);
 
         return new Artwork
         {
@@ -72,11 +71,11 @@ public sealed class ContentCatalog : IContentCatalog
                 correctAnswer: item.Author.Trim(),
                 distractors: authorDistractors,
                 seed: authorSeed),
-            TitleQuiz = BuildTitleQuiz(
+            TitleQuiz = BuildQuiz(
                 question: "Как называется эта картина?",
                 correctAnswer: item.Title.Trim(),
-                allAnswers: _distinctTitles,
-                seed: HashCode.Combine(date.DayNumber, item.Id, 2))
+                distractors: titleDistractors,
+                seed: titleSeed)
         };
     }
 
@@ -91,35 +90,13 @@ public sealed class ContentCatalog : IContentCatalog
         return Path.GetFullPath(Path.Combine(_datasetDirectory, normalizedRelative));
     }
 
-    private static QuizQuestion BuildTitleQuiz(
+    private static QuizQuestion BuildQuiz(
         string question,
         string correctAnswer,
-        IReadOnlyList<string> allAnswers,
+        IReadOnlyList<string> distractors,
         int seed)
     {
         var rng = new Random(seed);
-        var distractors = allAnswers
-            .Where(a => !string.Equals(a, correctAnswer, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(_ => rng.Next())
-            .Take(QuizOptionsCount - 1)
-            .ToArray();
-
-        return BuildQuiz(question, correctAnswer, distractors, rng);
-    }
-
-    private static QuizQuestion BuildQuiz(
-        string question,
-        string correctAnswer,
-        IReadOnlyList<string> distractors,
-        int seed)
-        => BuildQuiz(question, correctAnswer, distractors, new Random(seed));
-
-    private static QuizQuestion BuildQuiz(
-        string question,
-        string correctAnswer,
-        IReadOnlyList<string> distractors,
-        Random rng)
-    {
         var options = new List<string>(distractors.Count + 1) { correctAnswer };
         options.AddRange(distractors);
 

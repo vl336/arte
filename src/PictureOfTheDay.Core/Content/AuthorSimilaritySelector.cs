@@ -8,7 +8,6 @@ namespace PictureOfTheDay.Core.Content;
 /// </summary>
 internal sealed class AuthorSimilaritySelector
 {
-    private const int CandidatePoolSize = 10;
     private const double MovementBonusWeight = 10.0;
     private const double MovementJaccardWeight = 40.0;
     private const double MidpointWeight = 25.0;
@@ -16,10 +15,7 @@ internal sealed class AuthorSimilaritySelector
     private const double ActiveYearWeight = 15.0;
     private const double ActiveYearDecayYears = 30.0;
     private const double CountryWeight = 10.0;
-    private const double SamplingTemperature = 12.0;
-    private const double PoolScoreThresholdRatio = 0.35;
     private const int TypicalAdultStartAge = 15;
-    private const double HalfCareerOffsetYears = 35.0;
 
     private readonly IReadOnlyList<AuthorProfile> _profiles;
     private readonly Dictionary<string, AuthorProfile> _profilesByName;
@@ -68,7 +64,7 @@ internal sealed class AuthorSimilaritySelector
         var targetMidpoint = ResolveTargetMidpoint(targetItem, targetProfile);
 
         var rng = new Random(seed);
-        var scoredCandidates = new List<(AuthorProfile Profile, double Score, int TieBreaker)>(_profiles.Count - 1);
+        var scoredCandidates = new List<(string Name, double Score, int TieBreaker)>(_profiles.Count - 1);
         foreach (var candidate in _profiles)
         {
             if (string.Equals(candidate.Name, targetAuthor, StringComparison.OrdinalIgnoreCase))
@@ -84,32 +80,10 @@ internal sealed class AuthorSimilaritySelector
                 targetMidpoint,
                 candidate);
 
-            scoredCandidates.Add((candidate, score, rng.Next()));
+            scoredCandidates.Add((candidate.Name, score, rng.Next()));
         }
 
-        if (scoredCandidates.Count <= count)
-        {
-            return scoredCandidates.Select(c => c.Profile.Name).ToArray();
-        }
-
-        var ranked = scoredCandidates
-            .OrderByDescending(c => c.Score)
-            .ThenBy(c => c.TieBreaker)
-            .Take(Math.Max(count, CandidatePoolSize))
-            .ToList();
-
-        var topScore = ranked[0].Score;
-        var minPoolScore = topScore * PoolScoreThresholdRatio;
-        var pool = new List<(AuthorProfile Profile, double Score)>(ranked.Count);
-        for (var i = 0; i < ranked.Count; i++)
-        {
-            if (i < count || ranked[i].Score >= minPoolScore)
-            {
-                pool.Add((ranked[i].Profile, ranked[i].Score));
-            }
-        }
-
-        return SampleWeightedWithoutReplacement(pool, count, topScore, rng);
+        return SimilarityScoringHelpers.RankAndSample(scoredCandidates, count, rng);
     }
 
     private static double ScoreCandidate(
@@ -120,31 +94,15 @@ internal sealed class AuthorSimilaritySelector
         double? targetMidpoint,
         AuthorProfile candidate)
     {
-        var movementScore = ComputeMovementScore(targetMovements, candidate.Movements);
+        var movementScore = SimilarityScoringHelpers.ComputeSetSimilarityScore(
+            targetMovements,
+            candidate.Movements,
+            MovementBonusWeight,
+            MovementJaccardWeight);
         var lifespanScore = ComputeLifespanScore(targetItem, targetProfile, targetMidpoint, candidate);
-        var countryScore = CountryWeight * ComputeJaccard(targetCountries, candidate.Countries);
+        var countryScore = CountryWeight * SimilarityScoringHelpers.ComputeJaccard(targetCountries, candidate.Countries);
 
         return movementScore + lifespanScore + countryScore;
-    }
-
-    private static double ComputeMovementScore(
-        IReadOnlySet<string> targetMovements,
-        IReadOnlySet<string> candidateMovements)
-    {
-        if (targetMovements.Count == 0 || candidateMovements.Count == 0)
-        {
-            return 0.0;
-        }
-
-        var intersectionCount = CountIntersection(targetMovements, candidateMovements);
-        if (intersectionCount == 0)
-        {
-            return 0.0;
-        }
-
-        var unionCount = targetMovements.Count + candidateMovements.Count - intersectionCount;
-        var jaccard = unionCount > 0 ? (double)intersectionCount / unionCount : 0.0;
-        return MovementBonusWeight + (MovementJaccardWeight * jaccard);
     }
 
     private static double ComputeLifespanScore(
@@ -197,60 +155,11 @@ internal sealed class AuthorSimilaritySelector
         return score;
     }
 
-    private static IReadOnlyList<string> SampleWeightedWithoutReplacement(
-        List<(AuthorProfile Profile, double Score)> pool,
-        int count,
-        double topScore,
-        Random rng)
-    {
-        var selected = new List<string>(count);
-        var weights = new List<double>(pool.Count);
-        foreach (var entry in pool)
-        {
-            weights.Add(Math.Exp((entry.Score - topScore) / SamplingTemperature));
-        }
-
-        for (var i = 0; i < count && pool.Count > 0; i++)
-        {
-            var totalWeight = 0.0;
-            foreach (var w in weights)
-            {
-                totalWeight += w;
-            }
-
-            var pickIndex = weights.Count - 1;
-            if (totalWeight > 0.0 && !double.IsInfinity(totalWeight))
-            {
-                var roll = rng.NextDouble() * totalWeight;
-                var cumulative = 0.0;
-                for (var j = 0; j < weights.Count; j++)
-                {
-                    cumulative += weights[j];
-                    if (j == weights.Count - 1 || roll <= cumulative)
-                    {
-                        pickIndex = j;
-                        break;
-                    }
-                }
-            }
-            else
-            {
-                pickIndex = rng.Next(pool.Count);
-            }
-
-            selected.Add(pool[pickIndex].Profile.Name);
-            pool.RemoveAt(pickIndex);
-            weights.RemoveAt(pickIndex);
-        }
-
-        return selected;
-    }
-
     private static IReadOnlySet<string> ResolveTargetMovements(DatasetItem item, AuthorProfile? profile)
     {
         if (item.Movements is { Count: > 0 })
         {
-            var normalized = NormalizeTokens(item.Movements);
+            var normalized = SimilarityScoringHelpers.NormalizeTokens(item.Movements);
             if (normalized.Count > 0)
             {
                 return normalized;
@@ -262,28 +171,28 @@ internal sealed class AuthorSimilaritySelector
             return profile.Movements;
         }
 
-        return ExtractPeriodTokens(item.Period);
+        return SimilarityScoringHelpers.ExtractPeriodTokens(item.Period);
     }
 
     private static IReadOnlySet<string> ResolveTargetCountries(DatasetItem item, AuthorProfile? profile)
     {
         if (item.Countries is { Count: > 0 })
         {
-            var normalized = NormalizeTokens(item.Countries);
+            var normalized = SimilarityScoringHelpers.NormalizeTokens(item.Countries);
             if (normalized.Count > 0)
             {
                 return normalized;
             }
         }
 
-        return profile?.Countries ?? (IReadOnlySet<string>)EmptySet;
+        return profile?.Countries ?? SimilarityScoringHelpers.EmptySet;
     }
 
     private static double? ResolveTargetMidpoint(DatasetItem item, AuthorProfile? profile)
     {
         if (item.AuthorBirthYear.HasValue && item.AuthorDeathYear.HasValue)
         {
-            return ComputeMidpoint(item.AuthorBirthYear, item.AuthorDeathYear);
+            return SimilarityScoringHelpers.ComputeMidpoint(item.AuthorBirthYear, item.AuthorDeathYear);
         }
 
         if (profile?.MidpointYear is double profileMid)
@@ -291,85 +200,8 @@ internal sealed class AuthorSimilaritySelector
             return profileMid;
         }
 
-        return ComputeMidpoint(item.AuthorBirthYear, item.AuthorDeathYear) ?? item.CreationYear;
+        return SimilarityScoringHelpers.ComputeMidpoint(item.AuthorBirthYear, item.AuthorDeathYear) ?? item.CreationYear;
     }
-
-    private static double? ComputeMidpoint(int? birthYear, int? deathYear) => (birthYear, deathYear) switch
-    {
-        (int b, int d) => ((long)b + d) / 2.0,
-        (int b, null) => b + HalfCareerOffsetYears,
-        (null, int d) => d - HalfCareerOffsetYears,
-        _ => null
-    };
-
-    private static double ComputeJaccard(IReadOnlySet<string> a, IReadOnlySet<string> b)
-    {
-        if (a.Count == 0 || b.Count == 0)
-        {
-            return 0.0;
-        }
-
-        var intersection = CountIntersection(a, b);
-        if (intersection == 0)
-        {
-            return 0.0;
-        }
-
-        var union = a.Count + b.Count - intersection;
-        return union > 0 ? (double)intersection / union : 0.0;
-    }
-
-    private static int CountIntersection(IReadOnlySet<string> a, IReadOnlySet<string> b)
-    {
-        var (smaller, larger) = a.Count <= b.Count ? (a, b) : (b, a);
-        var count = 0;
-        foreach (var item in smaller)
-        {
-            if (larger.Contains(item))
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
-
-    private static HashSet<string> NormalizeTokens(IEnumerable<string?> values)
-    {
-        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var value in values)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                continue;
-            }
-
-            set.Add(value.Trim());
-        }
-
-        return set;
-    }
-
-    private static HashSet<string> ExtractPeriodTokens(string? period)
-    {
-        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (string.IsNullOrWhiteSpace(period))
-        {
-            return set;
-        }
-
-        foreach (var part in period.Split(['·', ',', ';', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (!string.IsNullOrEmpty(part))
-            {
-                set.Add(part);
-            }
-        }
-
-        return set;
-    }
-
-    private static readonly HashSet<string> EmptySet = new(StringComparer.OrdinalIgnoreCase);
 
     private sealed record AuthorProfile(
         string Name,
@@ -420,7 +252,7 @@ internal sealed class AuthorSimilaritySelector
                 }
             }
 
-            foreach (var token in ExtractPeriodTokens(item.Period))
+            foreach (var token in SimilarityScoringHelpers.ExtractPeriodTokens(item.Period))
             {
                 _periodTokens.Add(token);
             }
@@ -429,7 +261,7 @@ internal sealed class AuthorSimilaritySelector
         public AuthorProfile Build()
         {
             var movements = _movements.Count > 0 ? _movements : _periodTokens;
-            var midpoint = ComputeMidpoint(_birthYear, _deathYear);
+            var midpoint = SimilarityScoringHelpers.ComputeMidpoint(_birthYear, _deathYear);
             if (!midpoint.HasValue && _creationYears.Count > 0)
             {
                 midpoint = _creationYears.Average();
