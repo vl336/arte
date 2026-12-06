@@ -22,6 +22,21 @@ public sealed class DatasetItem
 
     [JsonPropertyName("image_url")]
     public string? ImageUrl { get; init; }
+
+    [JsonPropertyName("creation_year")]
+    public int? CreationYear { get; init; }
+
+    [JsonPropertyName("author_birth_year")]
+    public int? AuthorBirthYear { get; init; }
+
+    [JsonPropertyName("author_death_year")]
+    public int? AuthorDeathYear { get; init; }
+
+    [JsonPropertyName("movements")]
+    public IReadOnlyList<string> Movements { get; init; } = [];
+
+    [JsonPropertyName("countries")]
+    public IReadOnlyList<string> Countries { get; init; } = [];
 }
 
 /// <summary>
