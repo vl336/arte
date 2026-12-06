@@ -37,6 +37,12 @@ public sealed class DatasetItem
 
     [JsonPropertyName("countries")]
     public IReadOnlyList<string> Countries { get; init; } = [];
+
+    [JsonPropertyName("genres")]
+    public IReadOnlyList<string> Genres { get; init; } = [];
+
+    [JsonPropertyName("depicts")]
+    public IReadOnlyList<string> Depicts { get; init; } = [];
 }
 
 /// <summary>
