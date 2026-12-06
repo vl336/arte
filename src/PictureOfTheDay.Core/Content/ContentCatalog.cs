@@ -59,7 +59,7 @@ public sealed class ContentCatalog : IContentCatalog
 
         var authorSeed = date.DayNumber;
         var authorDistractors = _authorSelector.SelectDistractors(item, QuizOptionsCount - 1, authorSeed);
-        var titleSeed = unchecked((date.DayNumber * 397) ^ (item.Id * 17) ^ 2);
+        var titleSeed = date.DayNumber + 1;
         var titleDistractors = _titleSelector.SelectDistractors(item, QuizOptionsCount - 1, titleSeed);
 
         return new Artwork
