@@ -212,15 +212,13 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         {
             Question = "author?",
             Options = ["A", "B"],
-            CorrectOptionId = 0,
-            Explanation = "A"
+            CorrectOptionId = 0
         },
         TitleQuiz = new QuizQuestion
         {
             Question = "title?",
             Options = ["X", "Y"],
-            CorrectOptionId = 1,
-            Explanation = "Y"
+            CorrectOptionId = 1
         }
     };
 
@@ -229,6 +227,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         private readonly Dictionary<DateOnly, Artwork> _items = new();
         public void Add(DateOnly date, Artwork artwork) => _items[date] = artwork;
         public Artwork? GetByDate(DateOnly date) => _items.GetValueOrDefault(date);
+        public DatasetItem? GetItemById(string artworkId) => null;
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
     }
 
