@@ -3,7 +3,7 @@ obj/
 .vs/
 .vscode/
 .idea/
-/data/
+data/
 *.db
 *.db-shm
 *.db-wal
