@@ -18,7 +18,7 @@ public sealed class ContentCatalog : IContentCatalog
     private const int QuizOptionsCount = 4;
 
     private readonly IReadOnlyList<DatasetItem> _items;
-    private readonly IReadOnlyList<string> _distinctAuthors;
+    private readonly AuthorSimilaritySelector _authorSelector;
     private readonly IReadOnlyList<string> _distinctTitles;
     private readonly string _datasetDirectory;
 
@@ -38,10 +38,7 @@ public sealed class ContentCatalog : IContentCatalog
         }
 
         _items = items;
-        _distinctAuthors = items
-            .Select(i => i.Author.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        _authorSelector = new AuthorSimilaritySelector(items);
         _distinctTitles = items
             .Select(i => i.Title.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -58,6 +55,13 @@ public sealed class ContentCatalog : IContentCatalog
         var index = (int)((uint)date.DayNumber % (uint)_items.Count);
         var item = _items[index];
 
+        var authorSeed = HashCode.Combine(date.DayNumber, item.Id, 1);
+        var authorDistractors = _authorSelector.SelectDistractors(item, QuizOptionsCount - 1, authorSeed);
+
+        var titleSeed = HashCode.Combine(date.DayNumber, item.Id, 2);
+        var correctTitle = item.Title.Trim();
+        var titleDistractors = SelectRandomDistractors(correctTitle, _distinctTitles, QuizOptionsCount - 1, titleSeed);
+
         return new Artwork
         {
             Id = item.Id.ToString(CultureInfo.InvariantCulture),
@@ -65,15 +69,15 @@ public sealed class ContentCatalog : IContentCatalog
             AuthorQuiz = BuildQuiz(
                 question: "Кто написал эту картину?",
                 correctAnswer: item.Author.Trim(),
-                allAnswers: _distinctAuthors,
+                distractors: authorDistractors,
                 explanation: BuildAuthorExplanation(item),
-                seed: HashCode.Combine(date.DayNumber, item.Id, 1)),
+                seed: authorSeed),
             TitleQuiz = BuildQuiz(
                 question: "Как называется эта картина?",
-                correctAnswer: item.Title.Trim(),
-                allAnswers: _distinctTitles,
+                correctAnswer: correctTitle,
+                distractors: titleDistractors,
                 explanation: BuildTitleExplanation(item),
-                seed: HashCode.Combine(date.DayNumber, item.Id, 2))
+                seed: titleSeed)
         };
     }
 
@@ -85,20 +89,28 @@ public sealed class ContentCatalog : IContentCatalog
         return Path.GetFullPath(Path.Combine(_datasetDirectory, normalizedRelative));
     }
 
+    private static IReadOnlyList<string> SelectRandomDistractors(
+        string correctAnswer,
+        IReadOnlyList<string> allAnswers,
+        int count,
+        int seed)
+    {
+        var rng = new Random(seed);
+        return allAnswers
+            .Where(a => !string.Equals(a, correctAnswer, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(_ => rng.Next())
+            .Take(count)
+            .ToArray();
+    }
+
     private static QuizQuestion BuildQuiz(
         string question,
         string correctAnswer,
-        IReadOnlyList<string> allAnswers,
+        IReadOnlyList<string> distractors,
         string explanation,
         int seed)
     {
         var rng = new Random(seed);
-        var distractors = allAnswers
-            .Where(a => !string.Equals(a, correctAnswer, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(_ => rng.Next())
-            .Take(QuizOptionsCount - 1)
-            .ToList();
-
         var options = new List<string>(distractors.Count + 1) { correctAnswer };
         options.AddRange(distractors);
 
