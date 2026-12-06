@@ -154,6 +154,171 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
+    public void GetByDate_PrefersSimilarArtworksForTitleQuizAndVariesAcrossDates()
+    {
+        var similarArtworks = new[]
+        {
+            ("Впечатление. Восход солнца", "Клод Моне", 1872, new[] { "море", "парусная лодка", "небо", "восход" }),
+            ("Скалы в Этрета", "Клод Моне", 1885, new[] { "море", "парусная лодка", "небо", "скала" }),
+            ("Пляж в Трувиле", "Эжен Буден", 1865, new[] { "море", "небо", "парусная лодка", "пляж" }),
+            ("Лодки в Аржантее", "Эдуард Мане", 1874, new[] { "парусная лодка", "небо", "вода" }),
+            ("Регата в Молеси", "Альфред Сислей", 1874, new[] { "парусная лодка", "небо", "облако" }),
+            ("Море в Сент-Мари", "Винсент ван Гог", 1888, new[] { "море", "парусная лодка", "небо" })
+        };
+
+        var distantArtworks = new[]
+        {
+            ("Ночной дозор", "Рембрандт", 1642, new[] { "мужчина", "шляпа", "ружьё" }),
+            ("Девушка с жемчужной серёжкой", "Ян Вермеер", 1665, new[] { "женщина", "серьга", "тюрбан" }),
+            ("Смеющийся кавалер", "Франс Халс", 1624, new[] { "мужчина", "кружево", "усы" }),
+            ("Весёлая компания", "Ян Стен", 1663, new[] { "мужчина", "женщина", "бокал" }),
+            ("Молочница", "Ян Вермеер", 1658, new[] { "женщина", "кувшин", "хлеб" })
+        };
+
+        var items = new List<DatasetItem>();
+        var id = 1;
+
+        foreach (var (title, author, year, depicts) in similarArtworks)
+        {
+            items.Add(CreateItem(id++, author, 1840, 1920, year, ["импрессионизм"], ["Франция"], title, ["маринистический жанр"], depicts));
+        }
+
+        foreach (var (title, author, year, depicts) in distantArtworks)
+        {
+            items.Add(CreateItem(id++, author, 1606, 1675, year, ["барокко"], ["Республика Соединённых провинций"], title, ["портрет"], depicts));
+        }
+
+        var jsonPath = Path.Combine(_tempDir, "dataset-similar-titles.json");
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
+
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var similarTitles = similarArtworks.Select(a => a.Item1).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var baseDate = new DateOnly(2026, 1, 1);
+        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
+        var targetDate = baseDate.AddDays(offset);
+
+        var first = catalog.GetByDate(targetDate);
+        var sameDay = catalog.GetByDate(targetDate);
+        Assert.NotNull(first);
+        Assert.NotNull(sameDay);
+        Assert.Equal("1", first.Id);
+        Assert.Equal(first.TitleQuiz.Options, sameDay.TitleQuiz.Options);
+
+        var distinctOptionSets = new HashSet<string>(StringComparer.Ordinal);
+        for (var cycle = 0; cycle < 10; cycle++)
+        {
+            var artwork = catalog.GetByDate(targetDate.AddDays(cycle * items.Count));
+            Assert.NotNull(artwork);
+            Assert.Equal("1", artwork.Id);
+            Assert.Equal(4, artwork.TitleQuiz.Options.Count);
+            Assert.Equal(4, artwork.TitleQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.All(artwork.TitleQuiz.Options, opt => Assert.Contains(opt, similarTitles));
+
+            var sortedKey = string.Join("|", artwork.TitleQuiz.Options.OrderBy(o => o, StringComparer.Ordinal));
+            distinctOptionSets.Add(sortedKey);
+        }
+
+        Assert.True(distinctOptionSets.Count > 1, "Expected different wrap-around dates to produce different title combinations.");
+    }
+
+    [Fact]
+    public void GetByDate_DeduplicatesDuplicateTitlesInTitleQuiz()
+    {
+        var items = new[]
+        {
+            CreateItem(1, "Эдуард Мане", 1832, 1883, 1863, ["реализм"], ["Франция"], "Завтрак на траве", ["бытовой жанр"], ["женщина", "мужчина"]),
+            CreateItem(2, "Клод Моне", 1840, 1926, 1865, ["импрессионизм"], ["Франция"], "Завтрак на траве", ["бытовой жанр"], ["женщина", "мужчина"]),
+            CreateItem(3, "Жан Оноре Фрагонар", 1732, 1806, 1767, ["рококо"], ["Франция"], "Качели", ["галантная сцена"], ["женщина", "качели"]),
+            CreateItem(4, "Пьер Огюст Ренуар", 1841, 1919, 1876, ["импрессионизм"], ["Франция"], "Качели", ["бытовой жанр"], ["женщина", "качели"]),
+            CreateItem(5, "Клод Моне", 1840, 1926, 1872, ["импрессионизм"], ["Франция"], "Впечатление", ["пейзаж"], ["море"]),
+            CreateItem(6, "Клод Моне", 1840, 1926, 1916, ["импрессионизм"], ["Франция"], "Кувшинки", ["пейзаж"], ["цветок"])
+        };
+
+        var jsonPath = Path.Combine(_tempDir, "dataset-dup-titles.json");
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
+
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var baseDate = new DateOnly(2026, 1, 1);
+        var offset = (0 - (baseDate.DayNumber % items.Length) + items.Length) % items.Length;
+        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+
+        Assert.NotNull(artwork);
+        Assert.Equal("1", artwork.Id);
+        Assert.Equal(4, artwork.TitleQuiz.Options.Count);
+        Assert.Equal(4, artwork.TitleQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Contains("Завтрак на траве", artwork.TitleQuiz.Options);
+    }
+
+    [Fact]
+    public void GetByDate_WeightsRareDepictsTagsHigherThanCommonOnes()
+    {
+        var items = new List<DatasetItem>
+        {
+            CreateItem(1, "Автор 1", 1850, 1900, 1880, ["реализм"], ["Франция"], "Скрипачка", ["портрет"], ["женщина", "скрипка"])
+        };
+
+        var violinTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Скрипачка" };
+        for (var i = 2; i <= 11; i++)
+        {
+            var title = $"Скрипка {i}";
+            violinTitles.Add(title);
+            items.Add(CreateItem(i, $"Автор {i}", 1850, 1900, 1880, ["реализм"], ["Франция"], title, ["портрет"], ["скрипка"]));
+        }
+
+        for (var i = 12; i <= 36; i++)
+        {
+            items.Add(CreateItem(i, $"Автор {i}", 1850, 1900, 1880, ["реализм"], ["Франция"], $"Дама {i}", ["портрет"], ["женщина"]));
+        }
+
+        var jsonPath = Path.Combine(_tempDir, "dataset-idf.json");
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
+
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var baseDate = new DateOnly(2026, 1, 1);
+        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
+        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+
+        Assert.NotNull(artwork);
+        Assert.Equal("1", artwork.Id);
+        Assert.All(artwork.TitleQuiz.Options, opt => Assert.Contains(opt, violinTitles));
+    }
+
+    [Fact]
+    public void GetByDate_HandlesZeroScoreDisjointMetadata()
+    {
+        var items = Enumerable.Range(1, 5).Select(i =>
+        {
+            var rel = $"images/{i}.jpg";
+            File.WriteAllBytes(Path.Combine(_tempDir, "images", $"{i}.jpg"), [1, 2, 3]);
+            return new DatasetItem
+            {
+                Id = i,
+                Author = $"Автор {i}",
+                Title = $"Картина {i}",
+                Period = $"Эпоха {i}",
+                Description = "Описание",
+                File = rel,
+                Movements = [$"Направление {i}"],
+                Countries = [$"Страна {i}"],
+                Genres = [$"Жанр {i}"],
+                Depicts = [$"Объект {i}"]
+            };
+        }).ToArray();
+
+        var jsonPath = Path.Combine(_tempDir, "dataset-disjoint.json");
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
+
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var artwork = catalog.GetByDate(new DateOnly(2026, 12, 6));
+
+        Assert.NotNull(artwork);
+        Assert.Equal(4, artwork.TitleQuiz.Options.Count);
+        Assert.Equal(4, artwork.TitleQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.InRange(artwork.TitleQuiz.CorrectOptionId, 0, 3);
+    }
+
+    [Fact]
     public void GetByDate_HandlesFewerThanFourAuthorsAndNullMetadataCollections()
     {
         File.WriteAllBytes(Path.Combine(_tempDir, "images", "1.jpg"), [1, 2, 3]);
@@ -170,17 +335,21 @@ public sealed class ContentCatalogTests : IDisposable
             "description": "Описание 1",
             "file": "images/1.jpg",
             "movements": null,
-            "countries": null
+            "countries": null,
+            "genres": null,
+            "depicts": null
           },
           {
             "id": 2,
-            "title": "Картина 2",
+            "title": "Картина 1",
             "author": "Автор А",
             "period": "XIX век",
             "description": "Описание 2",
             "file": "images/2.jpg",
             "movements": [null, "  "],
-            "countries": []
+            "countries": [],
+            "genres": [null, " "],
+            "depicts": []
           },
           {
             "id": 3,
@@ -190,7 +359,9 @@ public sealed class ContentCatalogTests : IDisposable
             "description": "Описание 3",
             "file": "images/3.jpg",
             "movements": null,
-            "countries": null
+            "countries": null,
+            "genres": null,
+            "depicts": [null, "  "]
           }
         ]
         """;
@@ -205,6 +376,10 @@ public sealed class ContentCatalogTests : IDisposable
         Assert.Equal(2, artwork.AuthorQuiz.Options.Count);
         Assert.Equal(2, artwork.AuthorQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.InRange(artwork.AuthorQuiz.CorrectOptionId, 0, 1);
+
+        Assert.Equal(2, artwork.TitleQuiz.Options.Count);
+        Assert.Equal(2, artwork.TitleQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.InRange(artwork.TitleQuiz.CorrectOptionId, 0, 1);
     }
 
     private DatasetItem CreateItem(
@@ -214,7 +389,10 @@ public sealed class ContentCatalogTests : IDisposable
         int deathYear,
         int creationYear,
         string[] movements,
-        string[] countries)
+        string[] countries,
+        string? title = null,
+        string[]? genres = null,
+        string[]? depicts = null)
     {
         var rel = $"images/{id}.jpg";
         File.WriteAllBytes(Path.Combine(_tempDir, "images", $"{id}.jpg"), [1, 2, 3]);
@@ -222,7 +400,7 @@ public sealed class ContentCatalogTests : IDisposable
         {
             Id = id,
             Author = author,
-            Title = $"Картина {id}",
+            Title = title ?? $"Картина {id}",
             Period = "Test",
             Description = "Описание",
             File = rel,
@@ -230,7 +408,9 @@ public sealed class ContentCatalogTests : IDisposable
             AuthorDeathYear = deathYear,
             CreationYear = creationYear,
             Movements = movements,
-            Countries = countries
+            Countries = countries,
+            Genres = genres ?? [],
+            Depicts = depicts ?? []
         };
     }
 
