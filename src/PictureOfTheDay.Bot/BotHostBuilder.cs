@@ -56,7 +56,6 @@ public static class BotHostBuilder
         });
 
         builder.Services.AddSingleton<ITelegramSender, TelegramBotSender>();
-        builder.Services.AddSingleton<IScheduleClock, ScheduleClock>();
         builder.Services.AddSingleton<IArtworkDeliveryService, ArtworkDeliveryService>();
         builder.Services.AddSingleton<IUpdateHandler, TelegramUpdateHandler>();
         builder.Services.AddHostedService<TelegramPollingService>();
