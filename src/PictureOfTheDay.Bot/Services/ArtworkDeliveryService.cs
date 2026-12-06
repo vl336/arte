@@ -73,6 +73,17 @@ public sealed class ArtworkDeliveryService(
                     await db.SaveChangesAsync(cancellationToken);
                 }
 
+                if (forceResend && (history.AuthorSelectedOptionId is not null || history.TitleSelectedOptionId is not null || history.IsDescriptionSent))
+                {
+                    history.AuthorSelectedOptionId = null;
+                    history.AuthorAnsweredAt = null;
+                    history.TitleSelectedOptionId = null;
+                    history.TitleAnsweredAt = null;
+                    history.IsDescriptionSent = false;
+                    history.UpdatedAt = timeProvider.GetUtcNow();
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+
                 if (forceResend || !history.IsAuthorQuizSent)
                 {
                     var pollId = await sender.SendQuizPollAsync(chatId, artwork.AuthorQuiz, cancellationToken);
@@ -81,6 +92,7 @@ public sealed class ArtworkDeliveryService(
                     history.AuthorCorrectOptionId = artwork.AuthorQuiz.CorrectOptionId;
                     history.AuthorSelectedOptionId = null;
                     history.AuthorAnsweredAt = null;
+                    history.IsDescriptionSent = false;
                     history.UpdatedAt = timeProvider.GetUtcNow();
                     await db.SaveChangesAsync(cancellationToken);
                 }
@@ -93,6 +105,7 @@ public sealed class ArtworkDeliveryService(
                     history.TitleCorrectOptionId = artwork.TitleQuiz.CorrectOptionId;
                     history.TitleSelectedOptionId = null;
                     history.TitleAnsweredAt = null;
+                    history.IsDescriptionSent = false;
                     history.UpdatedAt = timeProvider.GetUtcNow();
                     await db.SaveChangesAsync(cancellationToken);
                 }

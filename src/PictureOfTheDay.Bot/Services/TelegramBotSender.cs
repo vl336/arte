@@ -47,7 +47,6 @@ public sealed class TelegramBotSender(ITelegramBotClient botClient) : ITelegramS
                 isAnonymous: false,
                 type: PollType.Quiz,
                 correctOptionIds: [quiz.CorrectOptionId],
-                explanation: quiz.Explanation,
                 cancellationToken: cancellationToken);
 
             return message.Poll?.Id

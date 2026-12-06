@@ -45,6 +45,9 @@ namespace PictureOfTheDay.Bot.Data.Migrations
                     b.Property<bool>("IsAuthorQuizSent")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsDescriptionSent")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsPhotoSent")
                         .HasColumnType("INTEGER");
 

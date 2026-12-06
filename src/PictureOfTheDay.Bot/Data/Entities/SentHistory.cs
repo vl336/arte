@@ -11,6 +11,7 @@ public sealed class SentHistory
     public bool IsPhotoSent { get; set; }
     public bool IsAuthorQuizSent { get; set; }
     public bool IsTitleQuizSent { get; set; }
+    public bool IsDescriptionSent { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 
     public string? AuthorPollId { get; set; }

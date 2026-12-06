@@ -9,3 +9,5 @@ data/
 *.db-wal
 .env
 TestResults/
+__pycache__/
+*.pyc

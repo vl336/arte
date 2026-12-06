@@ -352,13 +352,15 @@ def main() -> None:
     with open(CSV_PATH, "w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(
             f,
-            fieldnames=["id", "title", "author", "period", "description", "file", "wiki_title", "wiki_url", "image_url", "creation_year", "author_birth_year", "author_death_year", "movements", "countries"],
+            fieldnames=["id", "title", "author", "period", "description", "file", "wiki_title", "wiki_url", "image_url", "creation_year", "author_birth_year", "author_death_year", "movements", "countries", "genres", "depicts"],
         )
         writer.writeheader()
         for item in results:
             row = dict(item)
             row["movements"] = "; ".join(row.get("movements") or [])
             row["countries"] = "; ".join(row.get("countries") or [])
+            row["genres"] = "; ".join(row.get("genres") or [])
+            row["depicts"] = "; ".join(row.get("depicts") or [])
             writer.writerow(row)
 
     print(f"\nГотово! Итого картин: {len(results)}/{TARGET_COUNT}")
