@@ -58,10 +58,6 @@ public sealed class ContentCatalog : IContentCatalog
         var authorSeed = date.DayNumber;
         var authorDistractors = _authorSelector.SelectDistractors(item, QuizOptionsCount - 1, authorSeed);
 
-        var titleSeed = unchecked(date.DayNumber + 1);
-        var correctTitle = item.Title.Trim();
-        var titleDistractors = SelectRandomDistractors(correctTitle, _distinctTitles, QuizOptionsCount - 1, titleSeed);
-
         return new Artwork
         {
             Id = item.Id.ToString(CultureInfo.InvariantCulture),
@@ -72,12 +68,12 @@ public sealed class ContentCatalog : IContentCatalog
                 distractors: authorDistractors,
                 explanation: BuildAuthorExplanation(item),
                 seed: authorSeed),
-            TitleQuiz = BuildQuiz(
+            TitleQuiz = BuildTitleQuiz(
                 question: "Как называется эта картина?",
-                correctAnswer: correctTitle,
-                distractors: titleDistractors,
+                correctAnswer: item.Title.Trim(),
+                allAnswers: _distinctTitles,
                 explanation: BuildTitleExplanation(item),
-                seed: titleSeed)
+                seed: HashCode.Combine(date.DayNumber, item.Id, 2))
         };
     }
 
@@ -89,18 +85,21 @@ public sealed class ContentCatalog : IContentCatalog
         return Path.GetFullPath(Path.Combine(_datasetDirectory, normalizedRelative));
     }
 
-    private static IReadOnlyList<string> SelectRandomDistractors(
+    private static QuizQuestion BuildTitleQuiz(
+        string question,
         string correctAnswer,
         IReadOnlyList<string> allAnswers,
-        int count,
+        string explanation,
         int seed)
     {
         var rng = new Random(seed);
-        return allAnswers
+        var distractors = allAnswers
             .Where(a => !string.Equals(a, correctAnswer, StringComparison.OrdinalIgnoreCase))
             .OrderBy(_ => rng.Next())
-            .Take(count)
+            .Take(QuizOptionsCount - 1)
             .ToArray();
+
+        return BuildQuiz(question, correctAnswer, distractors, explanation, rng);
     }
 
     private static QuizQuestion BuildQuiz(
@@ -109,8 +108,15 @@ public sealed class ContentCatalog : IContentCatalog
         IReadOnlyList<string> distractors,
         string explanation,
         int seed)
+        => BuildQuiz(question, correctAnswer, distractors, explanation, new Random(seed));
+
+    private static QuizQuestion BuildQuiz(
+        string question,
+        string correctAnswer,
+        IReadOnlyList<string> distractors,
+        string explanation,
+        Random rng)
     {
-        var rng = new Random(seed);
         var options = new List<string>(distractors.Count + 1) { correctAnswer };
         options.AddRange(distractors);
 
