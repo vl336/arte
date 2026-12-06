@@ -14,7 +14,6 @@ public sealed class TelegramUpdateHandler(
     IServiceScopeFactory scopeFactory,
     ITelegramSender sender,
     IContentCatalog catalog,
-    IScheduleClock scheduleClock,
     IArtworkDeliveryService deliveryService,
     TimeProvider timeProvider,
     ILogger<TelegramUpdateHandler> logger) : IUpdateHandler
@@ -246,7 +245,7 @@ public sealed class TelegramUpdateHandler(
 
         _lastDailyRequestAt[chatId] = now;
 
-        var (today, _) = scheduleClock.GetLocalNow();
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
         var artwork = catalog.GetByDate(today);
         if (artwork is null)
         {
