@@ -70,6 +70,24 @@ public static class ArtworkDescriptionFormatter
             sb.Append(item.Description.Trim());
         }
 
+        var wikiLines = new List<string>();
+        if (!string.IsNullOrWhiteSpace(item.WikiUrl))
+        {
+            wikiLines.Add($"Картина в Википедии: {item.WikiUrl.Trim()}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.AuthorWikiUrl))
+        {
+            wikiLines.Add($"Автор в Википедии: {item.AuthorWikiUrl.Trim()}");
+        }
+
+        if (wikiLines.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine();
+            sb.Append(string.Join(Environment.NewLine, wikiLines));
+        }
+
         var result = sb.ToString();
         if (result.Length <= MaxTelegramMessageLength)
         {
