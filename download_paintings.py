@@ -139,16 +139,33 @@ def slugify(text: str) -> str:
     return text[:55].strip("_")
 
 
-def request_with_retry(url: str, params: Optional[dict] = None, stream: bool = False, max_retries: int = 5) -> requests.Response:
+_SESSION = requests.Session()
+_SESSION.headers.update(HEADERS)
+RETRYABLE_STATUS_CODES = (429, 500, 502, 503, 504)
+
+
+def request_with_retry(
+    url: str,
+    params: Optional[dict] = None,
+    stream: bool = False,
+    max_retries: int = 5,
+) -> Optional[requests.Response]:
     for attempt in range(max_retries):
-        resp = requests.get(url, params=params, headers=HEADERS, timeout=25, stream=stream)
-        if resp.status_code in (429, 503):
-            retry_after = resp.headers.get("Retry-After")
-            wait = int(retry_after) if (retry_after and retry_after.isdigit()) else (4 * (attempt + 1))
-            time.sleep(min(wait, 25))
-            continue
-        return resp
-    return resp
+        try:
+            resp = _SESSION.get(url, params=params, timeout=25, stream=stream)
+            if resp.status_code in RETRYABLE_STATUS_CODES:
+                retry_after = resp.headers.get("Retry-After")
+                wait = int(retry_after) if (retry_after and retry_after.isdigit()) else (4 * (attempt + 1))
+                resp.close()
+                time.sleep(min(wait, 25))
+                continue
+            return resp
+        except requests.RequestException:
+            if attempt + 1 < max_retries:
+                time.sleep(min(4 * (attempt + 1), 25))
+                continue
+            return None
+    return None
 
 
 def clean_extract(text: str) -> str:
@@ -180,7 +197,7 @@ def fetch_batch(lang: str, titles: List[str]) -> Dict[str, dict]:
             "inprop": "url",
         }
         resp = request_with_retry(url, params=params)
-        if resp.status_code != 200:
+        if resp is None or resp.status_code != 200:
             continue
         data = resp.json()
         query = data.get("query", {})
@@ -214,15 +231,18 @@ def fetch_batch(lang: str, titles: List[str]) -> Dict[str, dict]:
 
 def download_image(url: str, dest_path: Path) -> bool:
     resp = request_with_retry(url, stream=True)
-    if resp.status_code != 200:
+    if resp is None:
         return False
-    ctype = resp.headers.get("Content-Type", "")
-    if "image" not in ctype and not url.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
-        return False
-    with open(dest_path, "wb") as f:
-        for chunk in resp.iter_content(chunk_size=65536):
-            if chunk:
-                f.write(chunk)
+    with resp:
+        if resp.status_code != 200:
+            return False
+        ctype = resp.headers.get("Content-Type", "")
+        if "image" not in ctype and not url.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+            return False
+        with open(dest_path, "wb") as f:
+            for chunk in resp.iter_content(chunk_size=65536):
+                if chunk:
+                    f.write(chunk)
     return dest_path.exists() and dest_path.stat().st_size > 5000
 
 
@@ -335,7 +355,11 @@ def main() -> None:
             fieldnames=["id", "title", "author", "period", "description", "file", "wiki_title", "wiki_url", "image_url", "creation_year", "author_birth_year", "author_death_year", "movements", "countries"],
         )
         writer.writeheader()
-        writer.writerows(results)
+        for item in results:
+            row = dict(item)
+            row["movements"] = "; ".join(row.get("movements") or [])
+            row["countries"] = "; ".join(row.get("countries") or [])
+            writer.writerow(row)
 
     print(f"\nГотово! Итого картин: {len(results)}/{TARGET_COUNT}")
     print(f"Изображения: {IMAGES_DIR}")

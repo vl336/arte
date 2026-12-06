@@ -24,6 +24,17 @@ FALLBACK_CREATION_YEARS: dict[tuple[str, str], int] = {
     ("Девушка с жемчужной серёжкой", "Ян Вермеер"): 1665,
 }
 
+MOVEMENT_OVERRIDES: dict[str, str] = {
+    "Etruscan school": "этрусская школа",
+    "Neoclassical painting": "неоклассицизм",
+}
+
+IGNORED_COUNTRIES: set[str] = {
+    "апатрид",
+}
+
+RETRYABLE_STATUS_CODES = (429, 500, 502, 503, 504)
+
 
 def _get_with_retry(
     session: requests.Session,
@@ -31,17 +42,26 @@ def _get_with_retry(
     params: dict,
     max_retries: int = 5,
 ) -> requests.Response:
+    last_exc: Optional[Exception] = None
     for attempt in range(max_retries):
-        resp = session.get(url, params=params, timeout=30)
-        if resp.status_code in (429, 503):
-            retry_after = resp.headers.get("Retry-After")
-            wait = int(retry_after) if (retry_after and retry_after.isdigit()) else (4 * (attempt + 1))
-            time.sleep(min(wait, 25))
-            continue
-        resp.raise_for_status()
-        return resp
-    resp.raise_for_status()
-    return resp
+        try:
+            resp = session.get(url, params=params, timeout=30)
+            if resp.status_code in RETRYABLE_STATUS_CODES:
+                retry_after = resp.headers.get("Retry-After")
+                wait = int(retry_after) if (retry_after and retry_after.isdigit()) else (4 * (attempt + 1))
+                time.sleep(min(wait, 25))
+                continue
+            resp.raise_for_status()
+            return resp
+        except requests.RequestException as exc:
+            last_exc = exc
+            if attempt + 1 < max_retries:
+                time.sleep(min(4 * (attempt + 1), 25))
+                continue
+            raise
+    if last_exc:
+        raise last_exc
+    raise RuntimeError("Unreachable retry loop exit")
 
 
 def extract_wiki_lang_and_title(wiki_url: str, fallback_title: Optional[str]) -> tuple[str, str]:
@@ -61,9 +81,10 @@ def fetch_wikibase_items(
     titles: list[str],
 ) -> dict[str, str]:
     url = f"https://{lang}.wikipedia.org/w/api.php"
+    unique_titles = list(dict.fromkeys(t for t in titles if t))
     mapping: dict[str, str] = {}
-    for i in range(0, len(titles), 50):
-        batch = titles[i : i + 50]
+    for i in range(0, len(unique_titles), 50):
+        batch = unique_titles[i : i + 50]
         resp = _get_with_retry(
             session,
             url,
@@ -123,11 +144,15 @@ def _parse_year_from_time_value(time_str: str) -> Optional[int]:
     return int(m.group(1)) if m else None
 
 
+def _select_active_claims(entity: dict, prop: str) -> list[dict]:
+    claims = [c for c in entity.get("claims", {}).get(prop, []) if c.get("rank") != "deprecated"]
+    preferred = [c for c in claims if c.get("rank") == "preferred"]
+    return preferred if preferred else claims
+
+
 def _get_claim_years(entity: dict, prop: str) -> list[int]:
     years = []
-    for claim in entity.get("claims", {}).get(prop, []):
-        if claim.get("rank") == "deprecated":
-            continue
+    for claim in _select_active_claims(entity, prop):
         mainsnak = claim.get("mainsnak", {})
         if mainsnak.get("snaktype") != "value":
             continue
@@ -141,9 +166,7 @@ def _get_claim_years(entity: dict, prop: str) -> list[int]:
 
 def _get_claim_qids(entity: dict, prop: str) -> list[str]:
     qids = []
-    for claim in entity.get("claims", {}).get(prop, []):
-        if claim.get("rank") == "deprecated":
-            continue
+    for claim in _select_active_claims(entity, prop):
         mainsnak = claim.get("mainsnak", {})
         if mainsnak.get("snaktype") != "value":
             continue
@@ -164,8 +187,32 @@ def _get_label(entity: dict) -> str:
     return entity.get("id", "")
 
 
+def _normalize_movements(raw_movements: list[str]) -> list[str]:
+    result: list[str] = []
+    seen_lower: set[str] = set()
+    for m in raw_movements:
+        mapped = MOVEMENT_OVERRIDES.get(m, m).strip()
+        key = mapped.casefold()
+        if mapped and key not in seen_lower:
+            seen_lower.add(key)
+            result.append(mapped)
+    return result
+
+
+def _normalize_countries(raw_countries: list[str]) -> list[str]:
+    result: list[str] = []
+    seen_lower: set[str] = set()
+    for c in raw_countries:
+        cleaned = c.strip()
+        key = cleaned.casefold()
+        if cleaned and key not in IGNORED_COUNTRIES and key not in seen_lower:
+            seen_lower.add(key)
+            result.append(cleaned)
+    return result
+
+
 def enrich_items(items: list[dict]) -> list[dict]:
-    """Enrich dataset items in-place/copy with Wikidata era, movement, and country fields."""
+    """Enrich dataset items with Wikidata era, movement, and country fields."""
     if not items:
         return items
 
@@ -200,11 +247,15 @@ def enrich_items(items: list[dict]) -> list[dict]:
         pqid = wiki_qids.get(item_wiki[item["id"]])
         p_ent = entities.get(pqid, {}) if pqid else {}
         is_human = "Q5" in _get_claim_qids(p_ent, "P31")
-        if is_human:
-            aqid = pqid
-        else:
-            p170 = _get_claim_qids(p_ent, "P170")
-            aqid = p170[0] if p170 else author_wiki_qids.get(item["author"])
+        # Prefer the explicit author article QID so multi-author paintings (e.g. Fragonard/Gérard)
+        # always resolve to the dataset's named author.
+        aqid = author_wiki_qids.get(item["author"])
+        if not aqid:
+            if is_human:
+                aqid = pqid
+            else:
+                p170 = _get_claim_qids(p_ent, "P170")
+                aqid = p170[0] if p170 else None
         author_qids_by_item[item["id"]] = aqid
         if aqid and aqid not in entities:
             extra_author_qids.append(aqid)
@@ -251,11 +302,11 @@ def enrich_items(items: list[dict]) -> list[dict]:
 
         p_mov = [] if is_human else [_get_label(entities[q]) for q in _get_claim_qids(p_ent, "P135") if q in entities]
         a_mov = [_get_label(entities[q]) for q in _get_claim_qids(a_ent, "P135") if q in entities]
-        movements = list(dict.fromkeys(p_mov + a_mov)) or item.get("movements", [])
+        movements = _normalize_movements(p_mov + a_mov) or item.get("movements", [])
 
-        a_cnt = [_get_label(entities[q]) for q in _get_claim_qids(a_ent, "P27") if q in entities]
-        p_cnt = [] if is_human else [_get_label(entities[q]) for q in _get_claim_qids(p_ent, "P495") if q in entities]
-        countries = list(dict.fromkeys(a_cnt + p_cnt)) or item.get("countries", [])
+        a_cnt = _normalize_countries([_get_label(entities[q]) for q in _get_claim_qids(a_ent, "P27") if q in entities])
+        p_cnt = [] if is_human else _normalize_countries([_get_label(entities[q]) for q in _get_claim_qids(p_ent, "P495") if q in entities])
+        countries = a_cnt or p_cnt or item.get("countries", [])
 
         new_item = dict(item)
         new_item["creation_year"] = creation_year
