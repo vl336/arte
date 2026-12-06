@@ -16,7 +16,6 @@ public sealed class DailyBroadcastService : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IContentCatalog _catalog;
-    private readonly IScheduleClock _scheduleClock;
     private readonly IArtworkDeliveryService _deliveryService;
     private readonly TimeProvider _timeProvider;
     private readonly ScheduleOptions _options;
@@ -26,7 +25,6 @@ public sealed class DailyBroadcastService : BackgroundService
     public DailyBroadcastService(
         IServiceScopeFactory scopeFactory,
         IContentCatalog catalog,
-        IScheduleClock scheduleClock,
         IArtworkDeliveryService deliveryService,
         TimeProvider timeProvider,
         IOptions<ScheduleOptions> options,
@@ -34,7 +32,6 @@ public sealed class DailyBroadcastService : BackgroundService
     {
         _scopeFactory = scopeFactory;
         _catalog = catalog;
-        _scheduleClock = scheduleClock;
         _deliveryService = deliveryService;
         _timeProvider = timeProvider;
         _options = options.Value;
@@ -50,9 +47,8 @@ public sealed class DailyBroadcastService : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation(
-            "DailyBroadcastService started. Target time: {TargetTime} ({TimeZone}), interval: {Interval}.",
+            "DailyBroadcastService started. Target time: {TargetTime} UTC, interval: {Interval}.",
             _targetTime,
-            _options.TimeZoneId,
             _options.CheckInterval);
 
         await ProcessTickSafeAsync(stoppingToken);
@@ -82,7 +78,9 @@ public sealed class DailyBroadcastService : BackgroundService
 
     public async Task ProcessTickAsync(CancellationToken cancellationToken)
     {
-        var (today, currentTime) = _scheduleClock.GetLocalNow();
+        var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+        var today = DateOnly.FromDateTime(utcNow);
+        var currentTime = TimeOnly.FromDateTime(utcNow);
 
         if (currentTime < _targetTime)
         {

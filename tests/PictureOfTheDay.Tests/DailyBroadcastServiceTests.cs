@@ -47,16 +47,14 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         await _connection.DisposeAsync();
     }
 
-    private DailyBroadcastService CreateService(string publishTime = "10:00", string timeZoneId = "UTC")
+    private DailyBroadcastService CreateService(string publishTime = "10:00")
     {
         var options = Microsoft.Extensions.Options.Options.Create(new ScheduleOptions
         {
             PublishTime = publishTime,
-            TimeZoneId = timeZoneId,
             CheckInterval = TimeSpan.FromMinutes(5)
         });
 
-        var scheduleClock = new ScheduleClock(_timeProvider, options);
         var deliveryService = new ArtworkDeliveryService(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _catalog,
@@ -67,7 +65,6 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         return new DailyBroadcastService(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _catalog,
-            scheduleClock,
             deliveryService,
             _timeProvider,
             options,
@@ -80,7 +77,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         await SeedSubscriberAsync(chatId: 1001, isActive: true);
         _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
 
-        var service = CreateService("10:00", "UTC");
+        var service = CreateService("10:00");
         await service.ProcessTickAsync(CancellationToken.None);
 
         Assert.Empty(_sender.SentEvents);
@@ -94,7 +91,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
 
         _timeProvider.Advance(TimeSpan.FromMinutes(7)); // 10:02 UTC >= 10:00 UTC
-        var service = CreateService("10:00", "UTC");
+        var service = CreateService("10:00");
 
         await service.ProcessTickAsync(CancellationToken.None);
 
@@ -126,7 +123,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
 
         _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 10:05 UTC
-        var service = CreateService("10:00", "UTC");
+        var service = CreateService("10:00");
 
         // Fail on the 2nd message (AuthorQuiz)
         _sender.FailOnCallNumber = 2;
@@ -161,7 +158,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
 
         _sender.BlockedChatIds.Add(3001);
         _timeProvider.Advance(TimeSpan.FromMinutes(10));
-        var service = CreateService("10:00", "UTC");
+        var service = CreateService("10:00");
 
         await service.ProcessTickAsync(CancellationToken.None);
 
@@ -183,7 +180,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         _catalog.Add(new DateOnly(2026, 12, 3), CreateArtwork("art-2"));
 
         _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 2026-12-02 10:05
-        var service = CreateService("10:00", "UTC");
+        var service = CreateService("10:00");
 
         await service.ProcessTickAsync(CancellationToken.None);
         Assert.Equal(3, _sender.SentEvents.Count);

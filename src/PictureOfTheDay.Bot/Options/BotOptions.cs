@@ -11,14 +11,9 @@ public sealed class ScheduleOptions
     public const string SectionName = "Schedule";
 
     /// <summary>
-    /// Target local time for daily broadcast in HH:mm format.
+    /// Target UTC time for daily broadcast in HH:mm format.
     /// </summary>
-    public string PublishTime { get; set; } = "06:00";
-
-    /// <summary>
-    /// IANA or Windows TimeZone ID (e.g. "Europe/Moscow" or "UTC").
-    /// </summary>
-    public string TimeZoneId { get; set; } = "UTC";
+    public string PublishTime { get; set; } = "03:00";
 
     /// <summary>
     /// Polling tick interval for the broadcast scheduler (ADR-001: 5 minutes).

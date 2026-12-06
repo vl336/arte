@@ -21,7 +21,6 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     private readonly FakeTimeProvider _timeProvider;
     private readonly RecordingSender _sender;
     private readonly FakeContentCatalog _catalog;
-    private readonly ScheduleClock _scheduleClock;
     private readonly ArtworkDeliveryService _deliveryService;
     private readonly TelegramUpdateHandler _handler;
 
@@ -34,18 +33,10 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         _sender = new RecordingSender();
         _catalog = new FakeContentCatalog();
 
-        var scheduleOptions = Microsoft.Extensions.Options.Options.Create(new ScheduleOptions
-        {
-            PublishTime = "06:00",
-            TimeZoneId = "UTC",
-            CheckInterval = TimeSpan.FromMinutes(5)
-        });
-
         var services = new ServiceCollection();
         services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
         _serviceProvider = services.BuildServiceProvider();
 
-        _scheduleClock = new ScheduleClock(_timeProvider, scheduleOptions);
         _deliveryService = new ArtworkDeliveryService(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _catalog,
@@ -57,7 +48,6 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _sender,
             _catalog,
-            _scheduleClock,
             _deliveryService,
             _timeProvider,
             NullLogger<TelegramUpdateHandler>.Instance);
@@ -174,13 +164,11 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         var scheduleOptions = Microsoft.Extensions.Options.Options.Create(new ScheduleOptions
         {
             PublishTime = "06:00",
-            TimeZoneId = "UTC",
             CheckInterval = TimeSpan.FromMinutes(5)
         });
         var broadcastService = new DailyBroadcastService(
             _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             _catalog,
-            _scheduleClock,
             _deliveryService,
             _timeProvider,
             scheduleOptions,

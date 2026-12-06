@@ -64,7 +64,6 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
                 ["ConnectionStrings:DefaultConnection"] = $"Data Source={dbPath};Pooling=False",
                 ["Bot:Token"] = "123456:TEST_TOKEN",
                 ["Schedule:PublishTime"] = _publishTime,
-                ["Schedule:TimeZoneId"] = "UTC",
                 ["Schedule:CheckInterval"] = DefaultCheckInterval.ToString(),
                 ["Content:DatasetJsonPath"] = datasetJsonPath,
                 ["Content:DatasetDirectory"] = datasetDirectory
