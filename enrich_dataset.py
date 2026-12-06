@@ -32,6 +32,8 @@ MOVEMENT_OVERRIDES: dict[str, str] = {
 GENRE_OVERRIDES: dict[str, str] = {
     "Arthurian painting": "артуровская живопись",
     "merry company": "бытовой жанр",
+    "жанровая живопись": "бытовой жанр",
+    "портретная живопись": "портрет",
     "Галантная сцена": "галантная сцена",
 }
 
@@ -66,25 +68,21 @@ def _get_with_retry(
     params: dict,
     max_retries: int = 5,
 ) -> requests.Response:
-    last_exc: Optional[Exception] = None
     for attempt in range(max_retries):
         try:
             resp = session.get(url, params=params, timeout=30)
-            if resp.status_code in RETRYABLE_STATUS_CODES:
+            if resp.status_code in RETRYABLE_STATUS_CODES and attempt + 1 < max_retries:
                 retry_after = resp.headers.get("Retry-After")
                 wait = int(retry_after) if (retry_after and retry_after.isdigit()) else (4 * (attempt + 1))
                 time.sleep(min(wait, 25))
                 continue
             resp.raise_for_status()
             return resp
-        except requests.RequestException as exc:
-            last_exc = exc
+        except requests.RequestException:
             if attempt + 1 < max_retries:
                 time.sleep(min(4 * (attempt + 1), 25))
                 continue
             raise
-    if last_exc:
-        raise last_exc
     raise RuntimeError("Unreachable retry loop exit")
 
 
@@ -252,8 +250,10 @@ def _normalize_depicts(raw_depicts: list[str]) -> list[str]:
     seen_lower: set[str] = set()
     for d in raw_depicts:
         cleaned = d.strip()
+        if not cleaned or re.fullmatch(r"Q\d+", cleaned):
+            continue
         key = cleaned.casefold()
-        if cleaned and key not in seen_lower:
+        if key not in seen_lower:
             seen_lower.add(key)
             result.append(cleaned)
     return result
