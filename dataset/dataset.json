@@ -8,7 +8,16 @@
     "file": "images/001_клод_моне_впечатление_восход_солнца.jpg",
     "wiki_title": "Впечатление. Восходящее солнце",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%92%D0%BF%D0%B5%D1%87%D0%B0%D1%82%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5._%D0%92%D0%BE%D1%81%D1%85%D0%BE%D0%B4%D1%8F%D1%89%D0%B5%D0%B5_%D1%81%D0%BE%D0%BB%D0%BD%D1%86%D0%B5",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Claude_Monet%2C_Impression%2C_soleil_levant.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Claude_Monet%2C_Impression%2C_soleil_levant.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1872,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 2,
@@ -19,7 +28,16 @@
     "file": "images/002_клод_моне_дама_с_зонтиком.jpg",
     "wiki_title": "Woman with a Parasol – Madame Monet and Her Son",
     "wiki_url": "https://en.wikipedia.org/wiki/Woman_with_a_Parasol_%E2%80%93_Madame_Monet_and_Her_Son",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg/1920px-Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg/1920px-Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1875,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 3,
@@ -30,7 +48,16 @@
     "file": "images/003_клод_моне_кувшинки.jpg",
     "wiki_title": "Water Lilies (Monet series)",
     "wiki_url": "https://en.wikipedia.org/wiki/Water_Lilies_(Monet_series)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Reflections_of_Clouds_on_the_Water-Lily_Pond.jpg/1920px-Reflections_of_Clouds_on_the_Water-Lily_Pond.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Reflections_of_Clouds_on_the_Water-Lily_Pond.jpg/1920px-Reflections_of_Clouds_on_the_Water-Lily_Pond.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1899,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 4,
@@ -41,7 +68,16 @@
     "file": "images/004_клод_моне_вокзал_сен_лазар.jpg",
     "wiki_title": "Вокзал Сен-Лазар (серия картин)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%92%D0%BE%D0%BA%D0%B7%D0%B0%D0%BB_%D0%A1%D0%B5%D0%BD-%D0%9B%D0%B0%D0%B7%D0%B0%D1%80_(%D1%81%D0%B5%D1%80%D0%B8%D1%8F_%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/La_Gare_Saint-Lazare_-_Claude_Monet.jpg/1920px-La_Gare_Saint-Lazare_-_Claude_Monet.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/La_Gare_Saint-Lazare_-_Claude_Monet.jpg/1920px-La_Gare_Saint-Lazare_-_Claude_Monet.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1877,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 5,
@@ -52,7 +88,16 @@
     "file": "images/005_клод_моне_руанский_собор.jpg",
     "wiki_title": "Руанский собор (серия картин)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A0%D1%83%D0%B0%D0%BD%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80_(%D1%81%D0%B5%D1%80%D0%B8%D1%8F_%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Interior_of_Gallery_of_19th_and_20th_Century_Art_%28Pushkin_museum%29_-_010.jpg/1920px-Interior_of_Gallery_of_19th_and_20th_Century_Art_%28Pushkin_museum%29_-_010.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Interior_of_Gallery_of_19th_and_20th_Century_Art_%28Pushkin_museum%29_-_010.jpg/1920px-Interior_of_Gallery_of_19th_and_20th_Century_Art_%28Pushkin_museum%29_-_010.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1892,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 6,
@@ -63,7 +108,16 @@
     "file": "images/006_клод_моне_стога_сена.jpg",
     "wiki_title": "Haystacks (Monet series)",
     "wiki_url": "https://en.wikipedia.org/wiki/Haystacks_(Monet_series)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Claude_Monet_-_Stacks_of_Wheat_%28End_of_Summer%29_-_1985.1103_-_Art_Institute_of_Chicago.jpg/1920px-Claude_Monet_-_Stacks_of_Wheat_%28End_of_Summer%29_-_1985.1103_-_Art_Institute_of_Chicago.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Claude_Monet_-_Stacks_of_Wheat_%28End_of_Summer%29_-_1985.1103_-_Art_Institute_of_Chicago.jpg/1920px-Claude_Monet_-_Stacks_of_Wheat_%28End_of_Summer%29_-_1985.1103_-_Art_Institute_of_Chicago.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1890,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 7,
@@ -74,7 +128,16 @@
     "file": "images/007_клод_моне_завтрак_на_траве.jpg",
     "wiki_title": "Завтрак на траве (картина Моне)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%97%D0%B0%D0%B2%D1%82%D1%80%D0%B0%D0%BA_%D0%BD%D0%B0_%D1%82%D1%80%D0%B0%D0%B2%D0%B5_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%BE%D0%BD%D0%B5)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Le_D%C3%A9jeuner_sur_l%27herbe_-_Monet_%28Pushkin_Museum%29.jpg/1920px-Le_D%C3%A9jeuner_sur_l%27herbe_-_Monet_%28Pushkin_Museum%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Le_D%C3%A9jeuner_sur_l%27herbe_-_Monet_%28Pushkin_Museum%29.jpg/1920px-Le_D%C3%A9jeuner_sur_l%27herbe_-_Monet_%28Pushkin_Museum%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1865,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 8,
@@ -85,7 +148,16 @@
     "file": "images/008_клод_моне_маки_у_аржантёя.jpg",
     "wiki_title": "Маки (картина Моне)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D0%BA%D0%B8_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%BE%D0%BD%D0%B5)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Claude_Monet_037.jpg/1920px-Claude_Monet_037.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Claude_Monet_037.jpg/1920px-Claude_Monet_037.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1873,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 9,
@@ -96,7 +168,16 @@
     "file": "images/009_клод_моне_сорока.jpg",
     "wiki_title": "Сорока (картина Моне)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%BE%D1%80%D0%BE%D0%BA%D0%B0_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%BE%D0%BD%D0%B5)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Claude_Monet_-_The_Magpie_-_Google_Art_Project.jpg/1920px-Claude_Monet_-_The_Magpie_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Claude_Monet_-_The_Magpie_-_Google_Art_Project.jpg/1920px-Claude_Monet_-_The_Magpie_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1868,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 10,
@@ -107,7 +188,16 @@
     "file": "images/010_клод_моне_терраса_в_сент_адресс.jpg",
     "wiki_title": "Терраса в Сент-Адрессе",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A2%D0%B5%D1%80%D1%80%D0%B0%D1%81%D0%B0_%D0%B2_%D0%A1%D0%B5%D0%BD%D1%82-%D0%90%D0%B4%D1%80%D0%B5%D1%81%D1%81%D0%B5",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Claude_Monet_-_1867_-_Garden_at_Sainte-Adresse.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Claude_Monet_-_1867_-_Garden_at_Sainte-Adresse.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1867,
+    "author_birth_year": 1840,
+    "author_death_year": 1926,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 11,
@@ -118,7 +208,16 @@
     "file": "images/011_пьер_огюст_ренуар_бал_в_мулен_де_ла_галетт.jpg",
     "wiki_title": "Бал в Мулен де ла Галетт",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%91%D0%B0%D0%BB_%D0%B2_%D0%9C%D1%83%D0%BB%D0%B5%D0%BD_%D0%B4%D0%B5_%D0%BB%D0%B0_%D0%93%D0%B0%D0%BB%D0%B5%D1%82%D1%82",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Pierre-Auguste_Renoir%2C_Le_Moulin_de_la_Galette.jpg/1920px-Pierre-Auguste_Renoir%2C_Le_Moulin_de_la_Galette.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Pierre-Auguste_Renoir%2C_Le_Moulin_de_la_Galette.jpg/1920px-Pierre-Auguste_Renoir%2C_Le_Moulin_de_la_Galette.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1876,
+    "author_birth_year": 1841,
+    "author_death_year": 1919,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 12,
@@ -129,7 +228,16 @@
     "file": "images/012_пьер_огюст_ренуар_завтрак_гребцов.jpg",
     "wiki_title": "Завтрак гребцов",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%97%D0%B0%D0%B2%D1%82%D1%80%D0%B0%D0%BA_%D0%B3%D1%80%D0%B5%D0%B1%D1%86%D0%BE%D0%B2",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg/1920px-Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg/1920px-Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1880,
+    "author_birth_year": 1841,
+    "author_death_year": 1919,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 13,
@@ -140,7 +248,16 @@
     "file": "images/013_пьер_огюст_ренуар_качели.jpg",
     "wiki_title": "Качели (картина Ренуара)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9A%D0%B0%D1%87%D0%B5%D0%BB%D0%B8_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A0%D0%B5%D0%BD%D1%83%D0%B0%D1%80%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Auguste_Renoir_-_The_Swing_-_Google_Art_Project.jpg/1920px-Auguste_Renoir_-_The_Swing_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Auguste_Renoir_-_The_Swing_-_Google_Art_Project.jpg/1920px-Auguste_Renoir_-_The_Swing_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1876,
+    "author_birth_year": 1841,
+    "author_death_year": 1919,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 14,
@@ -151,7 +268,16 @@
     "file": "images/014_пьер_огюст_ренуар_зонтики.jpg",
     "wiki_title": "Зонтики (картина Ренуара)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%97%D0%BE%D0%BD%D1%82%D0%B8%D0%BA%D0%B8_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A0%D0%B5%D0%BD%D1%83%D0%B0%D1%80%D0%B0)",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/43/Pierre-Auguste_Renoir_122.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/43/Pierre-Auguste_Renoir_122.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1881,
+    "author_birth_year": 1841,
+    "author_death_year": 1919,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 15,
@@ -162,7 +288,16 @@
     "file": "images/015_пьер_огюст_ренуар_портрет_актрисы_жанны_самари.jpg",
     "wiki_title": "Портрет актрисы Жанны Самари",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%B0%D0%BA%D1%82%D1%80%D0%B8%D1%81%D1%8B_%D0%96%D0%B0%D0%BD%D0%BD%D1%8B_%D0%A1%D0%B0%D0%BC%D0%B0%D1%80%D0%B8",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Renoir_-_Portrait_of_Jeanne_Samary_%281877_Pushkin_Museum%29.jpg/1920px-Renoir_-_Portrait_of_Jeanne_Samary_%281877_Pushkin_Museum%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Renoir_-_Portrait_of_Jeanne_Samary_%281877_Pushkin_Museum%29.jpg/1920px-Renoir_-_Portrait_of_Jeanne_Samary_%281877_Pushkin_Museum%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1877,
+    "author_birth_year": 1841,
+    "author_death_year": 1919,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 16,
@@ -173,7 +308,16 @@
     "file": "images/016_пьер_огюст_ренуар_ложа.jpg",
     "wiki_title": "Ложа (картина Ренуара)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9B%D0%BE%D0%B6%D0%B0_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A0%D0%B5%D0%BD%D1%83%D0%B0%D1%80%D0%B0)",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Pierre-Auguste_Renoir%2C_La_loge_%28The_Theater_Box%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Pierre-Auguste_Renoir%2C_La_loge_%28The_Theater_Box%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1874,
+    "author_birth_year": 1841,
+    "author_death_year": 1919,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 17,
@@ -184,7 +328,16 @@
     "file": "images/017_пьер_огюст_ренуар_две_сестры_на_террасе.jpg",
     "wiki_title": "Две сестры (На террасе)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B2%D0%B5_%D1%81%D0%B5%D1%81%D1%82%D1%80%D1%8B_(%D0%9D%D0%B0_%D1%82%D0%B5%D1%80%D1%80%D0%B0%D1%81%D0%B5)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Two_Sisters_%28On_the_Terrace%29.jpg/1920px-Two_Sisters_%28On_the_Terrace%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Two_Sisters_%28On_the_Terrace%29.jpg/1920px-Two_Sisters_%28On_the_Terrace%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1881,
+    "author_birth_year": 1841,
+    "author_death_year": 1919,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 18,
@@ -195,7 +348,16 @@
     "file": "images/018_эдгар_дега_голубые_танцовщицы.jpg",
     "wiki_title": "Голубые танцовщицы",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%93%D0%BE%D0%BB%D1%83%D0%B1%D1%8B%D0%B5_%D1%82%D0%B0%D0%BD%D1%86%D0%BE%D0%B2%D1%89%D0%B8%D1%86%D1%8B",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Edgar_Degas_-_Blue_Dancers_%281898_Pushkin_Museum%29.jpg/1920px-Edgar_Degas_-_Blue_Dancers_%281898_Pushkin_Museum%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Edgar_Degas_-_Blue_Dancers_%281898_Pushkin_Museum%29.jpg/1920px-Edgar_Degas_-_Blue_Dancers_%281898_Pushkin_Museum%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1898,
+    "author_birth_year": 1834,
+    "author_death_year": 1917,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 19,
@@ -206,7 +368,16 @@
     "file": "images/019_эдгар_дега_абсент.jpg",
     "wiki_title": "L'Absinthe",
     "wiki_url": "https://en.wikipedia.org/wiki/L%27Absinthe",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Edgar_Degas_-_In_a_Caf%C3%A9_-_Google_Art_Project_2.jpg/1920px-Edgar_Degas_-_In_a_Caf%C3%A9_-_Google_Art_Project_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Edgar_Degas_-_In_a_Caf%C3%A9_-_Google_Art_Project_2.jpg/1920px-Edgar_Degas_-_In_a_Caf%C3%A9_-_Google_Art_Project_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1875,
+    "author_birth_year": 1834,
+    "author_death_year": 1917,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 20,
@@ -217,7 +388,16 @@
     "file": "images/020_эдгар_дега_класс_танца.jpg",
     "wiki_title": "The Ballet Class (Degas, Musée d'Orsay)",
     "wiki_url": "https://en.wikipedia.org/wiki/The_Ballet_Class_(Degas,_Mus%C3%A9e_d%27Orsay)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Edgar_Degas_-_La_Classe_de_danse.jpg/1920px-Edgar_Degas_-_La_Classe_de_danse.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Edgar_Degas_-_La_Classe_de_danse.jpg/1920px-Edgar_Degas_-_La_Classe_de_danse.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1871,
+    "author_birth_year": 1834,
+    "author_death_year": 1917,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 21,
@@ -228,7 +408,17 @@
     "file": "images/021_эдуард_мане_завтрак_на_траве.jpg",
     "wiki_title": "Завтрак на траве (картина Мане)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%97%D0%B0%D0%B2%D1%82%D1%80%D0%B0%D0%BA_%D0%BD%D0%B0_%D1%82%D1%80%D0%B0%D0%B2%D0%B5_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%B0%D0%BD%D0%B5)",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fc/%C3%89douard_Manet_-_Le_D%C3%A9jeuner_sur_l%27herbe.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fc/%C3%89douard_Manet_-_Le_D%C3%A9jeuner_sur_l%27herbe.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1863,
+    "author_birth_year": 1832,
+    "author_death_year": 1883,
+    "movements": [
+      "реализм",
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 22,
@@ -239,7 +429,17 @@
     "file": "images/022_эдуард_мане_олимпия.jpg",
     "wiki_title": "Олимпия (картина Мане)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9E%D0%BB%D0%B8%D0%BC%D0%BF%D0%B8%D1%8F_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%B0%D0%BD%D0%B5)",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Manet%2C_Edouard_-_Olympia%2C_1863.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Manet%2C_Edouard_-_Olympia%2C_1863.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1863,
+    "author_birth_year": 1832,
+    "author_death_year": 1883,
+    "movements": [
+      "реализм",
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 23,
@@ -250,7 +450,16 @@
     "file": "images/023_эдуард_мане_бар_в_фоли_бержер.jpg",
     "wiki_title": "Бар в «Фоли-Бержер»",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%91%D0%B0%D1%80_%D0%B2_%C2%AB%D0%A4%D0%BE%D0%BB%D0%B8-%D0%91%D0%B5%D1%80%D0%B6%D0%B5%D1%80%C2%BB",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Edouard_Manet%2C_A_Bar_at_the_Folies-Berg%C3%A8re.jpg/1920px-Edouard_Manet%2C_A_Bar_at_the_Folies-Berg%C3%A8re.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Edouard_Manet%2C_A_Bar_at_the_Folies-Berg%C3%A8re.jpg/1920px-Edouard_Manet%2C_A_Bar_at_the_Folies-Berg%C3%A8re.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1882,
+    "author_birth_year": 1832,
+    "author_death_year": 1883,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 24,
@@ -261,7 +470,16 @@
     "file": "images/024_эдуард_мане_балкон.jpg",
     "wiki_title": "Балкон (картина Мане)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%91%D0%B0%D0%BB%D0%BA%D0%BE%D0%BD_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%B0%D0%BD%D0%B5)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Edouard_Manet_-_The_Balcony_-_Google_Art_Project.jpg/1920px-Edouard_Manet_-_The_Balcony_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Edouard_Manet_-_The_Balcony_-_Google_Art_Project.jpg/1920px-Edouard_Manet_-_The_Balcony_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1868,
+    "author_birth_year": 1832,
+    "author_death_year": 1883,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 25,
@@ -272,7 +490,16 @@
     "file": "images/025_эдуард_мане_флейтист.jpg",
     "wiki_title": "Флейтист (картина Мане)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A4%D0%BB%D0%B5%D0%B9%D1%82%D0%B8%D1%81%D1%82_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%B0%D0%BD%D0%B5)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Manet%2C_Edouard_-_Young_Flautist%2C_or_The_Fifer%2C_1866_%282%29.jpg/1920px-Manet%2C_Edouard_-_Young_Flautist%2C_or_The_Fifer%2C_1866_%282%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Manet%2C_Edouard_-_Young_Flautist%2C_or_The_Fifer%2C_1866_%282%29.jpg/1920px-Manet%2C_Edouard_-_Young_Flautist%2C_or_The_Fifer%2C_1866_%282%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1866,
+    "author_birth_year": 1832,
+    "author_death_year": 1883,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 26,
@@ -283,7 +510,16 @@
     "file": "images/026_гюстав_кайботт_парижская_улица_в_дождливую_погоду.jpg",
     "wiki_title": "Парижская улица в дождливую погоду",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%B0%D1%80%D0%B8%D0%B6%D1%81%D0%BA%D0%B0%D1%8F_%D1%83%D0%BB%D0%B8%D1%86%D0%B0_%D0%B2_%D0%B4%D0%BE%D0%B6%D0%B4%D0%BB%D0%B8%D0%B2%D1%83%D1%8E_%D0%BF%D0%BE%D0%B3%D0%BE%D0%B4%D1%83",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg/1920px-Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg/1920px-Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1877,
+    "author_birth_year": 1848,
+    "author_death_year": 1894,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 27,
@@ -294,7 +530,17 @@
     "file": "images/027_гюстав_кайботт_паркетчики.jpg",
     "wiki_title": "Les raboteurs de parquet",
     "wiki_url": "https://en.wikipedia.org/wiki/Les_raboteurs_de_parquet",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Gustave_Caillebotte_-_The_Floor_Planers_-_Google_Art_Project.jpg/1920px-Gustave_Caillebotte_-_The_Floor_Planers_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Gustave_Caillebotte_-_The_Floor_Planers_-_Google_Art_Project.jpg/1920px-Gustave_Caillebotte_-_The_Floor_Planers_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1875,
+    "author_birth_year": 1848,
+    "author_death_year": 1894,
+    "movements": [
+      "реализм",
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 28,
@@ -305,7 +551,16 @@
     "file": "images/028_берта_моризо_колыбель.jpg",
     "wiki_title": "The Cradle (Morisot)",
     "wiki_url": "https://en.wikipedia.org/wiki/The_Cradle_(Morisot)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Berthe_Morisot_008.jpg/1920px-Berthe_Morisot_008.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Berthe_Morisot_008.jpg/1920px-Berthe_Morisot_008.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1872,
+    "author_birth_year": 1841,
+    "author_death_year": 1895,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 29,
@@ -316,7 +571,18 @@
     "file": "images/029_винсент_ван_гог_звёздная_ночь.jpg",
     "wiki_title": "Звёздная ночь",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%97%D0%B2%D1%91%D0%B7%D0%B4%D0%BD%D0%B0%D1%8F_%D0%BD%D0%BE%D1%87%D1%8C",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1920px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1920px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1889,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов",
+      "Франция"
+    ]
   },
   {
     "id": 30,
@@ -327,7 +593,17 @@
     "file": "images/030_винсент_ван_гог_звёздная_ночь_над_роной.jpg",
     "wiki_title": "Звёздная ночь над Роной",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%97%D0%B2%D1%91%D0%B7%D0%B4%D0%BD%D0%B0%D1%8F_%D0%BD%D0%BE%D1%87%D1%8C_%D0%BD%D0%B0%D0%B4_%D0%A0%D0%BE%D0%BD%D0%BE%D0%B9",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Vincent_van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1920px-Vincent_van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Vincent_van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1920px-Vincent_van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1888,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов"
+    ]
   },
   {
     "id": 31,
@@ -338,7 +614,17 @@
     "file": "images/031_винсент_ван_гог_подсолнухи.jpg",
     "wiki_title": "Подсолнухи (серия картин)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D0%B4%D1%81%D0%BE%D0%BB%D0%BD%D1%83%D1%85%D0%B8_(%D1%81%D0%B5%D1%80%D0%B8%D1%8F_%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Vincent_Willem_van_Gogh_127.jpg/1920px-Vincent_Willem_van_Gogh_127.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Vincent_Willem_van_Gogh_127.jpg/1920px-Vincent_Willem_van_Gogh_127.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1888,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов"
+    ]
   },
   {
     "id": 32,
@@ -349,7 +635,17 @@
     "file": "images/032_винсент_ван_гог_ночная_терраса_кафе.jpg",
     "wiki_title": "Ночная терраса кафе",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9D%D0%BE%D1%87%D0%BD%D0%B0%D1%8F_%D1%82%D0%B5%D1%80%D1%80%D0%B0%D1%81%D0%B0_%D0%BA%D0%B0%D1%84%D0%B5",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Van_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_%28Place_du_Forum%29_1888.jpg/1920px-Van_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_%28Place_du_Forum%29_1888.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Van_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_%28Place_du_Forum%29_1888.jpg/1920px-Van_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_%28Place_du_Forum%29_1888.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1888,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов"
+    ]
   },
   {
     "id": 33,
@@ -360,7 +656,17 @@
     "file": "images/033_винсент_ван_гог_спальня_в_арле.jpg",
     "wiki_title": "Спальня в Арле",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%BF%D0%B0%D0%BB%D1%8C%D0%BD%D1%8F_%D0%B2_%D0%90%D1%80%D0%BB%D0%B5",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg/1920px-Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg/1920px-Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1888,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов"
+    ]
   },
   {
     "id": 34,
@@ -371,7 +677,17 @@
     "file": "images/034_винсент_ван_гог_ирисы.jpg",
     "wiki_title": "Ирисы (картина Ван Гога)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%98%D1%80%D0%B8%D1%81%D1%8B_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%92%D0%B0%D0%BD_%D0%93%D0%BE%D0%B3%D0%B0)",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/98/VanGoghIrises2.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/98/VanGoghIrises2.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1889,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов"
+    ]
   },
   {
     "id": 35,
@@ -382,7 +698,18 @@
     "file": "images/035_винсент_ван_гог_едоки_картофеля.jpg",
     "wiki_title": "Едоки картофеля",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%95%D0%B4%D0%BE%D0%BA%D0%B8_%D0%BA%D0%B0%D1%80%D1%82%D0%BE%D1%84%D0%B5%D0%BB%D1%8F",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/De_aardappeleters_-_s0005V1962_-_Van_Gogh_Museum.jpg/1920px-De_aardappeleters_-_s0005V1962_-_Van_Gogh_Museum.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/De_aardappeleters_-_s0005V1962_-_Van_Gogh_Museum.jpg/1920px-De_aardappeleters_-_s0005V1962_-_Van_Gogh_Museum.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1885,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов",
+      "Нидерланды"
+    ]
   },
   {
     "id": 36,
@@ -393,7 +720,17 @@
     "file": "images/036_винсент_ван_гог_пшеничное_поле_с_воронами.jpg",
     "wiki_title": "Пшеничное поле с воронами",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D1%88%D0%B5%D0%BD%D0%B8%D1%87%D0%BD%D0%BE%D0%B5_%D0%BF%D0%BE%D0%BB%D0%B5_%D1%81_%D0%B2%D0%BE%D1%80%D0%BE%D0%BD%D0%B0%D0%BC%D0%B8",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Vincent_van_Gogh_%281853-1890%29_-_Wheat_Field_with_Crows_%281890%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Vincent_van_Gogh_%281853-1890%29_-_Wheat_Field_with_Crows_%281890%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1890,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов"
+    ]
   },
   {
     "id": 37,
@@ -404,7 +741,17 @@
     "file": "images/037_винсент_ван_гог_красные_виноградники_в_арле.jpg",
     "wiki_title": "Красные виноградники в Арле",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D1%8B%D0%B5_%D0%B2%D0%B8%D0%BD%D0%BE%D0%B3%D1%80%D0%B0%D0%B4%D0%BD%D0%B8%D0%BA%D0%B8_%D0%B2_%D0%90%D1%80%D0%BB%D0%B5",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Vincent_van_Gogh_-_Red_Vineyard_at_Arles_%281888%29.jpg/1920px-Vincent_van_Gogh_-_Red_Vineyard_at_Arles_%281888%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Vincent_van_Gogh_-_Red_Vineyard_at_Arles_%281888%29.jpg/1920px-Vincent_van_Gogh_-_Red_Vineyard_at_Arles_%281888%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1888,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов"
+    ]
   },
   {
     "id": 38,
@@ -415,7 +762,17 @@
     "file": "images/038_винсент_ван_гог_портрет_доктора_гаше.jpg",
     "wiki_title": "Портрет доктора Гаше",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%B4%D0%BE%D0%BA%D1%82%D0%BE%D1%80%D0%B0_%D0%93%D0%B0%D1%88%D0%B5",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Portrait_of_Dr._Gachet.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Portrait_of_Dr._Gachet.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1890,
+    "author_birth_year": 1853,
+    "author_death_year": 1890,
+    "movements": [
+      "постимпрессионизм",
+      "экспрессионизм"
+    ],
+    "countries": [
+      "Королевство Нидерландов"
+    ]
   },
   {
     "id": 39,
@@ -426,7 +783,16 @@
     "file": "images/039_поль_сезанн_игроки_в_карты.jpg",
     "wiki_title": "The Card Players",
     "wiki_url": "https://en.wikipedia.org/wiki/The_Card_Players",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Les_Joueurs_de_cartes%2C_par_Paul_C%C3%A9zanne.jpg/1920px-Les_Joueurs_de_cartes%2C_par_Paul_C%C3%A9zanne.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Les_Joueurs_de_cartes%2C_par_Paul_C%C3%A9zanne.jpg/1920px-Les_Joueurs_de_cartes%2C_par_Paul_C%C3%A9zanne.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1893,
+    "author_birth_year": 1839,
+    "author_death_year": 1906,
+    "movements": [
+      "постимпрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 40,
@@ -437,7 +803,16 @@
     "file": "images/040_поль_сезанн_гора_сент_виктуар.jpg",
     "wiki_title": "Гора Сент-Виктуар (серия картин)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%93%D0%BE%D1%80%D0%B0_%D0%A1%D0%B5%D0%BD%D1%82-%D0%92%D0%B8%D0%BA%D1%82%D1%83%D0%B0%D1%80_(%D1%81%D0%B5%D1%80%D0%B8%D1%8F_%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD)",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/Mont_Sainte-Victoire_with_Large_Pine_1886-1887_Paul_Cezzane.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/Mont_Sainte-Victoire_with_Large_Pine_1886-1887_Paul_Cezzane.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1902,
+    "author_birth_year": 1839,
+    "author_death_year": 1906,
+    "movements": [
+      "постимпрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 41,
@@ -448,7 +823,22 @@
     "file": "images/041_поль_гоген_откуда_мы_пришли_кто_мы_куда_мы_идём.jpg",
     "wiki_title": "Откуда мы пришли? Кто мы? Куда мы идём?",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9E%D1%82%D0%BA%D1%83%D0%B4%D0%B0_%D0%BC%D1%8B_%D0%BF%D1%80%D0%B8%D1%88%D0%BB%D0%B8%3F_%D0%9A%D1%82%D0%BE_%D0%BC%D1%8B%3F_%D0%9A%D1%83%D0%B4%D0%B0_%D0%BC%D1%8B_%D0%B8%D0%B4%D1%91%D0%BC%3F",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Gauguin_-_Where_Do_We_Come_From%3F_What_Are_We%3F_Where_Are_We_Going%3F_%281897-98%29.jpg/1920px-Gauguin_-_Where_Do_We_Come_From%3F_What_Are_We%3F_Where_Are_We_Going%3F_%281897-98%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Gauguin_-_Where_Do_We_Come_From%3F_What_Are_We%3F_Where_Are_We_Going%3F_%281897-98%29.jpg/1920px-Gauguin_-_Where_Do_We_Come_From%3F_What_Are_We%3F_Where_Are_We_Going%3F_%281897-98%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1897,
+    "author_birth_year": 1848,
+    "author_death_year": 1903,
+    "movements": [
+      "постимпрессионизм",
+      "Понт-авенская школа",
+      "символизм",
+      "Синтетизм",
+      "Клуазонизм",
+      "импрессионизм",
+      "примитивизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 42,
@@ -459,7 +849,22 @@
     "file": "images/042_поль_гоген_таитянские_женщины_на_пляже.jpg",
     "wiki_title": "Tahitian Women on the Beach",
     "wiki_url": "https://en.wikipedia.org/wiki/Tahitian_Women_on_the_Beach",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Paul_Gauguin_056.jpg/1920px-Paul_Gauguin_056.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Paul_Gauguin_056.jpg/1920px-Paul_Gauguin_056.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1890,
+    "author_birth_year": 1848,
+    "author_death_year": 1903,
+    "movements": [
+      "постимпрессионизм",
+      "Понт-авенская школа",
+      "символизм",
+      "Синтетизм",
+      "Клуазонизм",
+      "импрессионизм",
+      "примитивизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 43,
@@ -470,7 +875,23 @@
     "file": "images/043_поль_гоген_жёлтый_христос.jpg",
     "wiki_title": "Жёлтый Христос",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%96%D1%91%D0%BB%D1%82%D1%8B%D0%B9_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE%D1%81",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/35/Gauguin_Il_Cristo_giallo.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/35/Gauguin_Il_Cristo_giallo.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1889,
+    "author_birth_year": 1848,
+    "author_death_year": 1903,
+    "movements": [
+      "символизм",
+      "Клуазонизм",
+      "постимпрессионизм",
+      "импрессионизм",
+      "примитивизм",
+      "Понт-авенская школа",
+      "Синтетизм"
+    ],
+    "countries": [
+      "Франция",
+      "Третья Французская республика"
+    ]
   },
   {
     "id": 44,
@@ -481,7 +902,19 @@
     "file": "images/044_жорж_сёра_воскресный_день_на_острове_гранд_жатт.jpg",
     "wiki_title": "Воскресный день на острове Гранд-Жатт",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%92%D0%BE%D1%81%D0%BA%D1%80%D0%B5%D1%81%D0%BD%D1%8B%D0%B9_%D0%B4%D0%B5%D0%BD%D1%8C_%D0%BD%D0%B0_%D0%BE%D1%81%D1%82%D1%80%D0%BE%D0%B2%D0%B5_%D0%93%D1%80%D0%B0%D0%BD%D0%B4-%D0%96%D0%B0%D1%82%D1%82",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Georges_Seurat_-_Un_dimanche_apr%C3%A8s-midi_%C3%A0_l%27%C3%8Ele_de_la_Grande_Jatte.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Georges_Seurat_-_Un_dimanche_apr%C3%A8s-midi_%C3%A0_l%27%C3%8Ele_de_la_Grande_Jatte.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1884,
+    "author_birth_year": 1859,
+    "author_death_year": 1891,
+    "movements": [
+      "постимпрессионизм",
+      "пуантилизм",
+      "дивизионизм",
+      "неоимпрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 45,
@@ -492,7 +925,18 @@
     "file": "images/045_жорж_сёра_купальщики_в_аньере.jpg",
     "wiki_title": "Купальщики в Аньере",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9A%D1%83%D0%BF%D0%B0%D0%BB%D1%8C%D1%89%D0%B8%D0%BA%D0%B8_%D0%B2_%D0%90%D0%BD%D1%8C%D0%B5%D1%80%D0%B5",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Baigneurs_a_Asnieres.jpg/1920px-Baigneurs_a_Asnieres.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Baigneurs_a_Asnieres.jpg/1920px-Baigneurs_a_Asnieres.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1884,
+    "author_birth_year": 1859,
+    "author_death_year": 1891,
+    "movements": [
+      "неоимпрессионизм",
+      "пуантилизм",
+      "постимпрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 46,
@@ -503,7 +947,16 @@
     "file": "images/046_анри_де_тулуз_лотрек_в_мулен_руж.jpg",
     "wiki_title": "At the Moulin Rouge",
     "wiki_url": "https://en.wikipedia.org/wiki/At_the_Moulin_Rouge",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Henri_de_Toulouse-Lautrec%2C_At_the_Moulin_Rouge.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Henri_de_Toulouse-Lautrec%2C_At_the_Moulin_Rouge.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1892,
+    "author_birth_year": 1864,
+    "author_death_year": 1901,
+    "movements": [
+      "постимпрессионизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 47,
@@ -514,7 +967,18 @@
     "file": "images/047_анри_руссо_спящая_цыганка.jpg",
     "wiki_title": "Спящая цыганка",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%BF%D1%8F%D1%89%D0%B0%D1%8F_%D1%86%D1%8B%D0%B3%D0%B0%D0%BD%D0%BA%D0%B0",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Henri_Rousseau_010.jpg/1920px-Henri_Rousseau_010.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Henri_Rousseau_010.jpg/1920px-Henri_Rousseau_010.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1897,
+    "author_birth_year": 1844,
+    "author_death_year": 1910,
+    "movements": [
+      "наивное искусство",
+      "постимпрессионизм",
+      "примитивизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 48,
@@ -525,7 +989,17 @@
     "file": "images/048_вильям_бугро_рождение_венеры.jpg",
     "wiki_title": "Рождение Венеры (картина Бугро)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A0%D0%BE%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5_%D0%92%D0%B5%D0%BD%D0%B5%D1%80%D1%8B_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%91%D1%83%D0%B3%D1%80%D0%BE)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/William-Adolphe_Bouguereau_%281825-1905%29_-_The_Birth_of_Venus_%281879%29.jpg/1920px-William-Adolphe_Bouguereau_%281825-1905%29_-_The_Birth_of_Venus_%281879%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/William-Adolphe_Bouguereau_%281825-1905%29_-_The_Birth_of_Venus_%281879%29.jpg/1920px-William-Adolphe_Bouguereau_%281825-1905%29_-_The_Birth_of_Venus_%281879%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1879,
+    "author_birth_year": 1825,
+    "author_death_year": 1905,
+    "movements": [
+      "академизм",
+      "Понт-авенская школа"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 49,
@@ -536,7 +1010,17 @@
     "file": "images/049_вильям_бугро_данте_и_вергилий.jpg",
     "wiki_title": "Данте и Вергилий в аду",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B0%D0%BD%D1%82%D0%B5_%D0%B8_%D0%92%D0%B5%D1%80%D0%B3%D0%B8%D0%BB%D0%B8%D0%B9_%D0%B2_%D0%B0%D0%B4%D1%83",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/William_Bouguereau_-_Dante_and_Virgile_-_Google_Art_Project_2.jpg/1920px-William_Bouguereau_-_Dante_and_Virgile_-_Google_Art_Project_2.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/William_Bouguereau_-_Dante_and_Virgile_-_Google_Art_Project_2.jpg/1920px-William_Bouguereau_-_Dante_and_Virgile_-_Google_Art_Project_2.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1850,
+    "author_birth_year": 1825,
+    "author_death_year": 1905,
+    "movements": [
+      "академизм",
+      "Понт-авенская школа"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 50,
@@ -547,7 +1031,17 @@
     "file": "images/050_вильям_бугро_нимфы_и_сатир.jpg",
     "wiki_title": "Нимфы и сатир",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9D%D0%B8%D0%BC%D1%84%D1%8B_%D0%B8_%D1%81%D0%B0%D1%82%D0%B8%D1%80",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Bouguereau_Nymphs_and_Satyr_MMA_cr.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Bouguereau_Nymphs_and_Satyr_MMA_cr.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1873,
+    "author_birth_year": 1825,
+    "author_death_year": 1905,
+    "movements": [
+      "академизм",
+      "Понт-авенская школа"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 51,
@@ -558,7 +1052,17 @@
     "file": "images/051_вильям_бугро_маленькие_попрошайки.jpg",
     "wiki_title": "Бугро, Вильям",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%91%D1%83%D0%B3%D1%80%D0%BE,_%D0%92%D0%B8%D0%BB%D1%8C%D1%8F%D0%BC",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Bouguereau_Mulnier_BNF_Gallica.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Bouguereau_Mulnier_BNF_Gallica.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1890,
+    "author_birth_year": 1825,
+    "author_death_year": 1905,
+    "movements": [
+      "академизм",
+      "Понт-авенская школа"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 52,
@@ -569,7 +1073,16 @@
     "file": "images/052_эжен_делакруа_свобода_ведущая_народ.jpg",
     "wiki_title": "Свобода, ведущая народ",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%B2%D0%BE%D0%B1%D0%BE%D0%B4%D0%B0,_%D0%B2%D0%B5%D0%B4%D1%83%D1%89%D0%B0%D1%8F_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg/1920px-La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg/1920px-La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1830,
+    "author_birth_year": 1798,
+    "author_death_year": 1863,
+    "movements": [
+      "романтизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 53,
@@ -580,7 +1093,16 @@
     "file": "images/053_теодор_жерико_плот_медузы.jpg",
     "wiki_title": "Плот «Медузы»",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BB%D0%BE%D1%82_%C2%AB%D0%9C%D0%B5%D0%B4%D1%83%D0%B7%D1%8B%C2%BB",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/JEAN_LOUIS_TH%C3%89ODORE_G%C3%89RICAULT_-_La_Balsa_de_la_Medusa_%28Museo_del_Louvre%2C_1818-19%29.jpg/1920px-JEAN_LOUIS_TH%C3%89ODORE_G%C3%89RICAULT_-_La_Balsa_de_la_Medusa_%28Museo_del_Louvre%2C_1818-19%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/JEAN_LOUIS_TH%C3%89ODORE_G%C3%89RICAULT_-_La_Balsa_de_la_Medusa_%28Museo_del_Louvre%2C_1818-19%29.jpg/1920px-JEAN_LOUIS_TH%C3%89ODORE_G%C3%89RICAULT_-_La_Balsa_de_la_Medusa_%28Museo_del_Louvre%2C_1818-19%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1819,
+    "author_birth_year": 1791,
+    "author_death_year": 1824,
+    "movements": [
+      "романтизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 54,
@@ -591,7 +1113,20 @@
     "file": "images/054_каспар_давид_фридрих_странник_над_морем_тумана.jpg",
     "wiki_title": "Странник над морем тумана",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D1%82%D1%80%D0%B0%D0%BD%D0%BD%D0%B8%D0%BA_%D0%BD%D0%B0%D0%B4_%D0%BC%D0%BE%D1%80%D0%B5%D0%BC_%D1%82%D1%83%D0%BC%D0%B0%D0%BD%D0%B0",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg/1920px-Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg/1920px-Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1817,
+    "author_birth_year": 1774,
+    "author_death_year": 1840,
+    "movements": [
+      "немецкий романтизм"
+    ],
+    "countries": [
+      "Королевство Пруссия",
+      "Швеция",
+      "Шведская Померания",
+      "Королевство Саксония",
+      "Германия"
+    ]
   },
   {
     "id": 55,
@@ -602,7 +1137,18 @@
     "file": "images/055_уильям_тёрнер_последний_рейс_корабля_отважный.jpg",
     "wiki_title": "Последний рейс корабля «Отважный»",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D1%81%D0%BB%D0%B5%D0%B4%D0%BD%D0%B8%D0%B9_%D1%80%D0%B5%D0%B9%D1%81_%D0%BA%D0%BE%D1%80%D0%B0%D0%B1%D0%BB%D1%8F_%C2%AB%D0%9E%D1%82%D0%B2%D0%B0%D0%B6%D0%BD%D1%8B%D0%B9%C2%BB",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Turner%2C_J._M._W._-_The_Fighting_T%C3%A9m%C3%A9raire_tugged_to_her_last_Berth_to_be_broken.jpg/1920px-Turner%2C_J._M._W._-_The_Fighting_T%C3%A9m%C3%A9raire_tugged_to_her_last_Berth_to_be_broken.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Turner%2C_J._M._W._-_The_Fighting_T%C3%A9m%C3%A9raire_tugged_to_her_last_Berth_to_be_broken.jpg/1920px-Turner%2C_J._M._W._-_The_Fighting_T%C3%A9m%C3%A9raire_tugged_to_her_last_Berth_to_be_broken.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1839,
+    "author_birth_year": 1775,
+    "author_death_year": 1851,
+    "movements": [
+      "романтизм",
+      "живопись Англии"
+    ],
+    "countries": [
+      "Королевство Великобритания",
+      "Соединённое королевство Великобритании и Ирландии"
+    ]
   },
   {
     "id": 56,
@@ -613,7 +1159,19 @@
     "file": "images/056_уильям_тёрнер_дождь_пар_и_скорость.jpg",
     "wiki_title": "Дождь, пар и скорость",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%BE%D0%B6%D0%B4%D1%8C,_%D0%BF%D0%B0%D1%80_%D0%B8_%D1%81%D0%BA%D0%BE%D1%80%D0%BE%D1%81%D1%82%D1%8C",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Rain_Steam_and_Speed_the_Great_Western_Railway.jpg/1920px-Rain_Steam_and_Speed_the_Great_Western_Railway.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Rain_Steam_and_Speed_the_Great_Western_Railway.jpg/1920px-Rain_Steam_and_Speed_the_Great_Western_Railway.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1844,
+    "author_birth_year": 1775,
+    "author_death_year": 1851,
+    "movements": [
+      "импрессионизм",
+      "романтизм",
+      "живопись Англии"
+    ],
+    "countries": [
+      "Королевство Великобритания",
+      "Соединённое королевство Великобритании и Ирландии"
+    ]
   },
   {
     "id": 57,
@@ -624,7 +1182,17 @@
     "file": "images/057_жан_франсуа_милле_сборщицы_колосьев.jpg",
     "wiki_title": "Сборщицы колосьев",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%B1%D0%BE%D1%80%D1%89%D0%B8%D1%86%D1%8B_%D0%BA%D0%BE%D0%BB%D0%BE%D1%81%D1%8C%D0%B5%D0%B2",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Jean-Fran%C3%A7ois_Millet_-_Des_glaneuses.jpg/1920px-Jean-Fran%C3%A7ois_Millet_-_Des_glaneuses.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Jean-Fran%C3%A7ois_Millet_-_Des_glaneuses.jpg/1920px-Jean-Fran%C3%A7ois_Millet_-_Des_glaneuses.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1857,
+    "author_birth_year": 1814,
+    "author_death_year": 1875,
+    "movements": [
+      "Барбизонская школа",
+      "реализм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 58,
@@ -635,7 +1203,16 @@
     "file": "images/058_гюстав_курбе_мастерская_художника.jpg",
     "wiki_title": "Мастерская художника (картина Курбе)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D1%81%D1%82%D0%B5%D1%80%D1%81%D0%BA%D0%B0%D1%8F_%D1%85%D1%83%D0%B4%D0%BE%D0%B6%D0%BD%D0%B8%D0%BA%D0%B0_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9A%D1%83%D1%80%D0%B1%D0%B5)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Courbet_LAtelier_du_peintre.jpg/1920px-Courbet_LAtelier_du_peintre.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Courbet_LAtelier_du_peintre.jpg/1920px-Courbet_LAtelier_du_peintre.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1850,
+    "author_birth_year": 1819,
+    "author_death_year": 1877,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 59,
@@ -646,7 +1223,16 @@
     "file": "images/059_гюстав_курбе_отчаявшийся_человек.jpg",
     "wiki_title": "Le Désespéré",
     "wiki_url": "https://en.wikipedia.org/wiki/Le_D%C3%A9sesp%C3%A9r%C3%A9",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Gustave_Courbet_-_Le_D%C3%A9sesp%C3%A9r%C3%A9_%281843%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Gustave_Courbet_-_Le_D%C3%A9sesp%C3%A9r%C3%A9_%281843%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1840,
+    "author_birth_year": 1819,
+    "author_death_year": 1877,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 60,
@@ -657,7 +1243,18 @@
     "file": "images/060_джон_эверетт_милле_офелия.jpg",
     "wiki_title": "Офелия (картина Милле)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9E%D1%84%D0%B5%D0%BB%D0%B8%D1%8F_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%B8%D0%BB%D0%BB%D0%B5)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/John_Everett_Millais_-_Ophelia_-_Google_Art_Project.jpg/1920px-John_Everett_Millais_-_Ophelia_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/John_Everett_Millais_-_Ophelia_-_Google_Art_Project.jpg/1920px-John_Everett_Millais_-_Ophelia_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1851,
+    "author_birth_year": 1829,
+    "author_death_year": 1896,
+    "movements": [
+      "прерафаэлиты",
+      "символизм"
+    ],
+    "countries": [
+      "Соединённое королевство Великобритании и Ирландии",
+      "Великобритания"
+    ]
   },
   {
     "id": 61,
@@ -668,7 +1265,19 @@
     "file": "images/061_джон_уильям_уотерхаус_леди_из_шалотта.jpg",
     "wiki_title": "Волшебница Шалот (картина Уотерхауса)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%92%D0%BE%D0%BB%D1%88%D0%B5%D0%B1%D0%BD%D0%B8%D1%86%D0%B0_%D0%A8%D0%B0%D0%BB%D0%BE%D1%82_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A3%D0%BE%D1%82%D0%B5%D1%80%D1%85%D0%B0%D1%83%D1%81%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/John_William_Waterhouse_-_The_Lady_of_Shalott_-_Google_Art_Project_edit.jpg/1920px-John_William_Waterhouse_-_The_Lady_of_Shalott_-_Google_Art_Project_edit.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/John_William_Waterhouse_-_The_Lady_of_Shalott_-_Google_Art_Project_edit.jpg/1920px-John_William_Waterhouse_-_The_Lady_of_Shalott_-_Google_Art_Project_edit.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1888,
+    "author_birth_year": 1849,
+    "author_death_year": 1917,
+    "movements": [
+      "прерафаэлиты",
+      "неопомпейский стиль",
+      "импрессионизм",
+      "символизм"
+    ],
+    "countries": [
+      "Королевство Италия"
+    ]
   },
   {
     "id": 62,
@@ -679,7 +1288,20 @@
     "file": "images/062_фредерик_лейтон_пылающий_июнь.jpg",
     "wiki_title": "Пылающий июнь",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D1%8B%D0%BB%D0%B0%D1%8E%D1%89%D0%B8%D0%B9_%D0%B8%D1%8E%D0%BD%D1%8C",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Flaming_June%2C_by_Frederic_Lord_Leighton_%281830-1896%29.jpg/1920px-Flaming_June%2C_by_Frederic_Lord_Leighton_%281830-1896%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Flaming_June%2C_by_Frederic_Lord_Leighton_%281830-1896%29.jpg/1920px-Flaming_June%2C_by_Frederic_Lord_Leighton_%281830-1896%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1895,
+    "author_birth_year": 1830,
+    "author_death_year": 1896,
+    "movements": [
+      "прерафаэлиты",
+      "Etruscan school",
+      "эстетизм",
+      "неоклассицизм",
+      "символизм"
+    ],
+    "countries": [
+      "Соединённое королевство Великобритании и Ирландии"
+    ]
   },
   {
     "id": 63,
@@ -690,7 +1312,16 @@
     "file": "images/063_иван_айвазовский_девятый_вал.jpg",
     "wiki_title": "Девятый вал",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B5%D0%B2%D1%8F%D1%82%D1%8B%D0%B9_%D0%B2%D0%B0%D0%BB",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Hovhannes_Aivazovsky_-_The_Ninth_Wave_-_Google_Art_Project.jpg/1920px-Hovhannes_Aivazovsky_-_The_Ninth_Wave_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Hovhannes_Aivazovsky_-_The_Ninth_Wave_-_Google_Art_Project.jpg/1920px-Hovhannes_Aivazovsky_-_The_Ninth_Wave_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1850,
+    "author_birth_year": 1817,
+    "author_death_year": 1900,
+    "movements": [
+      "романтизм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 64,
@@ -701,7 +1332,18 @@
     "file": "images/064_илья_репин_бурлаки_на_волге.jpg",
     "wiki_title": "Бурлаки на Волге",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%91%D1%83%D1%80%D0%BB%D0%B0%D0%BA%D0%B8_%D0%BD%D0%B0_%D0%92%D0%BE%D0%BB%D0%B3%D0%B5",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Ilya_Repin_-_Barge_Haulers_on_the_Volga_-_Google_Art_Project.jpg/1920px-Ilya_Repin_-_Barge_Haulers_on_the_Volga_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Ilya_Repin_-_Barge_Haulers_on_the_Volga_-_Google_Art_Project.jpg/1920px-Ilya_Repin_-_Barge_Haulers_on_the_Volga_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1870,
+    "author_birth_year": 1844,
+    "author_death_year": 1930,
+    "movements": [
+      "Товарищество передвижных художественных выставок",
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя",
+      "апатрид"
+    ]
   },
   {
     "id": 65,
@@ -712,7 +1354,17 @@
     "file": "images/065_илья_репин_не_ждали.jpg",
     "wiki_title": "Не ждали",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9D%D0%B5_%D0%B6%D0%B4%D0%B0%D0%BB%D0%B8",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Ilya_Repin_Unexpected_visitors.jpg/1920px-Ilya_Repin_Unexpected_visitors.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Ilya_Repin_Unexpected_visitors.jpg/1920px-Ilya_Repin_Unexpected_visitors.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1888,
+    "author_birth_year": 1844,
+    "author_death_year": 1930,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя",
+      "апатрид"
+    ]
   },
   {
     "id": 66,
@@ -723,7 +1375,17 @@
     "file": "images/066_илья_репин_запорожцы_пишут_письмо_турецкому_султану.jpg",
     "wiki_title": "Reply of the Zaporozhian Cossacks",
     "wiki_url": "https://en.wikipedia.org/wiki/Reply_of_the_Zaporozhian_Cossacks",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Ilja_Jefimowitsch_Repin_-_Reply_of_the_Zaporozhian_Cossacks_-_Yorck.jpg/1920px-Ilja_Jefimowitsch_Repin_-_Reply_of_the_Zaporozhian_Cossacks_-_Yorck.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Ilja_Jefimowitsch_Repin_-_Reply_of_the_Zaporozhian_Cossacks_-_Yorck.jpg/1920px-Ilja_Jefimowitsch_Repin_-_Reply_of_the_Zaporozhian_Cossacks_-_Yorck.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1890,
+    "author_birth_year": 1844,
+    "author_death_year": 1930,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя",
+      "апатрид"
+    ]
   },
   {
     "id": 67,
@@ -734,7 +1396,16 @@
     "file": "images/067_валентин_серов_девочка_с_персиками.jpg",
     "wiki_title": "Девочка с персиками",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B5%D0%B2%D0%BE%D1%87%D0%BA%D0%B0_%D1%81_%D0%BF%D0%B5%D1%80%D1%81%D0%B8%D0%BA%D0%B0%D0%BC%D0%B8",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Valentin_Serov_-_%D0%94%D0%B5%D0%B2%D0%BE%D1%87%D0%BA%D0%B0_%D1%81_%D0%BF%D0%B5%D1%80%D1%81%D0%B8%D0%BA%D0%B0%D0%BC%D0%B8._%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%92.%D0%A1.%D0%9C%D0%B0%D0%BC%D0%BE%D0%BD%D1%82%D0%BE%D0%B2%D0%BE%D0%B9_-_Google_Art_Project.jpg/1920px-Valentin_Serov_-_%D0%94%D0%B5%D0%B2%D0%BE%D1%87%D0%BA%D0%B0_%D1%81_%D0%BF%D0%B5%D1%80%D1%81%D0%B8%D0%BA%D0%B0%D0%BC%D0%B8._%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%92.%D0%A1.%D0%9C%D0%B0%D0%BC%D0%BE%D0%BD%D1%82%D0%BE%D0%B2%D0%BE%D0%B9_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Valentin_Serov_-_%D0%94%D0%B5%D0%B2%D0%BE%D1%87%D0%BA%D0%B0_%D1%81_%D0%BF%D0%B5%D1%80%D1%81%D0%B8%D0%BA%D0%B0%D0%BC%D0%B8._%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%92.%D0%A1.%D0%9C%D0%B0%D0%BC%D0%BE%D0%BD%D1%82%D0%BE%D0%B2%D0%BE%D0%B9_-_Google_Art_Project.jpg/1920px-Valentin_Serov_-_%D0%94%D0%B5%D0%B2%D0%BE%D1%87%D0%BA%D0%B0_%D1%81_%D0%BF%D0%B5%D1%80%D1%81%D0%B8%D0%BA%D0%B0%D0%BC%D0%B8._%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%92.%D0%A1.%D0%9C%D0%B0%D0%BC%D0%BE%D0%BD%D1%82%D0%BE%D0%B2%D0%BE%D0%B9_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1887,
+    "author_birth_year": 1865,
+    "author_death_year": 1911,
+    "movements": [
+      "импрессионизм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 68,
@@ -745,7 +1416,16 @@
     "file": "images/068_исаак_левитан_над_вечным_покоем.jpg",
     "wiki_title": "Над вечным покоем",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9D%D0%B0%D0%B4_%D0%B2%D0%B5%D1%87%D0%BD%D1%8B%D0%BC_%D0%BF%D0%BE%D0%BA%D0%BE%D0%B5%D0%BC",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Levitan_nad_vech_pok28.jpg/1920px-Levitan_nad_vech_pok28.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Levitan_nad_vech_pok28.jpg/1920px-Levitan_nad_vech_pok28.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1894,
+    "author_birth_year": 1860,
+    "author_death_year": 1900,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 69,
@@ -756,7 +1436,16 @@
     "file": "images/069_исаак_левитан_золотая_осень.jpg",
     "wiki_title": "Золотая осень (картина Левитана)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%97%D0%BE%D0%BB%D0%BE%D1%82%D0%B0%D1%8F_%D0%BE%D1%81%D0%B5%D0%BD%D1%8C_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9B%D0%B5%D0%B2%D0%B8%D1%82%D0%B0%D0%BD%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Levitan_Zolotaya_Osen.jpg/1920px-Levitan_Zolotaya_Osen.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Levitan_Zolotaya_Osen.jpg/1920px-Levitan_Zolotaya_Osen.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1895,
+    "author_birth_year": 1860,
+    "author_death_year": 1900,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 70,
@@ -767,7 +1456,16 @@
     "file": "images/070_михаил_врубель_демон_сидящий.jpg",
     "wiki_title": "Демон сидящий",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B5%D0%BC%D0%BE%D0%BD_%D1%81%D0%B8%D0%B4%D1%8F%D1%89%D0%B8%D0%B9",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Vrubel_Demon.jpg/1920px-Vrubel_Demon.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Vrubel_Demon.jpg/1920px-Vrubel_Demon.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1890,
+    "author_birth_year": 1856,
+    "author_death_year": 1910,
+    "movements": [
+      "символизм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 71,
@@ -778,7 +1476,17 @@
     "file": "images/071_виктор_васнецов_богатыри.jpg",
     "wiki_title": "Богатыри (картина Васнецова)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%92%D0%B0%D1%81%D0%BD%D0%B5%D1%86%D0%BE%D0%B2%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Viktor_Vasnetsov_-_%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_-_Google_Art_Project.jpg/1920px-Viktor_Vasnetsov_-_%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Viktor_Vasnetsov_-_%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_-_Google_Art_Project.jpg/1920px-Viktor_Vasnetsov_-_%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1890,
+    "author_birth_year": 1848,
+    "author_death_year": 1926,
+    "movements": [
+      "символизм"
+    ],
+    "countries": [
+      "Российская империя",
+      "СССР"
+    ]
   },
   {
     "id": 72,
@@ -789,7 +1497,16 @@
     "file": "images/072_иван_шишкин_утро_в_сосновом_лесу.jpg",
     "wiki_title": "Утро в сосновом лесу",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A3%D1%82%D1%80%D0%BE_%D0%B2_%D1%81%D0%BE%D1%81%D0%BD%D0%BE%D0%B2%D0%BE%D0%BC_%D0%BB%D0%B5%D1%81%D1%83",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Shishkin%2C_Ivan_-_Morning_in_a_Pine_Forest.jpg/1920px-Shishkin%2C_Ivan_-_Morning_in_a_Pine_Forest.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Shishkin%2C_Ivan_-_Morning_in_a_Pine_Forest.jpg/1920px-Shishkin%2C_Ivan_-_Morning_in_a_Pine_Forest.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1889,
+    "author_birth_year": 1831,
+    "author_death_year": 1898,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 73,
@@ -800,7 +1517,16 @@
     "file": "images/073_иван_шишкин_рожь.jpg",
     "wiki_title": "Рожь (картина Шишкина)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A0%D0%BE%D0%B6%D1%8C_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A8%D0%B8%D1%88%D0%BA%D0%B8%D0%BD%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Ivan_Shishkin_-_%D0%A0%D0%BE%D0%B6%D1%8C_-_Google_Art_Project.jpg/1920px-Ivan_Shishkin_-_%D0%A0%D0%BE%D0%B6%D1%8C_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Ivan_Shishkin_-_%D0%A0%D0%BE%D0%B6%D1%8C_-_Google_Art_Project.jpg/1920px-Ivan_Shishkin_-_%D0%A0%D0%BE%D0%B6%D1%8C_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1878,
+    "author_birth_year": 1831,
+    "author_death_year": 1898,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 74,
@@ -811,7 +1537,16 @@
     "file": "images/074_иван_крамской_неизвестная.jpg",
     "wiki_title": "Неизвестная (картина)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9D%D0%B5%D0%B8%D0%B7%D0%B2%D0%B5%D1%81%D1%82%D0%BD%D0%B0%D1%8F_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Kramskoy_Portrait_of_a_Woman.jpg/1920px-Kramskoy_Portrait_of_a_Woman.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Kramskoy_Portrait_of_a_Woman.jpg/1920px-Kramskoy_Portrait_of_a_Woman.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1883,
+    "author_birth_year": 1837,
+    "author_death_year": 1887,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 75,
@@ -822,7 +1557,16 @@
     "file": "images/075_алексей_саврасов_грачи_прилетели.jpg",
     "wiki_title": "Грачи прилетели",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%93%D1%80%D0%B0%D1%87%D0%B8_%D0%BF%D1%80%D0%B8%D0%BB%D0%B5%D1%82%D0%B5%D0%BB%D0%B8",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/12/RooksBackOfSavrasov.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/12/RooksBackOfSavrasov.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1871,
+    "author_birth_year": 1830,
+    "author_death_year": 1897,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 76,
@@ -833,7 +1577,16 @@
     "file": "images/076_василий_суриков_боярыня_морозова.jpg",
     "wiki_title": "Боярыня Морозова",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%91%D0%BE%D1%8F%D1%80%D1%8B%D0%BD%D1%8F_%D0%9C%D0%BE%D1%80%D0%BE%D0%B7%D0%BE%D0%B2%D0%B0",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Surikov_Boyarynya_Morozova_gtg.jpg/1920px-Surikov_Boyarynya_Morozova_gtg.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Surikov_Boyarynya_Morozova_gtg.jpg/1920px-Surikov_Boyarynya_Morozova_gtg.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1887,
+    "author_birth_year": 1848,
+    "author_death_year": 1916,
+    "movements": [
+      "реализм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 77,
@@ -844,7 +1597,16 @@
     "file": "images/077_карл_брюллов_последний_день_помпеи.jpg",
     "wiki_title": "Последний день Помпеи",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D1%81%D0%BB%D0%B5%D0%B4%D0%BD%D0%B8%D0%B9_%D0%B4%D0%B5%D0%BD%D1%8C_%D0%9F%D0%BE%D0%BC%D0%BF%D0%B5%D0%B8",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Karl_Brullov_-_The_Last_Day_of_Pompeii_-_Google_Art_Project.jpg/1920px-Karl_Brullov_-_The_Last_Day_of_Pompeii_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Karl_Brullov_-_The_Last_Day_of_Pompeii_-_Google_Art_Project.jpg/1920px-Karl_Brullov_-_The_Last_Day_of_Pompeii_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1833,
+    "author_birth_year": 1799,
+    "author_death_year": 1852,
+    "movements": [
+      "романтизм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 78,
@@ -855,7 +1617,16 @@
     "file": "images/078_александр_иванов_явление_христа_народу.jpg",
     "wiki_title": "Явление Христа народу",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%AF%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%B0_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D1%83",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80_%D0%90%D0%BD%D0%B4%D1%80%D0%B5%D0%B5%D0%B2%D0%B8%D1%87_%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2_-_%D0%AF%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%B0_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D1%83_%28%D0%AF%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%9C%D0%B5%D1%81%D1%81%D0%B8%D0%B8%29_-_Google_Art_Project.jpg/1920px-%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80_%D0%90%D0%BD%D0%B4%D1%80%D0%B5%D0%B5%D0%B2%D0%B8%D1%87_%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2_-_%D0%AF%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%B0_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D1%83_%28%D0%AF%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%9C%D0%B5%D1%81%D1%81%D0%B8%D0%B8%29_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80_%D0%90%D0%BD%D0%B4%D1%80%D0%B5%D0%B5%D0%B2%D0%B8%D1%87_%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2_-_%D0%AF%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%B0_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D1%83_%28%D0%AF%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%9C%D0%B5%D1%81%D1%81%D0%B8%D0%B8%29_-_Google_Art_Project.jpg/1920px-%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80_%D0%90%D0%BD%D0%B4%D1%80%D0%B5%D0%B5%D0%B2%D0%B8%D1%87_%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2_-_%D0%AF%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%B0_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D1%83_%28%D0%AF%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%9C%D0%B5%D1%81%D1%81%D0%B8%D0%B8%29_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1847,
+    "author_birth_year": 1806,
+    "author_death_year": 1858,
+    "movements": [
+      "неоклассицизм"
+    ],
+    "countries": [
+      "Российская империя"
+    ]
   },
   {
     "id": 79,
@@ -866,7 +1637,17 @@
     "file": "images/079_эдвард_мунк_крик.jpg",
     "wiki_title": "Крик (картина Мунка)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9A%D1%80%D0%B8%D0%BA_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D1%83%D0%BD%D0%BA%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/The_Scream.jpg/1920px-The_Scream.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/The_Scream.jpg/1920px-The_Scream.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1893,
+    "author_birth_year": 1863,
+    "author_death_year": 1944,
+    "movements": [
+      "экспрессионизм",
+      "символизм"
+    ],
+    "countries": [
+      "Норвегия"
+    ]
   },
   {
     "id": 80,
@@ -877,7 +1658,19 @@
     "file": "images/080_густав_климт_поцелуй.jpg",
     "wiki_title": "Поцелуй (картина Климта)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D1%86%D0%B5%D0%BB%D1%83%D0%B9_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9A%D0%BB%D0%B8%D0%BC%D1%82%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg/1920px-The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg/1920px-The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1907,
+    "author_birth_year": 1862,
+    "author_death_year": 1918,
+    "movements": [
+      "модерн",
+      "символизм",
+      "югендстиль"
+    ],
+    "countries": [
+      "Австрийская империя",
+      "Цислейтания"
+    ]
   },
   {
     "id": 81,
@@ -888,7 +1681,16 @@
     "file": "images/081_рембрандт_ночной_дозор.jpg",
     "wiki_title": "Ночной дозор",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9D%D0%BE%D1%87%D0%BD%D0%BE%D0%B9_%D0%B4%D0%BE%D0%B7%D0%BE%D1%80",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg/1920px-La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg/1920px-La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1642,
+    "author_birth_year": 1606,
+    "author_death_year": 1669,
+    "movements": [
+      "Золотой век голландской живописи"
+    ],
+    "countries": [
+      "Республика Соединённых провинций"
+    ]
   },
   {
     "id": 82,
@@ -899,7 +1701,17 @@
     "file": "images/082_рембрандт_возвращение_блудного_сына.jpg",
     "wiki_title": "Возвращение блудного сына (Рембрандт)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%92%D0%BE%D0%B7%D0%B2%D1%80%D0%B0%D1%89%D0%B5%D0%BD%D0%B8%D0%B5_%D0%B1%D0%BB%D1%83%D0%B4%D0%BD%D0%BE%D0%B3%D0%BE_%D1%81%D1%8B%D0%BD%D0%B0_(%D0%A0%D0%B5%D0%BC%D0%B1%D1%80%D0%B0%D0%BD%D0%B4%D1%82)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Rembrandt_Harmensz._van_Rijn_-_The_Return_of_the_Prodigal_Son.jpg/1920px-Rembrandt_Harmensz._van_Rijn_-_The_Return_of_the_Prodigal_Son.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Rembrandt_Harmensz._van_Rijn_-_The_Return_of_the_Prodigal_Son.jpg/1920px-Rembrandt_Harmensz._van_Rijn_-_The_Return_of_the_Prodigal_Son.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1665,
+    "author_birth_year": 1606,
+    "author_death_year": 1669,
+    "movements": [
+      "Золотой век голландской живописи"
+    ],
+    "countries": [
+      "Республика Соединённых провинций",
+      "Нидерланды"
+    ]
   },
   {
     "id": 83,
@@ -910,7 +1722,16 @@
     "file": "images/083_рембрандт_урок_анатомии_доктора_тульпа.jpg",
     "wiki_title": "Урок анатомии доктора Тульпа",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A3%D1%80%D0%BE%D0%BA_%D0%B0%D0%BD%D0%B0%D1%82%D0%BE%D0%BC%D0%B8%D0%B8_%D0%B4%D0%BE%D0%BA%D1%82%D0%BE%D1%80%D0%B0_%D0%A2%D1%83%D0%BB%D1%8C%D0%BF%D0%B0",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Rembrandt_-_The_Anatomy_Lesson_of_Dr_Nicolaes_Tulp.jpg/1920px-Rembrandt_-_The_Anatomy_Lesson_of_Dr_Nicolaes_Tulp.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Rembrandt_-_The_Anatomy_Lesson_of_Dr_Nicolaes_Tulp.jpg/1920px-Rembrandt_-_The_Anatomy_Lesson_of_Dr_Nicolaes_Tulp.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1632,
+    "author_birth_year": 1606,
+    "author_death_year": 1669,
+    "movements": [
+      "Золотой век голландской живописи"
+    ],
+    "countries": [
+      "Республика Соединённых провинций"
+    ]
   },
   {
     "id": 84,
@@ -921,7 +1742,16 @@
     "file": "images/084_рембрандт_даная.jpg",
     "wiki_title": "Даная (картина Рембрандта)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B0%D0%BD%D0%B0%D1%8F_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A0%D0%B5%D0%BC%D0%B1%D1%80%D0%B0%D0%BD%D0%B4%D1%82%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Rembrandt_Harmensz._van_Rijn_026.jpg/1920px-Rembrandt_Harmensz._van_Rijn_026.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Rembrandt_Harmensz._van_Rijn_026.jpg/1920px-Rembrandt_Harmensz._van_Rijn_026.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1636,
+    "author_birth_year": 1606,
+    "author_death_year": 1669,
+    "movements": [
+      "Золотой век голландской живописи"
+    ],
+    "countries": [
+      "Республика Соединённых провинций"
+    ]
   },
   {
     "id": 85,
@@ -932,7 +1762,17 @@
     "file": "images/085_ян_вермеер_девушка_с_жемчужной_серёжкой.jpg",
     "wiki_title": "Девушка с жемчужной серёжкой",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B5%D0%B2%D1%83%D1%88%D0%BA%D0%B0_%D1%81_%D0%B6%D0%B5%D0%BC%D1%87%D1%83%D0%B6%D0%BD%D0%BE%D0%B9_%D1%81%D0%B5%D1%80%D1%91%D0%B6%D0%BA%D0%BE%D0%B9",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/1920px-1665_Girl_with_a_Pearl_Earring.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/1920px-1665_Girl_with_a_Pearl_Earring.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1665,
+    "author_birth_year": 1632,
+    "author_death_year": 1675,
+    "movements": [
+      "Золотой век голландской живописи",
+      "барокко в живописи"
+    ],
+    "countries": [
+      "Республика Соединённых провинций"
+    ]
   },
   {
     "id": 86,
@@ -943,7 +1783,18 @@
     "file": "images/086_ян_вермеер_молочница.jpg",
     "wiki_title": "Молочница (Вермеер)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9C%D0%BE%D0%BB%D0%BE%D1%87%D0%BD%D0%B8%D1%86%D0%B0_(%D0%92%D0%B5%D1%80%D0%BC%D0%B5%D0%B5%D1%80)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Johannes_Vermeer_-_De_melkmeid.jpg/1920px-Johannes_Vermeer_-_De_melkmeid.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Johannes_Vermeer_-_De_melkmeid.jpg/1920px-Johannes_Vermeer_-_De_melkmeid.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1660,
+    "author_birth_year": 1632,
+    "author_death_year": 1675,
+    "movements": [
+      "Золотой век голландской живописи",
+      "барокко в живописи"
+    ],
+    "countries": [
+      "Республика Соединённых провинций",
+      "Нидерланды"
+    ]
   },
   {
     "id": 87,
@@ -954,7 +1805,18 @@
     "file": "images/087_ян_вермеер_астроном.jpg",
     "wiki_title": "Астроном (Вермеер)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC_(%D0%92%D0%B5%D1%80%D0%BC%D0%B5%D0%B5%D1%80)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Johannes_Vermeer_-_The_Astronomer_-_1668.jpg/1920px-Johannes_Vermeer_-_The_Astronomer_-_1668.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Johannes_Vermeer_-_The_Astronomer_-_1668.jpg/1920px-Johannes_Vermeer_-_The_Astronomer_-_1668.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1664,
+    "author_birth_year": 1632,
+    "author_death_year": 1675,
+    "movements": [
+      "барокко",
+      "Золотой век голландской живописи",
+      "барокко в живописи"
+    ],
+    "countries": [
+      "Республика Соединённых провинций"
+    ]
   },
   {
     "id": 88,
@@ -965,7 +1827,17 @@
     "file": "images/088_ян_вермеер_географ.jpg",
     "wiki_title": "The Geographer",
     "wiki_url": "https://en.wikipedia.org/wiki/The_Geographer",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg/1920px-Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg/1920px-Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1668,
+    "author_birth_year": 1632,
+    "author_death_year": 1675,
+    "movements": [
+      "Золотой век голландской живописи",
+      "барокко в живописи"
+    ],
+    "countries": [
+      "Республика Соединённых провинций"
+    ]
   },
   {
     "id": 89,
@@ -976,7 +1848,16 @@
     "file": "images/089_диего_веласкес_менины.jpg",
     "wiki_title": "Менины",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9C%D0%B5%D0%BD%D0%B8%D0%BD%D1%8B",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Las_Meninas_%281656%29%2C_by_Velazquez.jpg/1920px-Las_Meninas_%281656%29%2C_by_Velazquez.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Las_Meninas_%281656%29%2C_by_Velazquez.jpg/1920px-Las_Meninas_%281656%29%2C_by_Velazquez.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1656,
+    "author_birth_year": 1599,
+    "author_death_year": 1660,
+    "movements": [
+      "барокко"
+    ],
+    "countries": [
+      "Испания"
+    ]
   },
   {
     "id": 90,
@@ -987,7 +1868,16 @@
     "file": "images/090_диего_веласкес_венера_с_зеркалом.jpg",
     "wiki_title": "Венера с зеркалом",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%92%D0%B5%D0%BD%D0%B5%D1%80%D0%B0_%D1%81_%D0%B7%D0%B5%D1%80%D0%BA%D0%B0%D0%BB%D0%BE%D0%BC",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Diego_Vel%C3%A1zquez_-_Rokeby_Venus.jpg/1920px-Diego_Vel%C3%A1zquez_-_Rokeby_Venus.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Diego_Vel%C3%A1zquez_-_Rokeby_Venus.jpg/1920px-Diego_Vel%C3%A1zquez_-_Rokeby_Venus.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1644,
+    "author_birth_year": 1599,
+    "author_death_year": 1660,
+    "movements": [
+      "барокко"
+    ],
+    "countries": [
+      "Испания"
+    ]
   },
   {
     "id": 91,
@@ -998,7 +1888,17 @@
     "file": "images/091_караваджо_юдифь_и_олоферн.jpg",
     "wiki_title": "Юдифь и Олоферн (картина Караваджо)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%AE%D0%B4%D0%B8%D1%84%D1%8C_%D0%B8_%D0%9E%D0%BB%D0%BE%D1%84%D0%B5%D1%80%D0%BD_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9A%D0%B0%D1%80%D0%B0%D0%B2%D0%B0%D0%B4%D0%B6%D0%BE)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Judith_Beheading_Holofernes_-_Caravaggio.jpg/1920px-Judith_Beheading_Holofernes_-_Caravaggio.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Judith_Beheading_Holofernes_-_Caravaggio.jpg/1920px-Judith_Beheading_Holofernes_-_Caravaggio.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1598,
+    "author_birth_year": 1571,
+    "author_death_year": 1610,
+    "movements": [
+      "барокко",
+      "Контрреформация"
+    ],
+    "countries": [
+      "Миланское герцогство"
+    ]
   },
   {
     "id": 92,
@@ -1009,7 +1909,17 @@
     "file": "images/092_караваджо_призвание_апостола_матфея.jpg",
     "wiki_title": "Призвание апостола Матфея",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D1%80%D0%B8%D0%B7%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5_%D0%B0%D0%BF%D0%BE%D1%81%D1%82%D0%BE%D0%BB%D0%B0_%D0%9C%D0%B0%D1%82%D1%84%D0%B5%D1%8F",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Caravaggio_%E2%80%94_The_Calling_of_Saint_Matthew.jpg/1920px-Caravaggio_%E2%80%94_The_Calling_of_Saint_Matthew.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Caravaggio_%E2%80%94_The_Calling_of_Saint_Matthew.jpg/1920px-Caravaggio_%E2%80%94_The_Calling_of_Saint_Matthew.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1600,
+    "author_birth_year": 1571,
+    "author_death_year": 1610,
+    "movements": [
+      "барокко",
+      "Контрреформация"
+    ],
+    "countries": [
+      "Миланское герцогство"
+    ]
   },
   {
     "id": 93,
@@ -1020,7 +1930,17 @@
     "file": "images/093_питер_пауль_рубенс_воздвижение_креста.jpg",
     "wiki_title": "The Elevation of the Cross (Rubens)",
     "wiki_url": "https://en.wikipedia.org/wiki/The_Elevation_of_the_Cross_(Rubens)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Peter_Paul_Rubens_-_Raising_of_the_Cross_%28Antwerp_Cathedral%29.JPG/1920px-Peter_Paul_Rubens_-_Raising_of_the_Cross_%28Antwerp_Cathedral%29.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Peter_Paul_Rubens_-_Raising_of_the_Cross_%28Antwerp_Cathedral%29.JPG/1920px-Peter_Paul_Rubens_-_Raising_of_the_Cross_%28Antwerp_Cathedral%29.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1609,
+    "author_birth_year": 1577,
+    "author_death_year": 1640,
+    "movements": [
+      "барокко",
+      "фламандская живопись барокко"
+    ],
+    "countries": [
+      "Испанские Нидерланды"
+    ]
   },
   {
     "id": 94,
@@ -1031,7 +1951,17 @@
     "file": "images/094_питер_пауль_рубенс_сад_любви.jpg",
     "wiki_title": "Сад любви (картина Рубенса)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%B0%D0%B4_%D0%BB%D1%8E%D0%B1%D0%B2%D0%B8_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A0%D1%83%D0%B1%D0%B5%D0%BD%D1%81%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/El_Jard%C3%ADn_del_Amor_%28Rubens%29.jpg/1920px-El_Jard%C3%ADn_del_Amor_%28Rubens%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/El_Jard%C3%ADn_del_Amor_%28Rubens%29.jpg/1920px-El_Jard%C3%ADn_del_Amor_%28Rubens%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1630,
+    "author_birth_year": 1577,
+    "author_death_year": 1640,
+    "movements": [
+      "барокко",
+      "фламандская живопись барокко"
+    ],
+    "countries": [
+      "Испанские Нидерланды"
+    ]
   },
   {
     "id": 95,
@@ -1042,7 +1972,17 @@
     "file": "images/095_жан_оноре_фрагонар_качели.jpg",
     "wiki_title": "Качели (картина Фрагонара)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9A%D0%B0%D1%87%D0%B5%D0%BB%D0%B8_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A4%D1%80%D0%B0%D0%B3%D0%BE%D0%BD%D0%B0%D1%80%D0%B0)",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/83/The_Swing_%28P430%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/83/The_Swing_%28P430%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "creation_year": 1767,
+    "author_birth_year": 1732,
+    "author_death_year": 1806,
+    "movements": [
+      "рококо"
+    ],
+    "countries": [
+      "Франция",
+      "Королевство Франция"
+    ]
   },
   {
     "id": 96,
@@ -1053,7 +1993,16 @@
     "file": "images/096_жан_оноре_фрагонар_поцелуй_украдкой.jpg",
     "wiki_title": "Поцелуй украдкой",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D1%86%D0%B5%D0%BB%D1%83%D0%B9_%D1%83%D0%BA%D1%80%D0%B0%D0%B4%D0%BA%D0%BE%D0%B9",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Jean-Honor%C3%A9_Fragonard_-_The_Stolen_Kiss.jpg/1920px-Jean-Honor%C3%A9_Fragonard_-_The_Stolen_Kiss.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Jean-Honor%C3%A9_Fragonard_-_The_Stolen_Kiss.jpg/1920px-Jean-Honor%C3%A9_Fragonard_-_The_Stolen_Kiss.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1787,
+    "author_birth_year": 1761,
+    "author_death_year": 1837,
+    "movements": [
+      "рококо"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 97,
@@ -1064,7 +2013,16 @@
     "file": "images/097_антуан_ватто_паломничество_на_остров_киферу.jpg",
     "wiki_title": "Паломничество на остров Киферу",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%B0%D0%BB%D0%BE%D0%BC%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D1%82%D0%B2%D0%BE_%D0%BD%D0%B0_%D0%BE%D1%81%D1%82%D1%80%D0%BE%D0%B2_%D0%9A%D0%B8%D1%84%D0%B5%D1%80%D1%83",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/L%27Embarquement_pour_Cyth%C3%A8re%2C_by_Antoine_Watteau%2C_from_C2RMF_retouched.jpg/1920px-L%27Embarquement_pour_Cyth%C3%A8re%2C_by_Antoine_Watteau%2C_from_C2RMF_retouched.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/L%27Embarquement_pour_Cyth%C3%A8re%2C_by_Antoine_Watteau%2C_from_C2RMF_retouched.jpg/1920px-L%27Embarquement_pour_Cyth%C3%A8re%2C_by_Antoine_Watteau%2C_from_C2RMF_retouched.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1717,
+    "author_birth_year": 1684,
+    "author_death_year": 1721,
+    "movements": [
+      "рококо"
+    ],
+    "countries": [
+      "Королевство Франция"
+    ]
   },
   {
     "id": 98,
@@ -1075,7 +2033,17 @@
     "file": "images/098_жак_луи_давид_клятва_горациев.jpg",
     "wiki_title": "Клятва Горациев",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9A%D0%BB%D1%8F%D1%82%D0%B2%D0%B0_%D0%93%D0%BE%D1%80%D0%B0%D1%86%D0%B8%D0%B5%D0%B2",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Le_Serment_des_Horaces_-_Jacques-Louis_David_-_Mus%C3%A9e_du_Louvre_Peintures_INV_3692_%3B_MR_1432.jpg/1920px-Le_Serment_des_Horaces_-_Jacques-Louis_David_-_Mus%C3%A9e_du_Louvre_Peintures_INV_3692_%3B_MR_1432.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Le_Serment_des_Horaces_-_Jacques-Louis_David_-_Mus%C3%A9e_du_Louvre_Peintures_INV_3692_%3B_MR_1432.jpg/1920px-Le_Serment_des_Horaces_-_Jacques-Louis_David_-_Mus%C3%A9e_du_Louvre_Peintures_INV_3692_%3B_MR_1432.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1784,
+    "author_birth_year": 1748,
+    "author_death_year": 1825,
+    "movements": [
+      "Neoclassical painting",
+      "неоклассицизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 99,
@@ -1086,7 +2054,17 @@
     "file": "images/099_жак_луи_давид_смерть_марата.jpg",
     "wiki_title": "Смерть Марата",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%BC%D0%B5%D1%80%D1%82%D1%8C_%D0%9C%D0%B0%D1%80%D0%B0%D1%82%D0%B0",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Death_of_Marat_by_David.jpg/1920px-Death_of_Marat_by_David.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Death_of_Marat_by_David.jpg/1920px-Death_of_Marat_by_David.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1793,
+    "author_birth_year": 1748,
+    "author_death_year": 1825,
+    "movements": [
+      "Neoclassical painting",
+      "неоклассицизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   },
   {
     "id": 100,
@@ -1097,6 +2075,15 @@
     "file": "images/100_жак_луи_давид_портрет_мадам_рекамье.jpg",
     "wiki_title": "Портрет мадам Рекамье (картина Давида)",
     "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%BC%D0%B0%D0%B4%D0%B0%D0%BC_%D0%A0%D0%B5%D0%BA%D0%B0%D0%BC%D1%8C%D0%B5_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%94%D0%B0%D0%B2%D0%B8%D0%B4%D0%B0)",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Juliette_R%C3%A9camier%2C_n%C3%A9e_Bernard_-_Jacques-Louis_David_-_Mus%C3%A9e_duLouvre_Peintures_INV_3708.jpg/1920px-Juliette_R%C3%A9camier%2C_n%C3%A9e_Bernard_-_Jacques-Louis_David_-_Mus%C3%A9e_duLouvre_Peintures_INV_3708.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Juliette_R%C3%A9camier%2C_n%C3%A9e_Bernard_-_Jacques-Louis_David_-_Mus%C3%A9e_duLouvre_Peintures_INV_3708.jpg/1920px-Juliette_R%C3%A9camier%2C_n%C3%A9e_Bernard_-_Jacques-Louis_David_-_Mus%C3%A9e_duLouvre_Peintures_INV_3708.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "creation_year": 1800,
+    "author_birth_year": 1748,
+    "author_death_year": 1825,
+    "movements": [
+      "неоклассицизм"
+    ],
+    "countries": [
+      "Франция"
+    ]
   }
 ]
