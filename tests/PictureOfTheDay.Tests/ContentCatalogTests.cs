@@ -319,6 +319,105 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
+    public void GetByDate_MatchesSimilarDescriptionsWhenOtherMetadataIsDisjoint()
+    {
+        var items = new List<DatasetItem>();
+        var matchingDescriptions = new[]
+        {
+            ("Сборщицы колосьев", "Три крестьянки в золотом поле собирают колосья пшеницы после жатвы урожая."),
+            ("Жатва в полях", "Крестьянка работает в поле во время жатвы и связывает колосья пшеницы в снопы."),
+            ("Уборка урожая", "На горизонте видны стога сена и крестьянки, убирающие золотую пшеницу."),
+            ("Крестьянский полдень", "Отдых крестьянок среди поля пшеницы в разгар летней жатвы.")
+        };
+
+        var id = 1;
+        var matchingTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (title, desc) in matchingDescriptions)
+        {
+            matchingTitles.Add(title);
+            var item = CreateItem(id, $"Автор {id}", 1800, 1870, 1850 + id, [$"Направление {id}"], [$"Страна {id}"], title, [$"Жанр {id}"], []);
+            items.Add(new DatasetItem
+            {
+                Id = item.Id,
+                Title = item.Title,
+                Author = item.Author,
+                Period = item.Period,
+                Description = desc,
+                File = item.File,
+                Movements = item.Movements,
+                Countries = item.Countries,
+                Genres = item.Genres,
+                Depicts = item.Depicts
+            });
+            id++;
+        }
+
+        for (; id <= 12; id++)
+        {
+            var item = CreateItem(id, $"Автор {id}", 1800, 1870, 1850 + id, [$"Направление {id}"], [$"Страна {id}"], $"Морской порт {id}", [$"Жанр {id}"], []);
+            items.Add(new DatasetItem
+            {
+                Id = item.Id,
+                Title = item.Title,
+                Author = item.Author,
+                Period = item.Period,
+                Description = "Парусный корабль входит в бухту на закате среди высоких волн и скал.",
+                File = item.File,
+                Movements = item.Movements,
+                Countries = item.Countries,
+                Genres = item.Genres,
+                Depicts = item.Depicts
+            });
+        }
+
+        var jsonPath = Path.Combine(_tempDir, "dataset-desc.json");
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
+
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var baseDate = new DateOnly(2026, 1, 1);
+        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
+        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+
+        Assert.NotNull(artwork);
+        Assert.Equal("1", artwork.Id);
+        Assert.All(artwork.TitleQuiz.Options, opt => Assert.Contains(opt, matchingTitles));
+    }
+
+    [Fact]
+    public void GetByDate_WeightsRareGenresHigherThanCommonGenres()
+    {
+        var items = new List<DatasetItem>
+        {
+            CreateItem(1, "Автор 1", 1840, 1900, 1870, ["импрессионизм"], ["Франция"], "Буря на море", ["маринистический жанр", "бытовой жанр"], [])
+        };
+
+        var rareGenreTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Буря на море" };
+        for (var i = 2; i <= 11; i++)
+        {
+            var title = $"Марина {i}";
+            rareGenreTitles.Add(title);
+            items.Add(CreateItem(i, $"Автор {i}", 1840, 1900, 1870, ["импрессионизм"], ["Франция"], title, ["маринистический жанр"], []));
+        }
+
+        for (var i = 12; i <= 36; i++)
+        {
+            items.Add(CreateItem(i, $"Автор {i}", 1840, 1900, 1870, ["импрессионизм"], ["Франция"], $"Сцена {i}", ["бытовой жанр"], []));
+        }
+
+        var jsonPath = Path.Combine(_tempDir, "dataset-genre-idf.json");
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
+
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var baseDate = new DateOnly(2026, 1, 1);
+        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
+        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+
+        Assert.NotNull(artwork);
+        Assert.Equal("1", artwork.Id);
+        Assert.All(artwork.TitleQuiz.Options, opt => Assert.Contains(opt, rareGenreTitles));
+    }
+
+    [Fact]
     public void GetByDate_HandlesFewerThanFourAuthorsAndNullMetadataCollections()
     {
         File.WriteAllBytes(Path.Combine(_tempDir, "images", "1.jpg"), [1, 2, 3]);

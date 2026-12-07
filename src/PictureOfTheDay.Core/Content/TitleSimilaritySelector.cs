@@ -1,32 +1,65 @@
+using System.Text;
 using PictureOfTheDay.Core.Models;
 
 namespace PictureOfTheDay.Core.Content;
 
 /// <summary>
 /// Selects plausible distractor artwork titles for a quiz based on depicted objects (IDF-weighted),
-/// genres, artistic movements, creation year, country, and author similarity, using seeded weighted sampling.
+/// description text (TF-IDF cosine), IDF-weighted genres, artistic movements, creation year,
+/// country, and author similarity, using seeded weighted sampling.
 /// </summary>
 internal sealed class TitleSimilaritySelector
 {
-    private const double DepictsBonusWeight = 10.0;
-    private const double DepictsCosineWeight = 50.0;
-    private const double GenreBonusWeight = 5.0;
-    private const double GenreJaccardWeight = 20.0;
-    private const double MovementBonusWeight = 5.0;
-    private const double MovementJaccardWeight = 10.0;
-    private const double CreationYearWeight = 10.0;
+    private const double DepictsCosineWeight = 60.0;
+    private const double DescriptionCosineWeight = 80.0;
+    private const double GenreWeight = 25.0;
+    private const double MovementWeight = 10.0;
+    private const double CreationYearWeight = 8.0;
     private const double CreationYearDecayYears = 50.0;
-    private const double CountryWeight = 5.0;
+    private const double CountryWeight = 4.0;
     private const double SameAuthorWeight = 5.0;
+    private const int MinDescriptionTokenLength = 3;
+
+    private static readonly HashSet<string> DescriptionStopWords = new(StringComparer.Ordinal)
+    {
+        "картина", "картины", "картине", "картину", "картиной",
+        "художник", "художника", "художником", "художнику",
+        "написана", "написал", "написанная", "создана", "создал",
+        "находится", "хранится", "собрании", "коллекции", "музее", "музея", "галерее",
+        "года", "году", "годы", "годов", "века", "веке",
+        "является", "была", "был", "были", "будет",
+        "этой", "этого", "этот", "эту", "это", "для", "как", "что", "или",
+        "при", "под", "над", "без", "из", "от", "по", "за", "во", "со", "не", "но", "же",
+        "его", "её", "их", "она", "они", "оно",
+        "который", "которая", "которое", "которые", "которой", "которого",
+        "холст", "масло", "маслом", "размер", "работы", "работа",
+        "также", "более", "очень", "время", "одна", "один", "два", "три",
+        "после", "перед", "между", "через", "впервые", "выставке", "название", "названием",
+        "париж", "париже", "москве", "петербурге", "лондоне",
+        "the", "and", "for", "with", "was", "are", "from", "that", "this", "painting", "series"
+    };
+
+    private static readonly string[] RussianSuffixes =
+    [
+        "иями", "ями", "ами", "ого", "его", "ому", "ему", "ыми", "ими",
+        "ость", "ение", "ание", "иях", "ях", "ах",
+        "ов", "ев", "ей", "ам", "ям", "ой", "ый", "ий", "ая", "яя", "ое", "ее", "ые", "ие", "ия", "ую", "юю",
+        "а", "я", "о", "е", "у", "ю", "ы", "и", "ь"
+    ];
 
     private readonly IReadOnlyList<ArtworkProfile> _profiles;
     private readonly Dictionary<int, ArtworkProfile> _profilesById;
     private readonly Dictionary<string, double> _depictsIdf;
+    private readonly Dictionary<string, double> _genresIdf;
+    private readonly Dictionary<string, double> _descriptionIdf;
+    private readonly double _maxGenreIdf;
 
     public TitleSimilaritySelector(IEnumerable<DatasetItem> items)
     {
         var rawProfiles = new List<ArtworkProfile>();
         var depictDocFreq = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var genreDocFreq = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var descDocFreq = new Dictionary<string, int>(StringComparer.Ordinal);
 
         foreach (var item in items)
         {
@@ -36,24 +69,26 @@ internal sealed class TitleSimilaritySelector
                 continue;
             }
 
-            var profile = CreateProfile(item, title, depictsNorm: 0.0);
-            foreach (var tag in profile.Depicts)
-            {
-                depictDocFreq[tag] = depictDocFreq.TryGetValue(tag, out var count) ? count + 1 : 1;
-            }
+            var profile = CreateProfile(item, title, depictsNorm: 0.0, descriptionNorm: 0.0);
+            IncrementDocFreq(depictDocFreq, profile.Depicts);
+            IncrementDocFreq(genreDocFreq, profile.Genres);
+            IncrementDocFreq(descDocFreq, profile.DescriptionTerms.Keys);
 
             rawProfiles.Add(profile);
         }
 
         var docCount = Math.Max(1, rawProfiles.Count);
-        _depictsIdf = new Dictionary<string, double>(depictDocFreq.Count, StringComparer.OrdinalIgnoreCase);
-        foreach (var (tag, df) in depictDocFreq)
-        {
-            _depictsIdf[tag] = Math.Log((double)docCount / df) + 1.0;
-        }
+        _depictsIdf = BuildIdfTable(depictDocFreq, docCount, StringComparer.OrdinalIgnoreCase, idfSmoothing: 1.0);
+        _genresIdf = BuildIdfTable(genreDocFreq, docCount, StringComparer.OrdinalIgnoreCase, idfSmoothing: 1.0);
+        _descriptionIdf = BuildIdfTable(descDocFreq, docCount, StringComparer.Ordinal, idfSmoothing: 0.0);
+        _maxGenreIdf = Math.Log(docCount) + 1.0;
 
         _profiles = rawProfiles
-            .Select(p => p with { DepictsNorm = ComputeDepictsNorm(p.Depicts) })
+            .Select(p => p with
+            {
+                DepictsNorm = ComputeSetNorm(p.Depicts, _depictsIdf),
+                DescriptionNorm = ComputeWeightedNorm(p.DescriptionTerms, _descriptionIdf)
+            })
             .OrderBy(p => p.Id)
             .ToArray();
 
@@ -104,17 +139,22 @@ internal sealed class TitleSimilaritySelector
 
     private double ScoreCandidate(ArtworkProfile target, ArtworkProfile candidate)
     {
-        var depictsScore = ComputeDepictsScore(target, candidate);
-        var genreScore = SimilarityScoringHelpers.ComputeSetSimilarityScore(
-            target.Genres,
-            candidate.Genres,
-            GenreBonusWeight,
-            GenreJaccardWeight);
-        var movementScore = SimilarityScoringHelpers.ComputeSetSimilarityScore(
-            target.Movements,
-            candidate.Movements,
-            MovementBonusWeight,
-            MovementJaccardWeight);
+        var depictsScore = DepictsCosineWeight * ComputeSetIdfCosine(
+            target.Depicts,
+            target.DepictsNorm,
+            candidate.Depicts,
+            candidate.DepictsNorm,
+            _depictsIdf);
+
+        var descriptionScore = DescriptionCosineWeight * ComputeWeightedIdfCosine(
+            target.DescriptionTerms,
+            target.DescriptionNorm,
+            candidate.DescriptionTerms,
+            candidate.DescriptionNorm,
+            _descriptionIdf);
+
+        var genreScore = ComputeGenreScore(target.Genres, candidate.Genres);
+        var movementScore = MovementWeight * SimilarityScoringHelpers.ComputeJaccard(target.Movements, candidate.Movements);
         var yearScore = ComputeYearScore(target.Year, candidate.Year);
         var countryScore = CountryWeight * SimilarityScoringHelpers.ComputeJaccard(target.Countries, candidate.Countries);
         var authorScore = !string.IsNullOrEmpty(target.Author) &&
@@ -122,38 +162,89 @@ internal sealed class TitleSimilaritySelector
             ? SameAuthorWeight
             : 0.0;
 
-        return depictsScore + genreScore + movementScore + yearScore + countryScore + authorScore;
+        return depictsScore + descriptionScore + genreScore + movementScore + yearScore + countryScore + authorScore;
     }
 
-    private double ComputeDepictsScore(ArtworkProfile target, ArtworkProfile candidate)
+    private double ComputeGenreScore(IReadOnlySet<string> targetGenres, IReadOnlySet<string> candidateGenres)
     {
-        if (target.Depicts.Count == 0 || candidate.Depicts.Count == 0 ||
-            target.DepictsNorm <= 0.0 || candidate.DepictsNorm <= 0.0)
+        var jaccard = SimilarityScoringHelpers.ComputeJaccard(targetGenres, candidateGenres);
+        if (jaccard <= 0.0 || _maxGenreIdf <= 0.0)
         {
             return 0.0;
         }
 
-        var (smaller, larger) = target.Depicts.Count <= candidate.Depicts.Count
-            ? (target.Depicts, candidate.Depicts)
-            : (candidate.Depicts, target.Depicts);
+        var bestMatchedIdf = 0.0;
+        foreach (var genre in targetGenres)
+        {
+            if (candidateGenres.Contains(genre))
+            {
+                var idf = GetIdf(_genresIdf, genre);
+                if (idf > bestMatchedIdf)
+                {
+                    bestMatchedIdf = idf;
+                }
+            }
+        }
+
+        return GenreWeight * jaccard * (bestMatchedIdf / _maxGenreIdf);
+    }
+
+    private static double ComputeSetIdfCosine(
+        IReadOnlySet<string> target,
+        double targetNorm,
+        IReadOnlySet<string> candidate,
+        double candidateNorm,
+        Dictionary<string, double> idfTable)
+    {
+        if (target.Count == 0 || candidate.Count == 0 || targetNorm <= 0.0 || candidateNorm <= 0.0)
+        {
+            return 0.0;
+        }
+
+        var (smaller, larger) = target.Count <= candidate.Count
+            ? (target, candidate)
+            : (candidate, target);
 
         var dot = 0.0;
         foreach (var tag in smaller)
         {
             if (larger.Contains(tag))
             {
-                var w = GetIdf(tag);
+                var w = GetIdf(idfTable, tag);
                 dot += w * w;
             }
         }
 
-        if (dot <= 0.0)
+        return dot > 0.0 ? Math.Clamp(dot / (targetNorm * candidateNorm), 0.0, 1.0) : 0.0;
+    }
+
+    private static double ComputeWeightedIdfCosine(
+        Dictionary<string, double> target,
+        double targetNorm,
+        Dictionary<string, double> candidate,
+        double candidateNorm,
+        Dictionary<string, double> idfTable)
+    {
+        if (target.Count == 0 || candidate.Count == 0 || targetNorm <= 0.0 || candidateNorm <= 0.0)
         {
             return 0.0;
         }
 
-        var cosine = Math.Clamp(dot / (target.DepictsNorm * candidate.DepictsNorm), 0.0, 1.0);
-        return DepictsBonusWeight + (DepictsCosineWeight * cosine);
+        var (smaller, larger) = target.Count <= candidate.Count
+            ? (target, candidate)
+            : (candidate, target);
+
+        var dot = 0.0;
+        foreach (var (term, tfA) in smaller)
+        {
+            if (larger.TryGetValue(term, out var tfB))
+            {
+                var idf = GetIdf(idfTable, term);
+                dot += tfA * tfB * idf * idf;
+            }
+        }
+
+        return dot > 0.0 ? Math.Clamp(dot / (targetNorm * candidateNorm), 0.0, 1.0) : 0.0;
     }
 
     private static double ComputeYearScore(double? targetYear, double? candidateYear)
@@ -167,33 +258,81 @@ internal sealed class TitleSimilaritySelector
         return CreationYearWeight * Math.Exp(-diff / CreationYearDecayYears);
     }
 
-    private double ComputeDepictsNorm(IReadOnlySet<string> depicts)
+    private static double ComputeSetNorm(IReadOnlySet<string> tokens, Dictionary<string, double> idfTable)
     {
-        if (depicts.Count == 0)
+        if (tokens.Count == 0)
         {
             return 0.0;
         }
 
         var sumSquares = 0.0;
-        foreach (var tag in depicts)
+        foreach (var token in tokens)
         {
-            var w = GetIdf(tag);
+            var w = GetIdf(idfTable, token);
             sumSquares += w * w;
         }
 
         return Math.Sqrt(sumSquares);
     }
 
-    private double GetIdf(string tag) =>
-        _depictsIdf.TryGetValue(tag, out var idf) ? idf : 1.0;
+    private static double ComputeWeightedNorm(Dictionary<string, double> terms, Dictionary<string, double> idfTable)
+    {
+        if (terms.Count == 0)
+        {
+            return 0.0;
+        }
+
+        var sumSquares = 0.0;
+        foreach (var (term, tf) in terms)
+        {
+            var w = tf * GetIdf(idfTable, term);
+            sumSquares += w * w;
+        }
+
+        return Math.Sqrt(sumSquares);
+    }
+
+    private static double GetIdf(Dictionary<string, double> idfTable, string token) =>
+        idfTable.TryGetValue(token, out var idf) ? idf : 1.0;
+
+    private static void IncrementDocFreq(Dictionary<string, int> docFreq, IEnumerable<string> tokens)
+    {
+        foreach (var token in tokens)
+        {
+            docFreq[token] = docFreq.TryGetValue(token, out var count) ? count + 1 : 1;
+        }
+    }
+
+    private static Dictionary<string, double> BuildIdfTable(
+        Dictionary<string, int> docFreq,
+        int docCount,
+        StringComparer comparer,
+        double idfSmoothing)
+    {
+        var table = new Dictionary<string, double>(docFreq.Count, comparer);
+        foreach (var (token, df) in docFreq)
+        {
+            table[token] = Math.Log((double)docCount / df) + idfSmoothing;
+        }
+
+        return table;
+    }
 
     private ArtworkProfile BuildAdHocProfile(DatasetItem item, string title)
     {
-        var profile = CreateProfile(item, title, depictsNorm: 0.0);
-        return profile with { DepictsNorm = ComputeDepictsNorm(profile.Depicts) };
+        var profile = CreateProfile(item, title, depictsNorm: 0.0, descriptionNorm: 0.0);
+        return profile with
+        {
+            DepictsNorm = ComputeSetNorm(profile.Depicts, _depictsIdf),
+            DescriptionNorm = ComputeWeightedNorm(profile.DescriptionTerms, _descriptionIdf)
+        };
     }
 
-    private static ArtworkProfile CreateProfile(DatasetItem item, string title, double depictsNorm)
+    private static ArtworkProfile CreateProfile(
+        DatasetItem item,
+        string title,
+        double depictsNorm,
+        double descriptionNorm)
     {
         var movements = SimilarityScoringHelpers.NormalizeTokens(item.Movements);
         if (movements.Count == 0)
@@ -212,8 +351,82 @@ internal sealed class TitleSimilaritySelector
             SimilarityScoringHelpers.NormalizeTokens(item.Depicts),
             movements,
             SimilarityScoringHelpers.NormalizeTokens(item.Countries),
+            TokenizeDescription(item.Description),
             year,
-            depictsNorm);
+            depictsNorm,
+            descriptionNorm);
+    }
+
+    private static Dictionary<string, double> TokenizeDescription(string? description)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return new Dictionary<string, double>(StringComparer.Ordinal);
+        }
+
+        var buffer = new StringBuilder();
+        foreach (var ch in description)
+        {
+            if (char.IsLetter(ch))
+            {
+                var lower = char.ToLowerInvariant(ch);
+                buffer.Append(lower == 'ё' ? 'е' : lower);
+            }
+            else if (buffer.Length > 0)
+            {
+                AddDescriptionToken(buffer, counts);
+                buffer.Clear();
+            }
+        }
+
+        if (buffer.Length > 0)
+        {
+            AddDescriptionToken(buffer, counts);
+        }
+
+        var weighted = new Dictionary<string, double>(counts.Count, StringComparer.Ordinal);
+        foreach (var (term, count) in counts)
+        {
+            weighted[term] = 1.0 + Math.Log(count);
+        }
+
+        return weighted;
+    }
+
+    private static void AddDescriptionToken(StringBuilder buffer, Dictionary<string, int> counts)
+    {
+        if (buffer.Length < MinDescriptionTokenLength)
+        {
+            return;
+        }
+
+        var token = buffer.ToString();
+        if (DescriptionStopWords.Contains(token))
+        {
+            return;
+        }
+
+        var stemmed = StemRussianToken(token);
+        counts[stemmed] = counts.TryGetValue(stemmed, out var count) ? count + 1 : 1;
+    }
+
+    private static string StemRussianToken(string word)
+    {
+        if (word.Length <= 4)
+        {
+            return word;
+        }
+
+        foreach (var suffix in RussianSuffixes)
+        {
+            if (word.EndsWith(suffix, StringComparison.Ordinal) && word.Length - suffix.Length >= 3)
+            {
+                return word[..^suffix.Length];
+            }
+        }
+
+        return word;
     }
 
     private sealed record ArtworkProfile(
@@ -224,6 +437,8 @@ internal sealed class TitleSimilaritySelector
         HashSet<string> Depicts,
         HashSet<string> Movements,
         HashSet<string> Countries,
+        Dictionary<string, double> DescriptionTerms,
         double? Year,
-        double DepictsNorm);
+        double DepictsNorm,
+        double DescriptionNorm);
 }
