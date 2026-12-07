@@ -42,6 +42,21 @@ internal sealed class TitleSimilaritySelector
         "the", "and", "for", "with", "was", "are", "from", "that", "this", "painting", "series"
     };
 
+    private static readonly Dictionary<string, string[]> SimilarGenreGroups = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["архитектурный вид"] = ["городской пейзаж", "пейзаж"],
+        ["городской пейзаж"] = ["пейзаж"],
+        ["маринистический жанр"] = ["пейзаж"],
+        ["автопортрет"] = ["портрет"],
+        ["групповой портрет"] = ["портрет"],
+        ["батальная живопись"] = ["историческая живопись"],
+        ["артуровская живопись"] = ["историческая живопись", "мифологическая живопись"],
+        ["натурализм"] = ["бытовой жанр"],
+        ["реализм"] = ["бытовой жанр"],
+        ["галантная сцена"] = ["бытовой жанр"],
+        ["цветочный натюрморт"] = ["натюрморт"]
+    };
+
     private static readonly string[] RussianSuffixes =
     [
         "иями", "ями", "ами", "ого", "его", "ому", "ему", "ыми", "ими",
@@ -319,7 +334,7 @@ internal sealed class TitleSimilaritySelector
             item.Id,
             title,
             item.Author?.Trim() ?? string.Empty,
-            SimilarityScoringHelpers.NormalizeTokens(item.Genres),
+            ExpandGenres(item.Genres),
             depicts,
             movements,
             SimilarityScoringHelpers.NormalizeTokens(item.Countries),
@@ -327,6 +342,28 @@ internal sealed class TitleSimilaritySelector
             year,
             depictsNorm,
             descriptionNorm);
+    }
+
+    private static HashSet<string> ExpandGenres(IEnumerable<string?>? genres)
+    {
+        var expanded = SimilarityScoringHelpers.NormalizeTokens(genres);
+        if (expanded.Count == 0)
+        {
+            return expanded;
+        }
+
+        foreach (var genre in expanded.ToArray())
+        {
+            if (SimilarGenreGroups.TryGetValue(genre, out var related))
+            {
+                foreach (var parent in related)
+                {
+                    expanded.Add(parent);
+                }
+            }
+        }
+
+        return expanded;
     }
 
     private static Dictionary<string, double> TokenizeDescription(string? description)

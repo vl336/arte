@@ -392,6 +392,40 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
+    public void GetByDate_MatchesRelatedGenresViaSimilarGenreGroups()
+    {
+        var items = new List<DatasetItem>
+        {
+            CreateItem(1, "Автор 1", 1840, 1900, 1880, ["реализм"], ["Франция"], "Автопортрет мастера", ["автопортрет"], [], string.Empty)
+        };
+
+        var portraitTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Автопортрет мастера" };
+        for (var i = 2; i <= 11; i++)
+        {
+            var title = $"Портрет {i}";
+            portraitTitles.Add(title);
+            items.Add(CreateItem(i, $"Автор {i}", 1840, 1900, 1880, ["реализм"], ["Франция"], title, ["портрет"], [], string.Empty));
+        }
+
+        for (var i = 12; i <= 20; i++)
+        {
+            items.Add(CreateItem(i, $"Автор {i}", 1840, 1900, 1880, ["реализм"], ["Франция"], $"Пейзаж {i}", ["пейзаж"], [], string.Empty));
+        }
+
+        var jsonPath = Path.Combine(_tempDir, "dataset-related-genres.json");
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
+
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var baseDate = new DateOnly(2026, 1, 1);
+        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
+        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+
+        Assert.NotNull(artwork);
+        Assert.Equal("1", artwork.Id);
+        Assert.All(artwork.TitleQuiz.Options, opt => Assert.Contains(opt, portraitTitles));
+    }
+
+    [Fact]
     public void GetByDate_HandlesFewerThanFourAuthorsAndNullMetadataCollections()
     {
         File.WriteAllBytes(Path.Combine(_tempDir, "images", "1.jpg"), [1, 2, 3]);
