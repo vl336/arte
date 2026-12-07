@@ -325,7 +325,7 @@ public sealed class ContentCatalogTests : IDisposable
         var matchingDescriptions = new[]
         {
             ("Сборщицы колосьев", "Три крестьянки в золотом поле собирают колосья пшеницы после жатвы урожая."),
-            ("Жатва в полях", "Крестьянка работает в поле во время жатвы и связывает колосья пшеницы в снопы."),
+            ("Жатва в полях", "Крестьянка работает в полем и полем неба, связывая колосья пшеницы в снопы."),
             ("Уборка урожая", "На горизонте видны стога сена и крестьянки, убирающие золотую пшеницу."),
             ("Крестьянский полдень", "Отдых крестьянок среди поля пшеницы в разгар летней жатвы.")
         };
@@ -335,39 +335,13 @@ public sealed class ContentCatalogTests : IDisposable
         foreach (var (title, desc) in matchingDescriptions)
         {
             matchingTitles.Add(title);
-            var item = CreateItem(id, $"Автор {id}", 1800, 1870, 1850 + id, [$"Направление {id}"], [$"Страна {id}"], title, [$"Жанр {id}"], []);
-            items.Add(new DatasetItem
-            {
-                Id = item.Id,
-                Title = item.Title,
-                Author = item.Author,
-                Period = item.Period,
-                Description = desc,
-                File = item.File,
-                Movements = item.Movements,
-                Countries = item.Countries,
-                Genres = item.Genres,
-                Depicts = item.Depicts
-            });
+            items.Add(CreateItem(id, $"Автор {id}", 1800, 1870, 1850 + id, [$"Направление {id}"], [$"Страна {id}"], title, [$"Жанр {id}"], [], desc));
             id++;
         }
 
         for (; id <= 12; id++)
         {
-            var item = CreateItem(id, $"Автор {id}", 1800, 1870, 1850 + id, [$"Направление {id}"], [$"Страна {id}"], $"Морской порт {id}", [$"Жанр {id}"], []);
-            items.Add(new DatasetItem
-            {
-                Id = item.Id,
-                Title = item.Title,
-                Author = item.Author,
-                Period = item.Period,
-                Description = "Парусный корабль входит в бухту на закате среди высоких волн и скал.",
-                File = item.File,
-                Movements = item.Movements,
-                Countries = item.Countries,
-                Genres = item.Genres,
-                Depicts = item.Depicts
-            });
+            items.Add(CreateItem(id, $"Автор {id}", 1800, 1870, 1850 + id, [$"Направление {id}"], [$"Страна {id}"], $"Морской порт {id}", [$"Жанр {id}"], [], "Парусный корабль входит в бухту на закате среди высоких волн и скал."));
         }
 
         var jsonPath = Path.Combine(_tempDir, "dataset-desc.json");
@@ -491,7 +465,8 @@ public sealed class ContentCatalogTests : IDisposable
         string[] countries,
         string? title = null,
         string[]? genres = null,
-        string[]? depicts = null)
+        string[]? depicts = null,
+        string? description = null)
     {
         var rel = $"images/{id}.jpg";
         File.WriteAllBytes(Path.Combine(_tempDir, "images", $"{id}.jpg"), [1, 2, 3]);
@@ -501,7 +476,7 @@ public sealed class ContentCatalogTests : IDisposable
             Author = author,
             Title = title ?? $"Картина {id}",
             Period = "Test",
-            Description = "Описание",
+            Description = description ?? "Описание",
             File = rel,
             AuthorBirthYear = birthYear,
             AuthorDeathYear = deathYear,
