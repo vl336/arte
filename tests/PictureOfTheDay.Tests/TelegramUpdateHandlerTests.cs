@@ -473,6 +473,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         Assert.Contains("Страна: Нидерланды", _sender.Messages[0].Text);
         Assert.Contains("Направление: постимпрессионизм", _sender.Messages[0].Text);
         Assert.Contains("Одна из самых известных картин художника.", _sender.Messages[0].Text);
+        Assert.Equal(ParseMode.Html, Assert.Single(_sender.MessageParseModes));
 
         // Duplicate PollAnswer must not resend description
         await _handler.HandleUpdateAsync(dummyClient!, new Update
@@ -877,6 +878,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     private sealed class RecordingSender : ITelegramSender
     {
         public List<(long ChatId, string Text)> Messages { get; } = [];
+        public List<ParseMode> MessageParseModes { get; } = [];
         private int _pollCounter;
         public List<string> SentEvents { get; } = [];
         public HashSet<long> BlockedChatIds { get; } = [];
@@ -897,10 +899,15 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             return Task.FromResult($"poll-{chatId}-{_pollCounter}");
         }
 
-        public Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken)
+        public Task SendTextAsync(
+            long chatId,
+            string text,
+            CancellationToken cancellationToken,
+            ParseMode parseMode = ParseMode.None)
         {
             CheckFailures(chatId);
             Messages.Add((chatId, text));
+            MessageParseModes.Add(parseMode);
             return Task.CompletedTask;
         }
 

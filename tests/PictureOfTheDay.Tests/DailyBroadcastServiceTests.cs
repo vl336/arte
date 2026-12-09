@@ -9,6 +9,7 @@ using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Bot.Services;
 using PictureOfTheDay.Core.Content;
 using PictureOfTheDay.Core.Models;
+using Telegram.Bot.Types.Enums;
 
 namespace PictureOfTheDay.Tests;
 
@@ -254,7 +255,11 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
             return Task.FromResult($"poll-{chatId}-{_pollCounter}");
         }
 
-        public Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken)
+        public Task SendTextAsync(
+            long chatId,
+            string text,
+            CancellationToken cancellationToken,
+            ParseMode parseMode = ParseMode.None)
         {
             SentEvents.Add($"text:{chatId}:{text}");
             return Task.CompletedTask;

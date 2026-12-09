@@ -13,7 +13,7 @@ public interface ITelegramSender
 {
     Task SendPhotoAsync(long chatId, string imagePath, CancellationToken cancellationToken);
     Task<string> SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken);
-    Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken);
+    Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken, ParseMode parseMode = ParseMode.None);
 }
 
 public sealed class TelegramBotSender(
@@ -76,13 +76,18 @@ public sealed class TelegramBotSender(
         return message.Poll!.Id;
     }
 
-    public async Task SendTextAsync(long chatId, string text, CancellationToken cancellationToken)
+    public async Task SendTextAsync(
+        long chatId,
+        string text,
+        CancellationToken cancellationToken,
+        ParseMode parseMode = ParseMode.None)
     {
         await ExecuteAndLogAsync(
             chatId,
             () => botClient.SendMessage(
                 chatId: chatId,
                 text: text,
+                parseMode: parseMode,
                 cancellationToken: cancellationToken),
             (sentMessage, error) => messageLogService.LogOutgoingTextAsync(
                 chatId,

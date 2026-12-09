@@ -119,6 +119,7 @@ public sealed class QuizAndStatsTests : IAsyncLifetime
         Assert.Single(messages);
         Assert.Contains("Автор:", messages[0].Text);
         Assert.Contains("Шедевр Возрождения.", messages[0].Text);
+        Assert.Equal("Html", messages[0].ParseMode);
 
         // Duplicate answer -> description is not sent again
         await _app.AnswerPollAsync(chatId, polls[1].PollId, optionId: 1);

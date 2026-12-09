@@ -218,6 +218,9 @@ public sealed class FakeTelegramApiHandler : HttpMessageHandler
         using var doc = JsonDocument.Parse(body);
         var chatId = doc.RootElement.GetProperty("chat_id").GetInt64();
         var text = doc.RootElement.GetProperty("text").GetString() ?? string.Empty;
+        var parseMode = doc.RootElement.TryGetProperty("parse_mode", out var parseModeProp)
+            ? parseModeProp.GetString()
+            : null;
 
         if (_blockedChats.ContainsKey(chatId))
         {
@@ -226,7 +229,7 @@ public sealed class FakeTelegramApiHandler : HttpMessageHandler
 
         lock (_recordsLock)
         {
-            _sentMessages.Add(new RecordedTextMessage(chatId, text));
+            _sentMessages.Add(new RecordedTextMessage(chatId, text, parseMode));
         }
 
         var messageId = Interlocked.Increment(ref _nextMessageId);
@@ -385,7 +388,7 @@ public sealed class FakeTelegramApiHandler : HttpMessageHandler
 }
 
 public sealed record RecordedBotCommand(string Command, string Description);
-public sealed record RecordedTextMessage(long ChatId, string Text);
+public sealed record RecordedTextMessage(long ChatId, string Text, string? ParseMode = null);
 public sealed record RecordedPhoto(long ChatId, string FileName, int ByteLength);
 public sealed record RecordedPoll(
     long ChatId,
