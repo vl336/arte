@@ -30,6 +30,15 @@ public sealed class ContentCatalog : IContentCatalog
     }
 
     public ContentCatalog(string datasetJsonPath, string datasetDirectory)
+        : this(datasetJsonPath, datasetDirectory, authorSelector: null, titleSelector: null)
+    {
+    }
+
+    public ContentCatalog(
+        string datasetJsonPath,
+        string datasetDirectory,
+        ISelector<string>? authorSelector,
+        ISelector<string>? titleSelector)
     {
         _datasetDirectory = Path.GetFullPath(datasetDirectory);
         var result = ContentValidator.ValidateFromFiles(datasetJsonPath, _datasetDirectory, out var items);
@@ -43,8 +52,8 @@ public sealed class ContentCatalog : IContentCatalog
         _itemsById = items.ToDictionary(
             i => i.Id.ToString(CultureInfo.InvariantCulture),
             StringComparer.Ordinal);
-        _authorSelector = new AuthorSimilaritySelector(items);
-        _titleSelector = new CuratedTitleSelector()
+        _authorSelector = authorSelector ?? new AuthorSimilaritySelector(items);
+        _titleSelector = titleSelector ?? new CuratedTitleSelector()
             .WithFallback(new TitleSimilaritySelector(items), StringComparer.OrdinalIgnoreCase);
     }
 

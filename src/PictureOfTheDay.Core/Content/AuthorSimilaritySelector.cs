@@ -51,6 +51,8 @@ internal sealed class AuthorSimilaritySelector : ISelector<string>
 
     public IReadOnlyList<string> Select(DatasetItem targetItem, int count, int seed)
     {
+        ArgumentNullException.ThrowIfNull(targetItem);
+
         if (count <= 0 || _profiles.Count <= 1)
         {
             return [];

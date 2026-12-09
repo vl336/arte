@@ -3,19 +3,47 @@ using PictureOfTheDay.Core.Models;
 namespace PictureOfTheDay.Core.Content;
 
 /// <summary>
-/// Composes a primary <see cref="ISelector{T}"/> with a fallback <see cref="ISelector{T}"/>,
-/// filling any remaining slots up to <c>count</c> while deduplicating results.
+/// Composes an ordered chain of <see cref="ISelector{T}"/> instances,
+/// querying subsequent selectors when earlier ones return fewer than <c>count</c> unique items.
 /// </summary>
-public sealed class FallbackSelector<T>(
-    ISelector<T> primary,
-    ISelector<T> fallback,
-    IEqualityComparer<T>? comparer = null) : ISelector<T>
+public sealed class FallbackSelector<T> : ISelector<T>
 {
-    private readonly ISelector<T> _primary =
-        primary ?? throw new ArgumentNullException(nameof(primary));
-    private readonly ISelector<T> _fallback =
-        fallback ?? throw new ArgumentNullException(nameof(fallback));
-    private readonly IEqualityComparer<T> _comparer = comparer ?? EqualityComparer<T>.Default;
+    internal IReadOnlyList<ISelector<T>> Selectors { get; }
+    internal IEqualityComparer<T> Comparer { get; }
+
+    public FallbackSelector(
+        ISelector<T> primary,
+        ISelector<T> fallback,
+        IEqualityComparer<T>? comparer = null)
+        : this(
+            [
+                primary ?? throw new ArgumentNullException(nameof(primary)),
+                fallback ?? throw new ArgumentNullException(nameof(fallback))
+            ],
+            comparer)
+    {
+    }
+
+    public FallbackSelector(
+        IEnumerable<ISelector<T>> selectors,
+        IEqualityComparer<T>? comparer = null)
+    {
+        ArgumentNullException.ThrowIfNull(selectors);
+
+        var materialized = selectors.ToArray();
+        if (materialized.Length == 0)
+        {
+            throw new ArgumentException("At least one selector must be provided.", nameof(selectors));
+        }
+
+        foreach (var selector in materialized)
+        {
+            ArgumentNullException.ThrowIfNull(selector, nameof(selectors));
+        }
+
+        Selectors = materialized;
+        Comparer = comparer ?? EqualityComparer<T>.Default;
+    }
 
     public IReadOnlyList<T> Select(DatasetItem targetItem, int count, int seed)
     {
@@ -26,59 +54,27 @@ public sealed class FallbackSelector<T>(
             return [];
         }
 
-        var primaryResults = _primary.Select(targetItem, count, seed);
-        if (primaryResults.Count >= count)
-        {
-            return primaryResults.Count == count
-                ? primaryResults
-                : primaryResults.Take(count).ToArray();
-        }
-
         var selected = new List<T>(count);
-        var seen = new HashSet<T>(_comparer);
-        foreach (var item in primaryResults)
-        {
-            if (seen.Add(item))
-            {
-                selected.Add(item);
-            }
-        }
+        var seen = new HashSet<T>(Comparer);
 
-        if (selected.Count >= count)
+        for (var i = 0; i < Selectors.Count && selected.Count < count; i++)
         {
-            return selected;
-        }
-
-        var fallbackResults = _fallback.Select(targetItem, count, seed);
-        foreach (var candidate in fallbackResults)
-        {
-            if (selected.Count >= count)
+            var stepSeed = i == 0 ? seed : HashCode.Combine(seed, i);
+            var candidates = Selectors[i].Select(targetItem, count, stepSeed);
+            foreach (var candidate in candidates)
             {
-                break;
-            }
+                if (selected.Count >= count)
+                {
+                    break;
+                }
 
-            if (seen.Add(candidate))
-            {
-                selected.Add(candidate);
+                if (seen.Add(candidate))
+                {
+                    selected.Add(candidate);
+                }
             }
         }
 
         return selected;
     }
-}
-
-/// <summary>
-/// Fluent extension methods for composing <see cref="ISelector{T}"/> instances.
-/// </summary>
-public static class SelectorExtensions
-{
-    /// <summary>
-    /// Returns a selector that falls back to <paramref name="fallback"/> when
-    /// <paramref name="primary"/> returns fewer than <c>count</c> items.
-    /// </summary>
-    public static ISelector<T> WithFallback<T>(
-        this ISelector<T> primary,
-        ISelector<T> fallback,
-        IEqualityComparer<T>? comparer = null) =>
-        new FallbackSelector<T>(primary, fallback, comparer);
 }
