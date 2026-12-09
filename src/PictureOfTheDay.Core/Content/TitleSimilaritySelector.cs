@@ -128,12 +128,22 @@ internal sealed class TitleSimilaritySelector
     {
         ArgumentNullException.ThrowIfNull(targetItem);
 
-        if (count <= 0 || _profiles.Count == 0)
+        if (count <= 0)
         {
             return [];
         }
 
+        var rng = new Random(seed);
         var targetTitle = targetItem.Title?.Trim() ?? string.Empty;
+        var targetWikiTitle = targetItem.WikiTitle?.Trim() ?? string.Empty;
+
+        var selected = SelectCuratedAlternatives(targetItem.AlternativeTitles, targetTitle, targetWikiTitle, count, rng);
+        if (selected.Count >= count || _profiles.Count == 0)
+        {
+            return selected;
+        }
+
+        var selectedSet = new HashSet<string>(selected, StringComparer.OrdinalIgnoreCase);
         if (!_profilesById.TryGetValue(targetItem.Id, out var targetProfile))
         {
             targetProfile = BuildAdHocProfile(targetItem, targetTitle);
@@ -142,7 +152,10 @@ internal sealed class TitleSimilaritySelector
         var bestByTitle = new Dictionary<string, (string Title, double Score)>(StringComparer.OrdinalIgnoreCase);
         foreach (var candidate in _profiles)
         {
-            if (string.Equals(candidate.Title, targetTitle, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(candidate.Title, targetTitle, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(targetWikiTitle) &&
+                 string.Equals(candidate.Title, targetWikiTitle, StringComparison.OrdinalIgnoreCase)) ||
+                selectedSet.Contains(candidate.Title))
             {
                 continue;
             }
@@ -154,14 +167,65 @@ internal sealed class TitleSimilaritySelector
             }
         }
 
-        var rng = new Random(seed);
         var scoredCandidates = new List<(string Title, double Score, int TieBreaker)>(bestByTitle.Count);
         foreach (var entry in bestByTitle.Values)
         {
             scoredCandidates.Add((entry.Title, entry.Score, rng.Next()));
         }
 
-        return SimilarityScoringHelpers.RankAndSample(scoredCandidates, count, rng);
+        var fallback = SimilarityScoringHelpers.RankAndSample(scoredCandidates, count - selected.Count, rng);
+        selected.AddRange(fallback);
+        return selected;
+    }
+
+    private static List<string> SelectCuratedAlternatives(
+        IReadOnlyList<string>? alternatives,
+        string targetTitle,
+        string targetWikiTitle,
+        int count,
+        Random rng)
+    {
+        if (alternatives is null || alternatives.Count == 0)
+        {
+            return [];
+        }
+
+        var valid = new List<string>(alternatives.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var raw in alternatives)
+        {
+            var trimmed = raw?.Trim();
+            if (string.IsNullOrEmpty(trimmed) || trimmed.Length > ContentValidator.MaxOptionLength)
+            {
+                continue;
+            }
+
+            if (string.Equals(trimmed, targetTitle, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(targetWikiTitle) &&
+                 string.Equals(trimmed, targetWikiTitle, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            if (seen.Add(trimmed))
+            {
+                valid.Add(trimmed);
+            }
+        }
+
+        for (var i = valid.Count - 1; i > 0; i--)
+        {
+            var j = rng.Next(i + 1);
+            (valid[i], valid[j]) = (valid[j], valid[i]);
+        }
+
+        if (valid.Count > count)
+        {
+            valid.RemoveRange(count, valid.Count - count);
+        }
+
+        return valid;
     }
 
     private double ScoreCandidate(ArtworkProfile target, ArtworkProfile candidate)

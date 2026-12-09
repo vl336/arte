@@ -489,6 +489,139 @@ public sealed class ContentCatalogTests : IDisposable
         Assert.InRange(artwork.TitleQuiz.CorrectOptionId, 0, 1);
     }
 
+    [Fact]
+    public void GetByDate_UsesCuratedAlternativeTitlesAndVariesAcrossDates()
+    {
+        var alternatives = new[]
+        {
+            "Утренний туман над лесом",
+            "Сосны на рассвете",
+            "Пробуждение чащи",
+            "Медведи в сосновом бору",
+            "Лесная глушь утром",
+            "Заря в старом лесу"
+        };
+
+        var items = new[]
+        {
+            CreateItem(1, "Иван Шишкин", 1832, 1898, 1889, ["реализм"], ["Россия"],
+                title: "Утро в сосновом лесу", alternativeTitles: alternatives),
+            CreateItem(2, "Алексей Саврасов", 1830, 1897, 1871, ["реализм"], ["Россия"], title: "Грачи прилетели"),
+            CreateItem(3, "Исаак Левитан", 1860, 1900, 1894, ["реализм"], ["Россия"], title: "Над вечным покоем"),
+            CreateItem(4, "Василий Поленов", 1844, 1927, 1878, ["реализм"], ["Россия"], title: "Московский дворик")
+        };
+
+        var jsonPath = WriteDataset(items);
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+
+        var startDate = Enumerable.Range(0, items.Length)
+            .Select(offset => new DateOnly(2026, 12, 1).AddDays(offset))
+            .First(d => catalog.GetByDate(d)?.Id == "1");
+
+        var distinctOptionSets = new HashSet<string>(StringComparer.Ordinal);
+        for (var cycle = 0; cycle < 10; cycle++)
+        {
+            var date = startDate.AddDays(cycle * items.Length);
+            var artwork = catalog.GetByDate(date);
+            Assert.NotNull(artwork);
+            Assert.Equal("1", artwork.Id);
+            Assert.Equal(4, artwork.TitleQuiz.Options.Count);
+            Assert.Equal("Утро в сосновом лесу", artwork.TitleQuiz.Options[artwork.TitleQuiz.CorrectOptionId]);
+
+            var distractors = artwork.TitleQuiz.Options
+                .Where((_, idx) => idx != artwork.TitleQuiz.CorrectOptionId)
+                .ToList();
+            Assert.Equal(3, distractors.Count);
+            Assert.All(distractors, d => Assert.Contains(d, alternatives));
+
+            distinctOptionSets.Add(string.Join("|", distractors.OrderBy(d => d, StringComparer.Ordinal)));
+        }
+
+        Assert.True(distinctOptionSets.Count > 1, "Expected 6 alternative titles to produce varying distractor subsets across dates.");
+    }
+
+    [Fact]
+    public void GetByDate_PartialAlternativeTitles_FallsBackToSimilarityForRemainingOptions()
+    {
+        var alternatives = new[]
+        {
+            "Портрет знатной дамы",
+            "Женщина на фоне пейзажа"
+        };
+
+        var items = new[]
+        {
+            CreateItem(1, "Леонардо да Винчи", 1452, 1519, 1503, ["Высокое Возрождение"], ["Италия"],
+                title: "Мона Лиза", wikiTitle: "Джоконда", alternativeTitles: alternatives),
+            CreateItem(2, "Рафаэль Санти", 1483, 1520, 1506, ["Высокое Возрождение"], ["Италия"], title: "Мадонна с щеглом"),
+            CreateItem(3, "Сандро Боттичелли", 1445, 1510, 1485, ["Раннее Возрождение"], ["Италия"], title: "Рождение Венеры"),
+            CreateItem(4, "Ян Вермеер", 1632, 1675, 1665, ["барокко"], ["Нидерланды"], title: "Девушка с жемчужной серёжкой")
+        };
+
+        var jsonPath = WriteDataset(items);
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+
+        var targetDate = Enumerable.Range(0, items.Length)
+            .Select(offset => new DateOnly(2026, 12, 1).AddDays(offset))
+            .First(d => catalog.GetByDate(d)?.Id == "1");
+
+        var artwork = catalog.GetByDate(targetDate);
+        Assert.NotNull(artwork);
+        Assert.Equal("1", artwork.Id);
+        Assert.Equal(4, artwork.TitleQuiz.Options.Count);
+        Assert.Equal(4, artwork.TitleQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Contains("Портрет знатной дамы", artwork.TitleQuiz.Options);
+        Assert.Contains("Женщина на фоне пейзажа", artwork.TitleQuiz.Options);
+        Assert.DoesNotContain("Джоконда", artwork.TitleQuiz.Options);
+    }
+
+    [Fact]
+    public void ProductionDataset_AllItemsHaveValidAlternativeTitles()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        string? repoRoot = null;
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "dataset", "dataset.json")))
+            {
+                repoRoot = dir.FullName;
+                break;
+            }
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(repoRoot);
+        var datasetDir = Path.Combine(repoRoot, "dataset");
+        var datasetJson = Path.Combine(datasetDir, "dataset.json");
+
+        var validation = ContentValidator.ValidateFromFiles(datasetJson, datasetDir, out var items);
+        Assert.True(validation.IsValid, string.Join(Environment.NewLine, validation.Errors));
+        Assert.NotEmpty(items);
+
+        foreach (var item in items)
+        {
+            Assert.Equal(6, item.AlternativeTitles.Count);
+            Assert.All(item.AlternativeTitles, alt =>
+            {
+                Assert.False(string.IsNullOrWhiteSpace(alt));
+                Assert.InRange(alt.Trim().Length, 1, ContentValidator.MaxOptionLength);
+                Assert.NotEqual(item.Title.Trim(), alt.Trim(), StringComparer.OrdinalIgnoreCase);
+                if (!string.IsNullOrWhiteSpace(item.WikiTitle))
+                {
+                    Assert.NotEqual(item.WikiTitle.Trim(), alt.Trim(), StringComparer.OrdinalIgnoreCase);
+                }
+            });
+            Assert.Equal(6, item.AlternativeTitles.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        }
+    }
+
+    private string WriteDataset(DatasetItem[] items)
+    {
+        var jsonPath = Path.Combine(_tempDir, $"dataset-{Guid.NewGuid():N}.json");
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
+        return jsonPath;
+    }
+
     private DatasetItem CreateItem(
         int id,
         string author,
@@ -500,7 +633,9 @@ public sealed class ContentCatalogTests : IDisposable
         string? title = null,
         string[]? genres = null,
         string[]? depicts = null,
-        string? description = null)
+        string? description = null,
+        string? wikiTitle = null,
+        string[]? alternativeTitles = null)
     {
         var rel = $"images/{id}.jpg";
         File.WriteAllBytes(Path.Combine(_tempDir, "images", $"{id}.jpg"), [1, 2, 3]);
@@ -509,6 +644,7 @@ public sealed class ContentCatalogTests : IDisposable
             Id = id,
             Author = author,
             Title = title ?? $"Картина {id}",
+            WikiTitle = wikiTitle,
             Period = "Test",
             Description = description ?? "Описание",
             File = rel,
@@ -518,7 +654,8 @@ public sealed class ContentCatalogTests : IDisposable
             Movements = movements,
             Countries = countries,
             Genres = genres ?? [],
-            Depicts = depicts ?? []
+            Depicts = depicts ?? [],
+            AlternativeTitles = alternativeTitles ?? []
         };
     }
 
