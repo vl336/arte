@@ -3,16 +3,11 @@ using PictureOfTheDay.Core.Models;
 namespace PictureOfTheDay.Core.Content;
 
 /// <summary>
-/// Selects quiz distractor titles from curated <see cref="DatasetItem.AlternativeTitles"/> when available,
-/// falling back to <see cref="TitleSimilaritySelector"/> when fewer than <paramref name="count"/> valid
-/// alternatives are present.
+/// Selects quiz distractor titles from curated <see cref="DatasetItem.AlternativeTitles"/>.
 /// </summary>
-internal sealed class CuratedTitleSelector(TitleSimilaritySelector fallbackSelector)
+internal sealed class CuratedTitleSelector : ISelector<string>
 {
-    private readonly TitleSimilaritySelector _fallbackSelector =
-        fallbackSelector ?? throw new ArgumentNullException(nameof(fallbackSelector));
-
-    public IReadOnlyList<string> SelectDistractors(DatasetItem targetItem, int count, int seed)
+    public IReadOnlyList<string> Select(DatasetItem targetItem, int count, int seed)
     {
         ArgumentNullException.ThrowIfNull(targetItem);
 
@@ -25,34 +20,7 @@ internal sealed class CuratedTitleSelector(TitleSimilaritySelector fallbackSelec
         var targetTitle = targetItem.Title?.Trim() ?? string.Empty;
         var targetWikiTitle = targetItem.WikiTitle?.Trim() ?? string.Empty;
 
-        var selected = SelectCuratedAlternatives(targetItem.AlternativeTitles, targetTitle, targetWikiTitle, count, rng);
-        if (selected.Count >= count)
-        {
-            return selected;
-        }
-
-        var selectedSet = new HashSet<string>(selected, StringComparer.OrdinalIgnoreCase);
-        var fallback = _fallbackSelector.SelectDistractors(targetItem, count + 1, seed);
-        foreach (var candidate in fallback)
-        {
-            if (selected.Count >= count)
-            {
-                break;
-            }
-
-            if (!string.IsNullOrEmpty(targetWikiTitle) &&
-                string.Equals(candidate, targetWikiTitle, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (selectedSet.Add(candidate))
-            {
-                selected.Add(candidate);
-            }
-        }
-
-        return selected;
+        return SelectCuratedAlternatives(targetItem.AlternativeTitles, targetTitle, targetWikiTitle, count, rng);
     }
 
     private static List<string> SelectCuratedAlternatives(

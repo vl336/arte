@@ -8,7 +8,7 @@ namespace PictureOfTheDay.Core.Content;
 /// description text (TF-IDF cosine), IDF-weighted genres, artistic movements, creation year,
 /// country, and author similarity, using seeded weighted sampling.
 /// </summary>
-internal sealed class TitleSimilaritySelector
+internal sealed class TitleSimilaritySelector : ISelector<string>
 {
     private const double DepictsCosineWeight = 60.0;
     private const double DescriptionCosineWeight = 80.0;
@@ -124,7 +124,7 @@ internal sealed class TitleSimilaritySelector
         }
     }
 
-    public IReadOnlyList<string> SelectDistractors(DatasetItem targetItem, int count, int seed)
+    public IReadOnlyList<string> Select(DatasetItem targetItem, int count, int seed)
     {
         ArgumentNullException.ThrowIfNull(targetItem);
 
@@ -134,6 +134,7 @@ internal sealed class TitleSimilaritySelector
         }
 
         var targetTitle = targetItem.Title?.Trim() ?? string.Empty;
+        var targetWikiTitle = targetItem.WikiTitle?.Trim() ?? string.Empty;
         if (!_profilesById.TryGetValue(targetItem.Id, out var targetProfile))
         {
             targetProfile = BuildAdHocProfile(targetItem, targetTitle);
@@ -142,7 +143,9 @@ internal sealed class TitleSimilaritySelector
         var bestByTitle = new Dictionary<string, (string Title, double Score)>(StringComparer.OrdinalIgnoreCase);
         foreach (var candidate in _profiles)
         {
-            if (string.Equals(candidate.Title, targetTitle, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(candidate.Title, targetTitle, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(targetWikiTitle) &&
+                 string.Equals(candidate.Title, targetWikiTitle, StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }

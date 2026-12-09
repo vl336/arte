@@ -6,7 +6,7 @@ namespace PictureOfTheDay.Core.Content;
 /// Selects plausible distractor authors for a quiz based on artistic movement,
 /// lifespan/creation era, and country similarity, using seeded weighted sampling.
 /// </summary>
-internal sealed class AuthorSimilaritySelector
+internal sealed class AuthorSimilaritySelector : ISelector<string>
 {
     private const double MovementBonusWeight = 10.0;
     private const double MovementJaccardWeight = 40.0;
@@ -49,7 +49,7 @@ internal sealed class AuthorSimilaritySelector
         _profilesByName = _profiles.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
     }
 
-    public IReadOnlyList<string> SelectDistractors(DatasetItem targetItem, int count, int seed)
+    public IReadOnlyList<string> Select(DatasetItem targetItem, int count, int seed)
     {
         if (count <= 0 || _profiles.Count <= 1)
         {
