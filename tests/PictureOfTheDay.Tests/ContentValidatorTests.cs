@@ -127,6 +127,90 @@ public sealed class ContentValidatorTests : IDisposable
         Assert.Contains(result.Errors, e => e.Contains("must reside inside"));
     }
 
+    [Fact]
+    public void Validate_AlternativeTitleExceedingMaxLength_ReturnsError()
+    {
+        CreateImage("images/1.jpg");
+        CreateImage("images/2.jpg");
+
+        var items = new[]
+        {
+            new DatasetItem
+            {
+                Id = 1,
+                Author = "Автор 1",
+                Title = "Картина 1",
+                Period = "XIX век",
+                Description = "Описание",
+                File = "images/1.jpg",
+                AlternativeTitles = [new string('А', ContentValidator.MaxOptionLength + 1)]
+            },
+            CreateItem(2, "Автор 2", "Картина 2", "images/2.jpg")
+        };
+
+        var result = ContentValidator.Validate(items, _tempDir);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("AlternativeTitles[0]"));
+    }
+
+    [Fact]
+    public void Validate_EmptyAlternativeTitle_ReturnsError()
+    {
+        CreateImage("images/1.jpg");
+        CreateImage("images/2.jpg");
+
+        var items = new[]
+        {
+            new DatasetItem
+            {
+                Id = 1,
+                Author = "Автор 1",
+                Title = "Картина 1",
+                Period = "XIX век",
+                Description = "Описание",
+                File = "images/1.jpg",
+                AlternativeTitles = ["   "]
+            },
+            CreateItem(2, "Автор 2", "Картина 2", "images/2.jpg")
+        };
+
+        var result = ContentValidator.Validate(items, _tempDir);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("AlternativeTitles[0] must not be empty"));
+    }
+
+    [Fact]
+    public void Validate_DuplicateOrTitleMatchingAlternativeTitle_ReturnsError()
+    {
+        CreateImage("images/1.jpg");
+        CreateImage("images/2.jpg");
+
+        var items = new[]
+        {
+            new DatasetItem
+            {
+                Id = 1,
+                Author = "Автор 1",
+                Title = "Мона Лиза",
+                WikiTitle = "Джоконда",
+                Period = "XVI век",
+                Description = "Описание",
+                File = "images/1.jpg",
+                AlternativeTitles = ["мона лиза", "джоконда", "Портрет дамы", "портрет дамы"]
+            },
+            CreateItem(2, "Автор 2", "Картина 2", "images/2.jpg")
+        };
+
+        var result = ContentValidator.Validate(items, _tempDir);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("AlternativeTitles[0]") && e.Contains("Title or WikiTitle"));
+        Assert.Contains(result.Errors, e => e.Contains("AlternativeTitles[1]") && e.Contains("Title or WikiTitle"));
+        Assert.Contains(result.Errors, e => e.Contains("Duplicate AlternativeTitles[3]"));
+    }
+
     private void CreateImage(string relativePath)
     {
         var fullPath = Path.Combine(_tempDir, relativePath.Replace('/', Path.DirectorySeparatorChar));

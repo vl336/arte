@@ -21,7 +21,7 @@ public sealed class ContentCatalog : IContentCatalog
     private readonly IReadOnlyList<DatasetItem> _items;
     private readonly IReadOnlyDictionary<string, DatasetItem> _itemsById;
     private readonly AuthorSimilaritySelector _authorSelector;
-    private readonly TitleSimilaritySelector _titleSelector;
+    private readonly CuratedTitleSelector _titleSelector;
     private readonly string _datasetDirectory;
 
     public ContentCatalog(IOptions<ContentOptions> options)
@@ -44,7 +44,7 @@ public sealed class ContentCatalog : IContentCatalog
             i => i.Id.ToString(CultureInfo.InvariantCulture),
             StringComparer.Ordinal);
         _authorSelector = new AuthorSimilaritySelector(items);
-        _titleSelector = new TitleSimilaritySelector(items);
+        _titleSelector = new CuratedTitleSelector(new TitleSimilaritySelector(items));
     }
 
     public Artwork? GetByDate(DateOnly date)

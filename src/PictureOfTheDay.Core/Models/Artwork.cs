@@ -46,6 +46,9 @@ public sealed class DatasetItem
 
     [JsonPropertyName("depicts")]
     public IReadOnlyList<string> Depicts { get; init; } = [];
+
+    [JsonPropertyName("alternative_titles")]
+    public IReadOnlyList<string> AlternativeTitles { get; init; } = [];
 }
 
 /// <summary>

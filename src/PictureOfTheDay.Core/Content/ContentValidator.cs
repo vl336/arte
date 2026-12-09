@@ -111,6 +111,7 @@ public static class ContentValidator
             }
 
             ValidateImageFile(prefix, item.File, fullDatasetRoot, errors);
+            ValidateAlternativeTitles(prefix, item.Title, item.WikiTitle, item.AlternativeTitles, errors);
 
             index++;
         }
@@ -151,6 +152,52 @@ public static class ContentValidator
         if (!File.Exists(combinedPath))
         {
             errors.Add($"{prefix}: Image file not found at '{combinedPath}'.");
+        }
+    }
+
+    private static void ValidateAlternativeTitles(
+        string prefix,
+        string? title,
+        string? wikiTitle,
+        IReadOnlyList<string>? alternativeTitles,
+        List<string> errors)
+    {
+        if (alternativeTitles is null || alternativeTitles.Count == 0)
+        {
+            return;
+        }
+
+        var trimmedTitle = title?.Trim();
+        var trimmedWikiTitle = wikiTitle?.Trim();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (var i = 0; i < alternativeTitles.Count; i++)
+        {
+            var alt = alternativeTitles[i];
+            if (string.IsNullOrWhiteSpace(alt))
+            {
+                errors.Add($"{prefix}: AlternativeTitles[{i}] must not be empty.");
+                continue;
+            }
+
+            var trimmed = alt.Trim();
+            if (trimmed.Length > MaxOptionLength)
+            {
+                errors.Add($"{prefix}: AlternativeTitles[{i}] length ({trimmed.Length}) exceeds Telegram quiz option limit of {MaxOptionLength}.");
+            }
+
+            if ((!string.IsNullOrEmpty(trimmedTitle) &&
+                 string.Equals(trimmed, trimmedTitle, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrEmpty(trimmedWikiTitle) &&
+                 string.Equals(trimmed, trimmedWikiTitle, StringComparison.OrdinalIgnoreCase)))
+            {
+                errors.Add($"{prefix}: AlternativeTitles[{i}] '{trimmed}' must not match Title or WikiTitle.");
+            }
+
+            if (!seen.Add(trimmed))
+            {
+                errors.Add($"{prefix}: Duplicate AlternativeTitles[{i}] '{trimmed}'.");
+            }
         }
     }
 }
