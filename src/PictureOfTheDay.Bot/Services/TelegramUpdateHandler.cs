@@ -408,7 +408,7 @@ public sealed class TelegramUpdateHandler(
         var text = ArtworkDescriptionFormatter.Format(item);
         try
         {
-            await sender.SendTextAsync(completed.ChatId, text, cancellationToken);
+            await sender.SendTextAsync(completed.ChatId, text, cancellationToken, ParseMode.Html);
         }
         catch (BotBlockedByUserException)
         {
