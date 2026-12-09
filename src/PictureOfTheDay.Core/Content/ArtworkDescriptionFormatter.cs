@@ -66,14 +66,14 @@ public static class ArtworkDescriptionFormatter
         var header = sb.ToString();
 
         var wikiLines = new List<string>();
-        if (!string.IsNullOrWhiteSpace(item.WikiUrl))
+        if (FormatWikiLink("Картина в Википедии", item.WikiUrl) is { } artworkWikiLink)
         {
-            wikiLines.Add($"<a href=\"{EscapeHtmlAttribute(item.WikiUrl.Trim())}\">Картина в Википедии</a>");
+            wikiLines.Add(artworkWikiLink);
         }
 
-        if (!string.IsNullOrWhiteSpace(item.AuthorWikiUrl))
+        if (FormatWikiLink("Автор в Википедии", item.AuthorWikiUrl) is { } authorWikiLink)
         {
-            wikiLines.Add($"<a href=\"{EscapeHtmlAttribute(item.AuthorWikiUrl.Trim())}\">Автор в Википедии</a>");
+            wikiLines.Add(authorWikiLink);
         }
 
         var wikiSection = wikiLines.Count > 0
@@ -105,7 +105,30 @@ public static class ArtworkDescriptionFormatter
             }
         }
 
-        return string.Concat(TruncateSafely(result, MaxTelegramMessageLength - 1), "…");
+        var headerWithWiki = string.Concat(header, wikiSection);
+        if (headerWithWiki.Length <= MaxTelegramMessageLength)
+        {
+            return headerWithWiki;
+        }
+
+        return string.Concat(TruncateSafely(header, MaxTelegramMessageLength - 1), "…");
+    }
+
+    private static string? FormatWikiLink(string label, string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl))
+        {
+            return null;
+        }
+
+        var trimmed = rawUrl.Trim();
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            return null;
+        }
+
+        return $"<a href=\"{EscapeHtmlAttribute(trimmed)}\">{label}</a>";
     }
 
     private static string TruncateSafely(string text, int maxLength)
@@ -114,6 +137,11 @@ public static class ArtworkDescriptionFormatter
         if (cut > 0 && char.IsHighSurrogate(text[cut - 1]))
         {
             cut--;
+        }
+
+        if (cut <= 0)
+        {
+            return string.Empty;
         }
 
         // Avoid cutting in the middle of an HTML entity (e.g. &amp;).

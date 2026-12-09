@@ -745,4 +745,53 @@ public sealed class ContentCatalogTests : IDisposable
         Assert.Contains("…", formatted);
         Assert.DoesNotContain("<script>", formatted);
     }
+
+    [Fact]
+    public void ArtworkDescriptionFormatter_HandlesEdgeCaseTruncationAndInvalidUrls()
+    {
+        // Truncation landing inside an HTML entity (&amp;) or surrogate pair must not throw or leave broken entities
+        var entityBoundaryItem = new DatasetItem
+        {
+            Id = 5,
+            Title = "Картина",
+            Author = "Автор",
+            Description = string.Concat(Enumerable.Repeat("А&", 2100)),
+            WikiUrl = "https://ru.wikipedia.org/wiki/Art"
+        };
+
+        var formattedEntity = ArtworkDescriptionFormatter.Format(entityBoundaryItem);
+        Assert.True(formattedEntity.Length <= ArtworkDescriptionFormatter.MaxTelegramMessageLength);
+        Assert.DoesNotContain("&amp…", formattedEntity);
+        Assert.DoesNotContain("&am…", formattedEntity);
+        Assert.DoesNotContain("&a…", formattedEntity);
+        Assert.Contains("<a href=\"https://ru.wikipedia.org/wiki/Art\">Картина в Википедии</a>", formattedEntity);
+
+        // Fallback when header + wikiSection exceeds MaxTelegramMessageLength must not split <a> tags
+        var hugeHeaderItem = new DatasetItem
+        {
+            Id = 6,
+            Title = new string('Ш', 4090),
+            Author = "Автор",
+            Description = "Описание",
+            WikiUrl = "https://ru.wikipedia.org/wiki/Art"
+        };
+
+        var formattedHuge = ArtworkDescriptionFormatter.Format(hugeHeaderItem);
+        Assert.Equal(ArtworkDescriptionFormatter.MaxTelegramMessageLength, formattedHuge.Length);
+        Assert.EndsWith("…", formattedHuge);
+        Assert.DoesNotContain("<a href=", formattedHuge);
+
+        // Non-http/https URLs must not be emitted as clickable links
+        var invalidUrlItem = new DatasetItem
+        {
+            Id = 7,
+            Title = "Тест",
+            Author = "Автор",
+            WikiUrl = "javascript:alert(1)",
+            AuthorWikiUrl = "ftp://example.com/author"
+        };
+
+        var formattedInvalidUrl = ArtworkDescriptionFormatter.Format(invalidUrlItem);
+        Assert.DoesNotContain("<a href=", formattedInvalidUrl);
+    }
 }
