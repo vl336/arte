@@ -576,6 +576,37 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
+    public void GetByDate_TitleSimilarity_ExcludesTargetWikiTitle()
+    {
+        var items = new[]
+        {
+            CreateItem(1, "Леонардо да Винчи", 1452, 1519, 1503, ["Высокое Возрождение"], ["Италия"],
+                title: "Мона Лиза", wikiTitle: "Джоконда", genres: ["портрет"], depicts: ["женщина"]),
+            CreateItem(2, "Неизвестный мастер", 1500, 1560, 1520, ["Высокое Возрождение"], ["Италия"],
+                title: "Джоконда", genres: ["портрет"], depicts: ["женщина"]),
+            CreateItem(3, "Рафаэль Санти", 1483, 1520, 1506, ["Высокое Возрождение"], ["Италия"],
+                title: "Мадонна с щеглом", genres: ["портрет"], depicts: ["мадонна"]),
+            CreateItem(4, "Сандро Боттичелли", 1445, 1510, 1485, ["Раннее Возрождение"], ["Италия"],
+                title: "Рождение Венеры", genres: ["мифология"], depicts: ["венера"]),
+            CreateItem(5, "Тициан", 1488, 1576, 1538, ["Высокое Возрождение"], ["Италия"],
+                title: "Венера Урбинская", genres: ["портрет"], depicts: ["женщина"])
+        };
+
+        var jsonPath = WriteDataset(items);
+        var catalog = new ContentCatalog(jsonPath, _tempDir);
+
+        var targetDate = Enumerable.Range(0, items.Length)
+            .Select(offset => new DateOnly(2026, 12, 1).AddDays(offset))
+            .First(d => catalog.GetByDate(d)?.Id == "1");
+
+        var artwork = catalog.GetByDate(targetDate);
+        Assert.NotNull(artwork);
+        Assert.Equal("1", artwork.Id);
+        Assert.Equal(4, artwork.TitleQuiz.Options.Count);
+        Assert.DoesNotContain("Джоконда", artwork.TitleQuiz.Options);
+    }
+
+    [Fact]
     public void ProductionDataset_AllItemsHaveValidAlternativeTitles()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

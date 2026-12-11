@@ -20,8 +20,8 @@ public sealed class ContentCatalog : IContentCatalog
 
     private readonly IReadOnlyList<DatasetItem> _items;
     private readonly IReadOnlyDictionary<string, DatasetItem> _itemsById;
-    private readonly AuthorSimilaritySelector _authorSelector;
-    private readonly CuratedTitleSelector _titleSelector;
+    private readonly ISelector<string> _authorSelector;
+    private readonly ISelector<string> _titleSelector;
     private readonly string _datasetDirectory;
 
     public ContentCatalog(IOptions<ContentOptions> options)
@@ -30,6 +30,15 @@ public sealed class ContentCatalog : IContentCatalog
     }
 
     public ContentCatalog(string datasetJsonPath, string datasetDirectory)
+        : this(datasetJsonPath, datasetDirectory, authorSelector: null, titleSelector: null)
+    {
+    }
+
+    public ContentCatalog(
+        string datasetJsonPath,
+        string datasetDirectory,
+        ISelector<string>? authorSelector,
+        ISelector<string>? titleSelector)
     {
         _datasetDirectory = Path.GetFullPath(datasetDirectory);
         var result = ContentValidator.ValidateFromFiles(datasetJsonPath, _datasetDirectory, out var items);
@@ -43,8 +52,9 @@ public sealed class ContentCatalog : IContentCatalog
         _itemsById = items.ToDictionary(
             i => i.Id.ToString(CultureInfo.InvariantCulture),
             StringComparer.Ordinal);
-        _authorSelector = new AuthorSimilaritySelector(items);
-        _titleSelector = new CuratedTitleSelector(new TitleSimilaritySelector(items));
+        _authorSelector = authorSelector ?? new AuthorSimilaritySelector(items);
+        _titleSelector = titleSelector ?? new CuratedTitleSelector()
+            .WithFallback(new TitleSimilaritySelector(items), StringComparer.OrdinalIgnoreCase);
     }
 
     public Artwork? GetByDate(DateOnly date)
@@ -58,9 +68,9 @@ public sealed class ContentCatalog : IContentCatalog
         var item = _items[index];
 
         var authorSeed = date.DayNumber;
-        var authorDistractors = _authorSelector.SelectDistractors(item, QuizOptionsCount - 1, authorSeed);
+        var authorDistractors = _authorSelector.Select(item, QuizOptionsCount - 1, authorSeed);
         var titleSeed = date.DayNumber + 1;
-        var titleDistractors = _titleSelector.SelectDistractors(item, QuizOptionsCount - 1, titleSeed);
+        var titleDistractors = _titleSelector.Select(item, QuizOptionsCount - 1, titleSeed);
 
         return new Artwork
         {
