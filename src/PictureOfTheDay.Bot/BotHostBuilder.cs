@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using PictureOfTheDay.Bot.Data;
+using PictureOfTheDay.Bot.Data.Stores;
 using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Bot.Services;
 using PictureOfTheDay.Core.Content;
@@ -55,6 +56,9 @@ public static class BotHostBuilder
             return new TelegramBotClient(token);
         });
 
+        builder.Services.AddSingleton<ISubscriberStore, EfSubscriberStore>();
+        builder.Services.AddSingleton<ISentHistoryStore, EfSentHistoryStore>();
+        builder.Services.AddSingleton<IMessageLogStore, EfMessageLogStore>();
         builder.Services.AddSingleton<IMessageLogService, MessageLogService>();
         builder.Services.AddSingleton<ITelegramSender, TelegramBotSender>();
         builder.Services.AddSingleton<IArtworkDeliveryService, ArtworkDeliveryService>();

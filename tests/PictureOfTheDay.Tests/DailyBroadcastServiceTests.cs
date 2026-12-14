@@ -1,51 +1,29 @@
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using PictureOfTheDay.Bot.Data;
-using PictureOfTheDay.Bot.Data.Entities;
 using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Bot.Services;
 using PictureOfTheDay.Core.Content;
 using PictureOfTheDay.Core.Models;
+using PictureOfTheDay.Tests.Fakes;
 using Telegram.Bot.Types.Enums;
 
 namespace PictureOfTheDay.Tests;
 
-public sealed class DailyBroadcastServiceTests : IAsyncLifetime
+public sealed class DailyBroadcastServiceTests
 {
-    private readonly SqliteConnection _connection;
-    private readonly ServiceProvider _serviceProvider;
+    private readonly InMemorySentHistoryStore _sentHistoryStore;
+    private readonly InMemorySubscriberStore _subscriberStore;
     private readonly FakeTimeProvider _timeProvider;
     private readonly FakeTelegramSender _sender;
     private readonly FakeContentCatalog _catalog;
 
     public DailyBroadcastServiceTests()
     {
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
-
+        _sentHistoryStore = new InMemorySentHistoryStore();
+        _subscriberStore = new InMemorySubscriberStore(_sentHistoryStore);
         _timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 9, 55, 0, TimeSpan.Zero));
         _sender = new FakeTelegramSender();
         _catalog = new FakeContentCatalog();
-
-        var services = new ServiceCollection();
-        services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-        _serviceProvider = services.BuildServiceProvider();
-    }
-
-    public async Task InitializeAsync()
-    {
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.EnsureCreatedAsync();
-    }
-
-    public async Task DisposeAsync()
-    {
-        await _serviceProvider.DisposeAsync();
-        await _connection.DisposeAsync();
     }
 
     private DailyBroadcastService CreateService(string publishTime = "10:00")
@@ -57,14 +35,15 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         });
 
         var deliveryService = new ArtworkDeliveryService(
-            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _sentHistoryStore,
+            _subscriberStore,
             _catalog,
             _sender,
             _timeProvider,
             NullLogger<ArtworkDeliveryService>.Instance);
 
         return new DailyBroadcastService(
-            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _subscriberStore,
             _catalog,
             deliveryService,
             _timeProvider,
@@ -105,9 +84,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         await service.ProcessTickAsync(CancellationToken.None);
         Assert.Equal(3, _sender.SentEvents.Count);
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var history = await db.SentHistory.SingleAsync();
+        var history = Assert.Single(_sentHistoryStore.Items);
         Assert.True(history.IsPhotoSent);
         Assert.True(history.IsAuthorQuizSent);
         Assert.True(history.IsTitleQuizSent);
@@ -141,9 +118,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         Assert.Equal("poll:2001:author?", _sender.SentEvents[1]);
         Assert.Equal("poll:2001:title?", _sender.SentEvents[2]);
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var history = await db.SentHistory.SingleAsync();
+        var history = Assert.Single(_sentHistoryStore.Items);
         Assert.False(string.IsNullOrEmpty(history.AuthorPollId));
         Assert.Equal(0, history.AuthorCorrectOptionId);
         Assert.False(string.IsNullOrEmpty(history.TitlePollId));
@@ -167,9 +142,7 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
         Assert.Equal(3, _sender.SentEvents.Count);
         Assert.All(_sender.SentEvents, e => Assert.Contains(":3002", e));
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var blockedSub = await db.Subscribers.SingleAsync(s => s.ChatId == 3001);
+        var blockedSub = _subscriberStore.Subscribers[3001];
         Assert.False(blockedSub.IsActive);
     }
 
@@ -194,15 +167,11 @@ public sealed class DailyBroadcastServiceTests : IAsyncLifetime
 
     private async Task SeedSubscriberAsync(long chatId, bool isActive)
     {
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        db.Subscribers.Add(new Subscriber
+        await _subscriberStore.SubscribeAsync(chatId, _timeProvider.GetUtcNow(), CancellationToken.None);
+        if (!isActive)
         {
-            ChatId = chatId,
-            SubscribedAt = _timeProvider.GetUtcNow(),
-            IsActive = isActive
-        });
-        await db.SaveChangesAsync();
+            await _subscriberStore.UnsubscribeAsync(chatId, CancellationToken.None);
+        }
     }
 
     private static Artwork CreateArtwork(string id) => new()

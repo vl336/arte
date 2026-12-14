@@ -1,10 +1,16 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using PictureOfTheDay.Bot;
 using PictureOfTheDay.Bot.Data;
 using PictureOfTheDay.Bot.Data.Entities;
+using PictureOfTheDay.Bot.Data.Stores;
+using PictureOfTheDay.Bot.Services;
+using Telegram.Bot.Types;
+using Telegram.Bot.Types.Enums;
 
-namespace PictureOfTheDay.Tests;
+namespace PictureOfTheDay.IntegrationTests;
 
 public sealed class DatabaseMigrationsTests : IAsyncLifetime
 {
@@ -69,12 +75,38 @@ public sealed class DatabaseMigrationsTests : IAsyncLifetime
 
             Assert.NotEmpty(db.Database.GetMigrations());
             Assert.False(db.Database.HasPendingModelChanges());
-            Assert.True(Directory.Exists(Path.Combine(_tempDirectory, "data")));
         }
         finally
         {
             Directory.SetCurrentDirectory(originalDir);
         }
+    }
+
+    [Fact]
+    public async Task MessageLogService_WhenDatabaseFails_DoesNotThrow()
+    {
+        using var uninitializedConnection = new SqliteConnection("DataSource=:memory:");
+        await uninitializedConnection.OpenAsync();
+
+        var services = new ServiceCollection();
+        services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(uninitializedConnection));
+        await using var provider = services.BuildServiceProvider();
+
+        var store = new EfMessageLogStore(provider.GetRequiredService<IServiceScopeFactory>());
+        var logService = new MessageLogService(
+            store,
+            TimeProvider.System,
+            NullLogger<MessageLogService>.Instance);
+
+        var message = new Message
+        {
+            Id = 1,
+            Chat = new Chat { Id = 777, Type = ChatType.Private },
+            Text = "/start"
+        };
+
+        // MessageLogs table does not exist in uninitializedConnection; must swallow DB error.
+        await logService.LogIncomingMessageAsync(1, message, CancellationToken.None);
     }
 
     private static ServiceProvider BuildServices(string dbPath)

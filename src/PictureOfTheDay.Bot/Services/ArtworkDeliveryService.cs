@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
-using Microsoft.EntityFrameworkCore;
-using PictureOfTheDay.Bot.Data;
 using PictureOfTheDay.Bot.Data.Entities;
+using PictureOfTheDay.Bot.Data.Stores;
 using PictureOfTheDay.Core.Content;
 using PictureOfTheDay.Core.Models;
 
@@ -22,7 +21,8 @@ public interface IArtworkDeliveryService
 /// and step-by-step <see cref="SentHistory"/> persistence.
 /// </summary>
 public sealed class ArtworkDeliveryService(
-    IServiceScopeFactory scopeFactory,
+    ISentHistoryStore sentHistoryStore,
+    ISubscriberStore subscriberStore,
     IContentCatalog catalog,
     ITelegramSender sender,
     TimeProvider timeProvider,
@@ -41,25 +41,12 @@ public sealed class ArtworkDeliveryService(
         await chatLock.WaitAsync(cancellationToken);
         try
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-            var history = await db.SentHistory
-                .FirstOrDefaultAsync(
-                    x => x.ArtworkId == artwork.Id && x.ChatId == chatId && x.PublishDate == publishDate,
-                    cancellationToken);
-
-            if (history is null)
-            {
-                history = new SentHistory
-                {
-                    ArtworkId = artwork.Id,
-                    ChatId = chatId,
-                    PublishDate = publishDate,
-                    UpdatedAt = timeProvider.GetUtcNow()
-                };
-                db.SentHistory.Add(history);
-            }
+            var history = await sentHistoryStore.GetOrCreateAsync(
+                artwork.Id,
+                chatId,
+                publishDate,
+                timeProvider.GetUtcNow(),
+                cancellationToken);
 
             var imagePath = catalog.GetImagePath(artwork);
 
@@ -70,7 +57,7 @@ public sealed class ArtworkDeliveryService(
                     await sender.SendPhotoAsync(chatId, imagePath, cancellationToken);
                     history.IsPhotoSent = true;
                     history.UpdatedAt = timeProvider.GetUtcNow();
-                    await db.SaveChangesAsync(cancellationToken);
+                    await sentHistoryStore.SaveAsync(history, cancellationToken);
                 }
 
                 if (forceResend && (history.AuthorSelectedOptionId is not null || history.TitleSelectedOptionId is not null || history.IsDescriptionSent))
@@ -81,7 +68,7 @@ public sealed class ArtworkDeliveryService(
                     history.TitleAnsweredAt = null;
                     history.IsDescriptionSent = false;
                     history.UpdatedAt = timeProvider.GetUtcNow();
-                    await db.SaveChangesAsync(cancellationToken);
+                    await sentHistoryStore.SaveAsync(history, cancellationToken);
                 }
 
                 if (forceResend || !history.IsAuthorQuizSent)
@@ -94,7 +81,7 @@ public sealed class ArtworkDeliveryService(
                     history.AuthorAnsweredAt = null;
                     history.IsDescriptionSent = false;
                     history.UpdatedAt = timeProvider.GetUtcNow();
-                    await db.SaveChangesAsync(cancellationToken);
+                    await sentHistoryStore.SaveAsync(history, cancellationToken);
                 }
 
                 if (forceResend || !history.IsTitleQuizSent)
@@ -107,19 +94,13 @@ public sealed class ArtworkDeliveryService(
                     history.TitleAnsweredAt = null;
                     history.IsDescriptionSent = false;
                     history.UpdatedAt = timeProvider.GetUtcNow();
-                    await db.SaveChangesAsync(cancellationToken);
+                    await sentHistoryStore.SaveAsync(history, cancellationToken);
                 }
             }
             catch (BotBlockedByUserException)
             {
                 logger.LogWarning("User {ChatId} blocked the bot. Deactivating if subscribed.", chatId);
-                var subscriber = await db.Subscribers
-                    .FirstOrDefaultAsync(s => s.ChatId == chatId, cancellationToken);
-                if (subscriber is not null && subscriber.IsActive)
-                {
-                    subscriber.IsActive = false;
-                    await db.SaveChangesAsync(cancellationToken);
-                }
+                await subscriberStore.UnsubscribeAsync(chatId, cancellationToken);
 
                 throw;
             }
