@@ -79,31 +79,96 @@ internal sealed class InMemorySentHistoryStore : ISentHistoryStore
     public void AddOrUpdate(SentHistory history) =>
         _items[(history.ArtworkId, history.ChatId, history.PublishDate)] = Clone(history);
 
-    public Task<SentHistory> GetOrCreateAsync(
-        string artworkId,
-        long chatId,
-        DateOnly publishDate,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
+    public Task<DeliveryState> GetDeliveryStateAsync(SentHistoryKey key, CancellationToken cancellationToken)
     {
-        if (_items.TryGetValue((artworkId, chatId, publishDate), out var existing))
+        if (!_items.TryGetValue((key.ArtworkId, key.ChatId, key.PublishDate), out var existing))
         {
-            return Task.FromResult(Clone(existing));
+            return Task.FromResult(new DeliveryState(false, false, false, false));
         }
 
-        return Task.FromResult(new SentHistory
-        {
-            ArtworkId = artworkId,
-            ChatId = chatId,
-            PublishDate = publishDate,
-            UpdatedAt = now
-        });
+        return Task.FromResult(new DeliveryState(
+            existing.IsPhotoSent,
+            existing.IsAuthorQuizSent,
+            existing.IsTitleQuizSent,
+            existing.AuthorSelectedOptionId is not null ||
+            existing.TitleSelectedOptionId is not null ||
+            existing.IsDescriptionSent));
     }
 
-    public Task SaveAsync(SentHistory history, CancellationToken cancellationToken)
+    public Task MarkPhotoSentAsync(SentHistoryKey key, DateTimeOffset updatedAt, CancellationToken cancellationToken)
     {
-        _items[(history.ArtworkId, history.ChatId, history.PublishDate)] = Clone(history);
+        var item = GetOrAdd(key, updatedAt);
+        item.IsPhotoSent = true;
+        item.UpdatedAt = updatedAt;
         return Task.CompletedTask;
+    }
+
+    public Task ResetQuizStateAsync(SentHistoryKey key, DateTimeOffset updatedAt, CancellationToken cancellationToken)
+    {
+        if (_items.TryGetValue((key.ArtworkId, key.ChatId, key.PublishDate), out var item))
+        {
+            item.AuthorSelectedOptionId = null;
+            item.AuthorAnsweredAt = null;
+            item.TitleSelectedOptionId = null;
+            item.TitleAnsweredAt = null;
+            item.IsDescriptionSent = false;
+            item.UpdatedAt = updatedAt;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task MarkAuthorQuizSentAsync(
+        SentHistoryKey key,
+        string pollId,
+        int correctOptionId,
+        DateTimeOffset updatedAt,
+        CancellationToken cancellationToken)
+    {
+        var item = GetOrAdd(key, updatedAt);
+        item.IsAuthorQuizSent = true;
+        item.AuthorPollId = pollId;
+        item.AuthorCorrectOptionId = correctOptionId;
+        item.AuthorSelectedOptionId = null;
+        item.AuthorAnsweredAt = null;
+        item.IsDescriptionSent = false;
+        item.UpdatedAt = updatedAt;
+        return Task.CompletedTask;
+    }
+
+    public Task MarkTitleQuizSentAsync(
+        SentHistoryKey key,
+        string pollId,
+        int correctOptionId,
+        DateTimeOffset updatedAt,
+        CancellationToken cancellationToken)
+    {
+        var item = GetOrAdd(key, updatedAt);
+        item.IsTitleQuizSent = true;
+        item.TitlePollId = pollId;
+        item.TitleCorrectOptionId = correctOptionId;
+        item.TitleSelectedOptionId = null;
+        item.TitleAnsweredAt = null;
+        item.IsDescriptionSent = false;
+        item.UpdatedAt = updatedAt;
+        return Task.CompletedTask;
+    }
+
+    private SentHistory GetOrAdd(SentHistoryKey key, DateTimeOffset updatedAt)
+    {
+        if (!_items.TryGetValue((key.ArtworkId, key.ChatId, key.PublishDate), out var item))
+        {
+            item = new SentHistory
+            {
+                ArtworkId = key.ArtworkId,
+                ChatId = key.ChatId,
+                PublishDate = key.PublishDate,
+                UpdatedAt = updatedAt
+            };
+            _items[(key.ArtworkId, key.ChatId, key.PublishDate)] = item;
+        }
+
+        return item;
     }
 
     public Task<IReadOnlyList<QuizAnswerSummary>> GetQuizAnswersByChatAsync(

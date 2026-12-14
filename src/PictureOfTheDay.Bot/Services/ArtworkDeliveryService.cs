@@ -41,60 +41,44 @@ public sealed class ArtworkDeliveryService(
         await chatLock.WaitAsync(cancellationToken);
         try
         {
-            var history = await sentHistoryStore.GetOrCreateAsync(
-                artwork.Id,
-                chatId,
-                publishDate,
-                timeProvider.GetUtcNow(),
-                cancellationToken);
+            var key = new SentHistoryKey(artwork.Id, chatId, publishDate);
+            var state = await sentHistoryStore.GetDeliveryStateAsync(key, cancellationToken);
 
             var imagePath = catalog.GetImagePath(artwork);
 
             try
             {
-                if (forceResend || !history.IsPhotoSent)
+                if (forceResend || !state.IsPhotoSent)
                 {
                     await sender.SendPhotoAsync(chatId, imagePath, cancellationToken);
-                    history.IsPhotoSent = true;
-                    history.UpdatedAt = timeProvider.GetUtcNow();
-                    await sentHistoryStore.SaveAsync(history, cancellationToken);
+                    await sentHistoryStore.MarkPhotoSentAsync(key, timeProvider.GetUtcNow(), cancellationToken);
                 }
 
-                if (forceResend && (history.AuthorSelectedOptionId is not null || history.TitleSelectedOptionId is not null || history.IsDescriptionSent))
+                if (forceResend && state.HasAnswersOrDescription)
                 {
-                    history.AuthorSelectedOptionId = null;
-                    history.AuthorAnsweredAt = null;
-                    history.TitleSelectedOptionId = null;
-                    history.TitleAnsweredAt = null;
-                    history.IsDescriptionSent = false;
-                    history.UpdatedAt = timeProvider.GetUtcNow();
-                    await sentHistoryStore.SaveAsync(history, cancellationToken);
+                    await sentHistoryStore.ResetQuizStateAsync(key, timeProvider.GetUtcNow(), cancellationToken);
                 }
 
-                if (forceResend || !history.IsAuthorQuizSent)
+                if (forceResend || !state.IsAuthorQuizSent)
                 {
                     var pollId = await sender.SendQuizPollAsync(chatId, artwork.AuthorQuiz, cancellationToken);
-                    history.IsAuthorQuizSent = true;
-                    history.AuthorPollId = pollId;
-                    history.AuthorCorrectOptionId = artwork.AuthorQuiz.CorrectOptionId;
-                    history.AuthorSelectedOptionId = null;
-                    history.AuthorAnsweredAt = null;
-                    history.IsDescriptionSent = false;
-                    history.UpdatedAt = timeProvider.GetUtcNow();
-                    await sentHistoryStore.SaveAsync(history, cancellationToken);
+                    await sentHistoryStore.MarkAuthorQuizSentAsync(
+                        key,
+                        pollId,
+                        artwork.AuthorQuiz.CorrectOptionId,
+                        timeProvider.GetUtcNow(),
+                        cancellationToken);
                 }
 
-                if (forceResend || !history.IsTitleQuizSent)
+                if (forceResend || !state.IsTitleQuizSent)
                 {
                     var pollId = await sender.SendQuizPollAsync(chatId, artwork.TitleQuiz, cancellationToken);
-                    history.IsTitleQuizSent = true;
-                    history.TitlePollId = pollId;
-                    history.TitleCorrectOptionId = artwork.TitleQuiz.CorrectOptionId;
-                    history.TitleSelectedOptionId = null;
-                    history.TitleAnsweredAt = null;
-                    history.IsDescriptionSent = false;
-                    history.UpdatedAt = timeProvider.GetUtcNow();
-                    await sentHistoryStore.SaveAsync(history, cancellationToken);
+                    await sentHistoryStore.MarkTitleQuizSentAsync(
+                        key,
+                        pollId,
+                        artwork.TitleQuiz.CorrectOptionId,
+                        timeProvider.GetUtcNow(),
+                        cancellationToken);
                 }
             }
             catch (BotBlockedByUserException)
