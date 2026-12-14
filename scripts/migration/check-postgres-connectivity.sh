@@ -33,13 +33,13 @@ fi
 
 echo "=== 3. Host psql check (if installed) ==="
 if command -v psql >/dev/null 2>&1; then
-  psql "$PG_URL" -v ON_ERROR_STOP=1 -c "SELECT version(), current_database(), ssl_is_used();"
+  psql "$PG_URL" -v ON_ERROR_STOP=1 -c "SELECT version(), current_database(), (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS ssl_used;"
 else
   echo "psql not installed on host, skipping host psql check."
 fi
 
 echo "=== 4. Docker container psql + SSL check ==="
 docker run --rm postgres:17-alpine \
-  psql "$PG_URL" -v ON_ERROR_STOP=1 -c "SELECT version(), current_database(), ssl_is_used();"
+  psql "$PG_URL" -v ON_ERROR_STOP=1 -c "SELECT version(), current_database(), (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS ssl_used;"
 
 echo "Connectivity check passed."

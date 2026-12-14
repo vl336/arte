@@ -31,7 +31,10 @@ docker run --rm \
   python -c "
 import shutil, sqlite3, os
 shutil.copytree('/app/data', '/backup/raw/data', dirs_exist_ok=True)
-src = sqlite3.connect('/app/data/bot.db')
+src_path = '/backup/raw/data/bot.db'
+if not os.path.isfile(src_path):
+    raise FileNotFoundError(f'SQLite database not found at {src_path}')
+src = sqlite3.connect(src_path)
 dst = sqlite3.connect('/backup/bot.db.bak')
 src.backup(dst)
 dst.close()
