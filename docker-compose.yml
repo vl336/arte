@@ -1,10 +1,31 @@
 services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: picture-of-the-day-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-picture_of_the_day}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-picture_of_the_day}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   bot:
     build: .
     container_name: picture-of-the-day-bot
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       Bot__Token: ${BOT_TOKEN}
       Schedule__PublishTime: ${PUBLISH_TIME:-03:00}
-    volumes:
-      - ./data:/app/data
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-picture_of_the_day};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+
+volumes:
+  postgres_data:

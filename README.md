@@ -1,6 +1,6 @@
 # Picture of the Day — Telegram Bot
 
-Telegram-бот «Картина дня» на базе **C# (.NET 10)**, **Telegram.Bot**, **EF Core + SQLite** и **Docker** (по ADR-001).
+Telegram-бот «Картина дня» на базе **C# (.NET 10)**, **Telegram.Bot**, **EF Core + PostgreSQL** и **Docker** (по ADR-001).
 
 ## Формат ежедневного выпуска
 
@@ -9,7 +9,7 @@ Telegram-бот «Картина дня» на базе **C# (.NET 10)**, **Tele
 2. Викторина по автору (`sendPoll`, `type = Quiz`).
 3. Викторина по названию (`sendPoll`, `type = Quiz`).
 
-Прогресс доставки (`IsPhotoSent`, `IsAuthorQuizSent`, `IsTitleQuizSent`) сохраняется в SQLite после каждого шага. При сбое или перезапуске доотправляются только недостающие сообщения.
+Прогресс доставки (`IsPhotoSent`, `IsAuthorQuizSent`, `IsTitleQuizSent`) сохраняется в PostgreSQL после каждого шага. При сбое или перезапуске доотправляются только недостающие сообщения.
 
 ## Добавление контента
 
@@ -27,7 +27,7 @@ Telegram-бот «Картина дня» на базе **C# (.NET 10)**, **Tele
    ```bash
    docker compose up -d --build
    ```
-   Во время `docker build` автоматически выполняется валидация `dataset/dataset.json` и файлов в `dataset/images/`. База данных `bot.db` хранится в `./data` (volume `/app/data`).
+   Во время `docker build` автоматически выполняется валидация `dataset/dataset.json` и файлов в `dataset/images/`. Compose поднимает локальный контейнер `postgres:17-alpine` с volume `postgres_data` и передаёт `ConnectionStrings__DefaultConnection` в бота.
 
 ## Тесты
 

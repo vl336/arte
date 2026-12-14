@@ -10,9 +10,8 @@ internal sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbCon
 {
     public AppDbContext CreateDbContext(string[] args)
     {
-        Directory.CreateDirectory("data");
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
-        optionsBuilder.UseSqlite("Data Source=data/bot.db");
+        optionsBuilder.UseNpgsql("Host=localhost;Database=picture_of_the_day;Username=postgres;Password=postgres");
         return new AppDbContext(optionsBuilder.Options);
     }
 }

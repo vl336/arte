@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -25,18 +24,17 @@ public static class BotHostBuilder
 
         builder.Services.TryAddSingleton(TimeProvider.System);
 
-        var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=data/bot.db";
-        var sqliteBuilder = new SqliteConnectionStringBuilder(connectionString);
-        if (!string.IsNullOrWhiteSpace(sqliteBuilder.DataSource) && sqliteBuilder.DataSource != ":memory:")
+        var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
         {
-            var dbDirectory = Path.GetDirectoryName(Path.GetFullPath(sqliteBuilder.DataSource));
-            if (!string.IsNullOrEmpty(dbDirectory))
-            {
-                Directory.CreateDirectory(dbDirectory);
-            }
+            throw new InvalidOperationException(
+                "Database connection string is not configured. Set ConnectionStrings:DefaultConnection or ConnectionStrings__DefaultConnection environment variable.");
         }
 
-        builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+        builder.Services.AddDbContext<AppDbContext>(options =>
+            options.UseNpgsql(
+                connectionString,
+                npgsql => npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null)));
 
         builder.Services.TryAddSingleton<IContentCatalog, ContentCatalog>();
 
@@ -76,10 +74,5 @@ public static class BotHostBuilder
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.MigrateAsync(cancellationToken);
-
-        if (db.Database.IsSqlite())
-        {
-            await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
-        }
     }
 }
