@@ -16,29 +16,34 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
     private static readonly TimeSpan DefaultCheckInterval = TimeSpan.FromMinutes(5);
     private static long _nextChatId = 10_000;
 
+    private readonly PostgresContainerFixture _postgres;
     private readonly bool _useRealDataset;
     private readonly string _publishTime;
     private readonly string _tempDirectory;
+    private readonly string _databaseName;
     private readonly ObservableTimeProvider _observableTimeProvider;
+    private string? _connectionString;
     private IHost? _host;
     private HttpClient? _httpClient;
 
-    public BotTestApp() : this(useRealDataset: false, publishTime: "06:00")
+    public BotTestApp(PostgresContainerFixture postgres) : this(postgres, useRealDataset: false, publishTime: "06:00")
     {
     }
 
-    private BotTestApp(bool useRealDataset, string publishTime)
+    private BotTestApp(PostgresContainerFixture postgres, bool useRealDataset, string publishTime)
     {
+        _postgres = postgres;
         _useRealDataset = useRealDataset;
         _publishTime = publishTime;
         _tempDirectory = Path.Combine(Path.GetTempPath(), $"potd-it-{Guid.NewGuid():N}");
+        _databaseName = $"potd_it_{Guid.NewGuid():N}";
         TimeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 5, 55, 0, TimeSpan.Zero));
         _observableTimeProvider = new ObservableTimeProvider(TimeProvider, DefaultCheckInterval);
         Telegram = new FakeTelegramApiHandler();
     }
 
-    public static BotTestApp WithRealDataset() => new(useRealDataset: true, publishTime: "06:00");
-    public static BotTestApp WithPublishTime(string publishTime) => new(useRealDataset: false, publishTime: publishTime);
+    public static BotTestApp WithRealDataset(PostgresContainerFixture postgres) => new(postgres, useRealDataset: true, publishTime: "06:00");
+    public static BotTestApp WithPublishTime(PostgresContainerFixture postgres, string publishTime) => new(postgres, useRealDataset: false, publishTime: publishTime);
 
     public FakeTimeProvider TimeProvider { get; }
     public FakeTelegramApiHandler Telegram { get; }
@@ -49,7 +54,7 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
     public async Task InitializeAsync()
     {
         Directory.CreateDirectory(_tempDirectory);
-        var dbPath = Path.Combine(_tempDirectory, "bot.db");
+        _connectionString = await _postgres.CreateDatabaseAsync(_databaseName);
         var (datasetJsonPath, datasetDirectory) = _useRealDataset
             ? ResolveRealDatasetPaths()
             : CreateTestDataset(_tempDirectory);
@@ -61,7 +66,7 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
         {
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = $"Data Source={dbPath};Pooling=False",
+                ["ConnectionStrings:DefaultConnection"] = _connectionString,
                 ["Bot:Token"] = "123456:TEST_TOKEN",
                 ["Schedule:PublishTime"] = _publishTime,
                 ["Schedule:CheckInterval"] = DefaultCheckInterval.ToString(),
@@ -101,6 +106,8 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
         {
             Directory.Delete(_tempDirectory, recursive: true);
         }
+
+        await _postgres.DropDatabaseAsync(_databaseName, _connectionString);
     }
 
     ValueTask IAsyncDisposable.DisposeAsync() => new(DisposeAsync());

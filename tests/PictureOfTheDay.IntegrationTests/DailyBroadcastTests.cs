@@ -3,9 +3,10 @@ using PictureOfTheDay.IntegrationTests.Infrastructure;
 
 namespace PictureOfTheDay.IntegrationTests;
 
-public sealed class DailyBroadcastTests : IAsyncLifetime
+[Collection(PostgresCollection.Name)]
+public sealed class DailyBroadcastTests(PostgresContainerFixture postgres) : IAsyncLifetime
 {
-    private readonly BotTestApp _app = new();
+    private readonly BotTestApp _app = new(postgres);
 
     public Task InitializeAsync() => _app.InitializeAsync();
     public Task DisposeAsync() => _app.DisposeAsync();
@@ -13,7 +14,7 @@ public sealed class DailyBroadcastTests : IAsyncLifetime
     [Fact]
     public async Task Broadcast_BeforePublishTime_DoesNotSendAnything()
     {
-        await using var app = BotTestApp.WithPublishTime("06:10");
+        await using var app = BotTestApp.WithPublishTime(postgres, "06:10");
         await app.InitializeAsync();
         var subscriber = await app.Given.Subscriber().Active().CreateAsync();
 

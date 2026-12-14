@@ -80,9 +80,10 @@ jobs:
     needs: build-and-publish
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy container with BOT_TOKEN from GitHub Secrets
+      - name: Deploy container with secrets from GitHub Secrets
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          DATABASE_CONNECTION_STRING: ${{ secrets.DATABASE_CONNECTION_STRING }}
           IMAGE: ghcr.io/${{ needs.build-and-publish.outputs.image_name }}:${{ needs.build-and-publish.outputs.version }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -93,6 +94,10 @@ jobs:
           if [ -z "$DEPLOY_HOST" ]; then
             echo "DEPLOY_HOST secret is not set, skipping deploy."
             exit 0
+          fi
+          if [ -z "$DATABASE_CONNECTION_STRING" ]; then
+            echo "DATABASE_CONNECTION_STRING secret is not set, aborting deploy."
+            exit 1
           fi
           ASKPASS_SCRIPT=$(mktemp)
           trap 'rm -f "$ASKPASS_SCRIPT"' EXIT
@@ -106,6 +111,6 @@ jobs:
             docker rm -f picture-of-the-day-bot || true
             docker run -d --name picture-of-the-day-bot --restart unless-stopped \
               -e BOT_TOKEN="${BOT_TOKEN}" \
-              -v picture_of_the_day_data:/app/data \
+              -e ConnectionStrings__DefaultConnection="${DATABASE_CONNECTION_STRING}" \
               "${IMAGE}"
           EOF

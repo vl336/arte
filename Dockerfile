@@ -28,8 +28,4 @@ WORKDIR /app
 COPY --from=build /app/publish ./
 COPY --from=build /src/dataset ./dataset
 
-RUN mkdir -p /app/data
-
-ENV ConnectionStrings__DefaultConnection="Data Source=/app/data/bot.db"
-
 ENTRYPOINT ["dotnet", "PictureOfTheDay.Bot.dll"]

@@ -2,9 +2,10 @@ using PictureOfTheDay.IntegrationTests.Infrastructure;
 
 namespace PictureOfTheDay.IntegrationTests;
 
-public sealed class QuizAndStatsTests : IAsyncLifetime
+[Collection(PostgresCollection.Name)]
+public sealed class QuizAndStatsTests(PostgresContainerFixture postgres) : IAsyncLifetime
 {
-    private readonly BotTestApp _app = new();
+    private readonly BotTestApp _app = new(postgres);
 
     public Task InitializeAsync() => _app.InitializeAsync();
     public Task DisposeAsync() => _app.DisposeAsync();
