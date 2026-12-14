@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-using Microsoft.EntityFrameworkCore;
-using PictureOfTheDay.Bot.Data;
-using PictureOfTheDay.Bot.Data.Entities;
+using PictureOfTheDay.Bot.Data.Stores;
 using PictureOfTheDay.Core.Content;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
@@ -11,7 +9,8 @@ using Telegram.Bot.Types.Enums;
 namespace PictureOfTheDay.Bot.Services;
 
 public sealed class TelegramUpdateHandler(
-    IServiceScopeFactory scopeFactory,
+    ISubscriberStore subscriberStore,
+    ISentHistoryStore sentHistoryStore,
     ITelegramSender sender,
     IContentCatalog catalog,
     IArtworkDeliveryService deliveryService,
@@ -99,31 +98,15 @@ public sealed class TelegramUpdateHandler(
 
     private async Task HandleStartAsync(long chatId, CancellationToken cancellationToken)
     {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        var subscriber = await db.Subscribers
-            .FirstOrDefaultAsync(s => s.ChatId == chatId, cancellationToken);
-
-        var now = timeProvider.GetUtcNow();
-        if (subscriber is null)
+        var result = await subscriberStore.SubscribeAsync(chatId, timeProvider.GetUtcNow(), cancellationToken);
+        switch (result)
         {
-            subscriber = new Subscriber
-            {
-                ChatId = chatId,
-                SubscribedAt = now,
-                IsActive = true
-            };
-            db.Subscribers.Add(subscriber);
-            await db.SaveChangesAsync(cancellationToken);
-            logger.LogInformation("New subscriber {ChatId} added.", chatId);
-        }
-        else if (!subscriber.IsActive)
-        {
-            subscriber.IsActive = true;
-            subscriber.SubscribedAt = now;
-            await db.SaveChangesAsync(cancellationToken);
-            logger.LogInformation("Subscriber {ChatId} reactivated.", chatId);
+            case SubscriptionChangeResult.Created:
+                logger.LogInformation("New subscriber {ChatId} added.", chatId);
+                break;
+            case SubscriptionChangeResult.Reactivated:
+                logger.LogInformation("Subscriber {ChatId} reactivated.", chatId);
+                break;
         }
 
         await TrySendTextAsync(
@@ -134,16 +117,8 @@ public sealed class TelegramUpdateHandler(
 
     private async Task HandleStopAsync(long chatId, CancellationToken cancellationToken)
     {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        var subscriber = await db.Subscribers
-            .FirstOrDefaultAsync(s => s.ChatId == chatId, cancellationToken);
-
-        if (subscriber is not null && subscriber.IsActive)
+        if (await subscriberStore.UnsubscribeAsync(chatId, cancellationToken))
         {
-            subscriber.IsActive = false;
-            await db.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Subscriber {ChatId} unsubscribed.", chatId);
         }
 
@@ -155,13 +130,7 @@ public sealed class TelegramUpdateHandler(
 
     private async Task HandleStatusAsync(long chatId, CancellationToken cancellationToken)
     {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        var isActive = await db.Subscribers
-            .Where(s => s.ChatId == chatId)
-            .Select(s => s.IsActive)
-            .FirstOrDefaultAsync(cancellationToken);
+        var isActive = await subscriberStore.IsActiveAsync(chatId, cancellationToken);
 
         var statusText = isActive
             ? "Подписка активна. Чтобы отписаться, отправьте /stop."
@@ -172,20 +141,7 @@ public sealed class TelegramUpdateHandler(
 
     private async Task HandleStatsAsync(long chatId, CancellationToken cancellationToken)
     {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        var rows = await db.SentHistory
-            .AsNoTracking()
-            .Where(h => h.ChatId == chatId)
-            .Select(h => new
-            {
-                h.AuthorSelectedOptionId,
-                h.AuthorCorrectOptionId,
-                h.TitleSelectedOptionId,
-                h.TitleCorrectOptionId
-            })
-            .ToListAsync(cancellationToken);
+        var rows = await sentHistoryStore.GetQuizAnswersByChatAsync(chatId, cancellationToken);
 
         var answeredCount = 0;
         var correctCount = 0;
@@ -291,15 +247,7 @@ public sealed class TelegramUpdateHandler(
         catch (BotBlockedByUserException)
         {
             logger.LogWarning("User {ChatId} blocked the bot while sending text. Deactivating if subscribed.", chatId);
-            await using var scope = scopeFactory.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var subscriber = await db.Subscribers
-                .FirstOrDefaultAsync(s => s.ChatId == chatId, cancellationToken);
-            if (subscriber is not null && subscriber.IsActive)
-            {
-                subscriber.IsActive = false;
-                await db.SaveChangesAsync(cancellationToken);
-            }
+            await subscriberStore.UnsubscribeAsync(chatId, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -318,79 +266,25 @@ public sealed class TelegramUpdateHandler(
             return;
         }
 
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
         var selectedOptionId = pollAnswer.OptionIds[0];
         var now = timeProvider.GetUtcNow();
 
-        var authorUpdated = await db.SentHistory
-            .Where(h => h.AuthorPollId == pollAnswer.PollId && h.AuthorSelectedOptionId == null)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(h => h.AuthorSelectedOptionId, selectedOptionId)
-                    .SetProperty(h => h.AuthorAnsweredAt, now)
-                    .SetProperty(h => h.UpdatedAt, now),
-                cancellationToken);
-
-        if (authorUpdated == 0)
+        if (!await sentHistoryStore.TryRecordPollAnswerAsync(pollAnswer.PollId, selectedOptionId, now, cancellationToken))
         {
-            var titleUpdated = await db.SentHistory
-                .Where(h => h.TitlePollId == pollAnswer.PollId && h.TitleSelectedOptionId == null)
-                .ExecuteUpdateAsync(
-                    setters => setters
-                        .SetProperty(h => h.TitleSelectedOptionId, selectedOptionId)
-                        .SetProperty(h => h.TitleAnsweredAt, now)
-                        .SetProperty(h => h.UpdatedAt, now),
-                    cancellationToken);
-
-            if (titleUpdated == 0)
-            {
-                logger.LogDebug("PollAnswer for PollId {PollId} did not match an unanswered poll.", pollAnswer.PollId);
-                return;
-            }
+            logger.LogDebug("PollAnswer for PollId {PollId} did not match an unanswered poll.", pollAnswer.PollId);
+            return;
         }
 
-        await TrySendArtworkDescriptionIfCompletedAsync(db, pollAnswer.PollId, now, cancellationToken);
+        await TrySendArtworkDescriptionIfCompletedAsync(pollAnswer.PollId, now, cancellationToken);
     }
 
     private async Task TrySendArtworkDescriptionIfCompletedAsync(
-        AppDbContext db,
         string pollId,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var completed = await db.SentHistory
-            .AsNoTracking()
-            .Where(h =>
-                (h.AuthorPollId == pollId || h.TitlePollId == pollId) &&
-                h.AuthorSelectedOptionId != null &&
-                h.TitleSelectedOptionId != null &&
-                !h.IsDescriptionSent)
-            .OrderByDescending(h => h.PublishDate)
-            .Select(h => new { h.ArtworkId, h.ChatId, h.PublishDate })
-            .FirstOrDefaultAsync(cancellationToken);
-
+        var completed = await sentHistoryStore.TryClaimCompletedDescriptionAsync(pollId, now, cancellationToken);
         if (completed is null)
-        {
-            return;
-        }
-
-        var claimed = await db.SentHistory
-            .Where(h =>
-                h.ArtworkId == completed.ArtworkId &&
-                h.ChatId == completed.ChatId &&
-                h.PublishDate == completed.PublishDate &&
-                h.AuthorSelectedOptionId != null &&
-                h.TitleSelectedOptionId != null &&
-                !h.IsDescriptionSent)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(h => h.IsDescriptionSent, true)
-                    .SetProperty(h => h.UpdatedAt, now),
-                cancellationToken);
-
-        if (claimed == 0)
         {
             return;
         }
@@ -417,14 +311,7 @@ public sealed class TelegramUpdateHandler(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Failed to send artwork description to {ChatId}; resetting IsDescriptionSent.", completed.ChatId);
-            await db.SentHistory
-                .Where(h =>
-                    h.ArtworkId == completed.ArtworkId &&
-                    h.ChatId == completed.ChatId &&
-                    h.PublishDate == completed.PublishDate)
-                .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(h => h.IsDescriptionSent, false),
-                    CancellationToken.None);
+            await sentHistoryStore.ResetDescriptionSentAsync(completed, CancellationToken.None);
         }
     }
 }

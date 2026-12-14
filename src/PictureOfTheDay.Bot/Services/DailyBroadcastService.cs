@@ -1,8 +1,6 @@
 using System.Globalization;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using PictureOfTheDay.Bot.Data;
-using PictureOfTheDay.Bot.Data.Entities;
+using PictureOfTheDay.Bot.Data.Stores;
 using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Core.Content;
 
@@ -14,7 +12,7 @@ namespace PictureOfTheDay.Bot.Services;
 /// </summary>
 public sealed class DailyBroadcastService : BackgroundService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ISubscriberStore _subscriberStore;
     private readonly IContentCatalog _catalog;
     private readonly IArtworkDeliveryService _deliveryService;
     private readonly TimeProvider _timeProvider;
@@ -23,14 +21,14 @@ public sealed class DailyBroadcastService : BackgroundService
     private readonly ILogger<DailyBroadcastService> _logger;
 
     public DailyBroadcastService(
-        IServiceScopeFactory scopeFactory,
+        ISubscriberStore subscriberStore,
         IContentCatalog catalog,
         IArtworkDeliveryService deliveryService,
         TimeProvider timeProvider,
         IOptions<ScheduleOptions> options,
         ILogger<DailyBroadcastService> logger)
     {
-        _scopeFactory = scopeFactory;
+        _subscriberStore = subscriberStore;
         _catalog = catalog;
         _deliveryService = deliveryService;
         _timeProvider = timeProvider;
@@ -94,23 +92,7 @@ public sealed class DailyBroadcastService : BackgroundService
             return;
         }
 
-        List<long> pendingChatIds;
-        await using (var scope = _scopeFactory.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-            // Active subscribers with either no SentHistory for today's artwork/date
-            // or incomplete delivery (!IsPhotoSent || !IsAuthorQuizSent || !IsTitleQuizSent).
-            pendingChatIds = await (
-                from s in db.Subscribers
-                where s.IsActive
-                join h in db.SentHistory.Where(x => x.ArtworkId == artwork.Id && x.PublishDate == today)
-                    on s.ChatId equals h.ChatId into historyGroup
-                from h in historyGroup.DefaultIfEmpty()
-                where h == null || !h.IsPhotoSent || !h.IsAuthorQuizSent || !h.IsTitleQuizSent
-                select s.ChatId
-            ).ToListAsync(cancellationToken);
-        }
+        var pendingChatIds = await _subscriberStore.GetPendingChatIdsAsync(artwork.Id, today, cancellationToken);
 
         if (pendingChatIds.Count == 0)
         {

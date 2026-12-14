@@ -1,24 +1,22 @@
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using PictureOfTheDay.Bot.Data;
 using PictureOfTheDay.Bot.Data.Entities;
 using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Bot.Services;
 using PictureOfTheDay.Core.Content;
 using PictureOfTheDay.Core.Models;
+using PictureOfTheDay.Tests.Fakes;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
 namespace PictureOfTheDay.Tests;
 
-public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
+public sealed class TelegramUpdateHandlerTests
 {
-    private readonly SqliteConnection _connection;
-    private readonly ServiceProvider _serviceProvider;
+    private readonly InMemorySentHistoryStore _sentHistoryStore;
+    private readonly InMemorySubscriberStore _subscriberStore;
+    private readonly InMemoryMessageLogStore _messageLogStore;
     private readonly FakeTimeProvider _timeProvider;
     private readonly RecordingSender _sender;
     private readonly FakeContentCatalog _catalog;
@@ -27,50 +25,35 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
 
     public TelegramUpdateHandlerTests()
     {
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
-
+        _sentHistoryStore = new InMemorySentHistoryStore();
+        _subscriberStore = new InMemorySubscriberStore(_sentHistoryStore);
+        _messageLogStore = new InMemoryMessageLogStore();
         _timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 5, 0, 0, TimeSpan.Zero));
         _sender = new RecordingSender();
         _catalog = new FakeContentCatalog();
 
-        var services = new ServiceCollection();
-        services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-        _serviceProvider = services.BuildServiceProvider();
-
         _deliveryService = new ArtworkDeliveryService(
-            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _sentHistoryStore,
+            _subscriberStore,
             _catalog,
             _sender,
             _timeProvider,
             NullLogger<ArtworkDeliveryService>.Instance);
 
         var messageLogService = new MessageLogService(
-            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _messageLogStore,
             _timeProvider,
             NullLogger<MessageLogService>.Instance);
 
         _handler = new TelegramUpdateHandler(
-            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _subscriberStore,
+            _sentHistoryStore,
             _sender,
             _catalog,
             _deliveryService,
             messageLogService,
             _timeProvider,
             NullLogger<TelegramUpdateHandler>.Instance);
-    }
-
-    public async Task InitializeAsync()
-    {
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.EnsureCreatedAsync();
-    }
-
-    public async Task DisposeAsync()
-    {
-        await _serviceProvider.DisposeAsync();
-        await _connection.DisposeAsync();
     }
 
     [Fact]
@@ -80,31 +63,16 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
 
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(555, "/start"), CancellationToken.None);
 
-        await using (var scope = _serviceProvider.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var sub = await db.Subscribers.SingleAsync(s => s.ChatId == 555);
-            Assert.True(sub.IsActive);
-        }
+        Assert.True(_subscriberStore.Subscribers[555].IsActive);
 
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(555, "/stop"), CancellationToken.None);
 
-        await using (var scope = _serviceProvider.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var sub = await db.Subscribers.SingleAsync(s => s.ChatId == 555);
-            Assert.False(sub.IsActive);
-        }
+        Assert.False(_subscriberStore.Subscribers[555].IsActive);
 
         // Reactivate via /start
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(555, "/start"), CancellationToken.None);
 
-        await using (var scope = _serviceProvider.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var sub = await db.Subscribers.SingleAsync(s => s.ChatId == 555);
-            Assert.True(sub.IsActive);
-        }
+        Assert.True(_subscriberStore.Subscribers[555].IsActive);
 
         Assert.Equal(3, _sender.Messages.Count);
         Assert.Contains("/daily", _sender.Messages[0].Text);
@@ -141,9 +109,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         Assert.Equal("poll:777:author?", _sender.SentEvents[1]);
         Assert.Equal("poll:777:title?", _sender.SentEvents[2]);
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var history = await db.SentHistory.SingleAsync(h => h.ChatId == 777);
+        var history = Assert.Single(_sentHistoryStore.Items, h => h.ChatId == 777);
         Assert.True(history.IsPhotoSent);
         Assert.True(history.IsAuthorQuizSent);
         Assert.True(history.IsTitleQuizSent);
@@ -174,7 +140,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             CheckInterval = TimeSpan.FromMinutes(5)
         });
         var broadcastService = new DailyBroadcastService(
-            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            _subscriberStore,
             _catalog,
             _deliveryService,
             _timeProvider,
@@ -208,9 +174,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
 
         Assert.Equal(6, _sender.SentEvents.Count);
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var history = await db.SentHistory.SingleAsync(h => h.ChatId == 999);
+        var history = Assert.Single(_sentHistoryStore.Items, h => h.ChatId == 999);
         Assert.True(history.IsPhotoSent);
         Assert.True(history.IsAuthorQuizSent);
         Assert.True(history.IsTitleQuizSent);
@@ -250,9 +214,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
 
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(1212, "/daily"), CancellationToken.None);
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var sub = await db.Subscribers.SingleAsync(s => s.ChatId == 1212);
+        var sub = _subscriberStore.Subscribers[1212];
         Assert.False(sub.IsActive);
     }
 
@@ -326,25 +288,20 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     {
         ITelegramBotClient? dummyClient = null;
         var initialTime = _timeProvider.GetUtcNow();
-        await using (var scope = _serviceProvider.CreateAsyncScope())
+        _sentHistoryStore.AddOrUpdate(new SentHistory
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
-            {
-                ArtworkId = "42",
-                ChatId = 777,
-                PublishDate = new DateOnly(2026, 12, 2),
-                IsPhotoSent = true,
-                IsAuthorQuizSent = true,
-                IsTitleQuizSent = true,
-                AuthorPollId = "poll-author-777",
-                AuthorCorrectOptionId = 2,
-                TitlePollId = "poll-title-777",
-                TitleCorrectOptionId = 1,
-                UpdatedAt = initialTime
-            });
-            await db.SaveChangesAsync();
-        }
+            ArtworkId = "42",
+            ChatId = 777,
+            PublishDate = new DateOnly(2026, 12, 2),
+            IsPhotoSent = true,
+            IsAuthorQuizSent = true,
+            IsTitleQuizSent = true,
+            AuthorPollId = "poll-author-777",
+            AuthorCorrectOptionId = 2,
+            TitlePollId = "poll-title-777",
+            TitleCorrectOptionId = 1,
+            UpdatedAt = initialTime
+        });
 
         // Correct author answer
         var authorAnsweredAt = _timeProvider.GetUtcNow();
@@ -399,18 +356,14 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             }
         }, CancellationToken.None);
 
-        await using (var scope = _serviceProvider.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var history = await db.SentHistory.SingleAsync();
-            Assert.Equal(2, history.AuthorSelectedOptionId);
-            Assert.Equal(history.AuthorCorrectOptionId, history.AuthorSelectedOptionId);
-            Assert.Equal(authorAnsweredAt, history.AuthorAnsweredAt);
-            Assert.Equal(0, history.TitleSelectedOptionId);
-            Assert.NotEqual(history.TitleCorrectOptionId, history.TitleSelectedOptionId);
-            Assert.Equal(titleAnsweredAt, history.TitleAnsweredAt);
-            Assert.Equal(titleAnsweredAt, history.UpdatedAt);
-        }
+        var history = Assert.Single(_sentHistoryStore.Items);
+        Assert.Equal(2, history.AuthorSelectedOptionId);
+        Assert.Equal(history.AuthorCorrectOptionId, history.AuthorSelectedOptionId);
+        Assert.Equal(authorAnsweredAt, history.AuthorAnsweredAt);
+        Assert.Equal(0, history.TitleSelectedOptionId);
+        Assert.NotEqual(history.TitleCorrectOptionId, history.TitleSelectedOptionId);
+        Assert.Equal(titleAnsweredAt, history.TitleAnsweredAt);
+        Assert.Equal(titleAnsweredAt, history.UpdatedAt);
     }
 
     [Fact]
@@ -432,25 +385,20 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             Countries = ["Нидерланды"]
         });
 
-        await using (var scope = _serviceProvider.CreateAsyncScope())
+        _sentHistoryStore.AddOrUpdate(new SentHistory
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
-            {
-                ArtworkId = "42",
-                ChatId = 888,
-                PublishDate = new DateOnly(2026, 12, 2),
-                IsPhotoSent = true,
-                IsAuthorQuizSent = true,
-                IsTitleQuizSent = true,
-                AuthorPollId = "poll-author-888",
-                AuthorCorrectOptionId = 0,
-                TitlePollId = "poll-title-888",
-                TitleCorrectOptionId = 1,
-                UpdatedAt = initialTime
-            });
-            await db.SaveChangesAsync();
-        }
+            ArtworkId = "42",
+            ChatId = 888,
+            PublishDate = new DateOnly(2026, 12, 2),
+            IsPhotoSent = true,
+            IsAuthorQuizSent = true,
+            IsTitleQuizSent = true,
+            AuthorPollId = "poll-author-888",
+            AuthorCorrectOptionId = 0,
+            TitlePollId = "poll-title-888",
+            TitleCorrectOptionId = 1,
+            UpdatedAt = initialTime
+        });
 
         // Answer title poll first -> no description yet
         await _handler.HandleUpdateAsync(dummyClient!, new Update
@@ -483,12 +431,8 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
 
         Assert.Single(_sender.Messages);
 
-        await using (var scope = _serviceProvider.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var history = await db.SentHistory.SingleAsync();
-            Assert.True(history.IsDescriptionSent);
-        }
+        var history = Assert.Single(_sentHistoryStore.Items);
+        Assert.True(history.IsDescriptionSent);
     }
 
     [Fact]
@@ -503,26 +447,21 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             Description = "Описание."
         });
 
-        await using (var scope = _serviceProvider.CreateAsyncScope())
+        _sentHistoryStore.AddOrUpdate(new SentHistory
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
-            {
-                ArtworkId = "42",
-                ChatId = 999,
-                PublishDate = new DateOnly(2026, 12, 2),
-                IsPhotoSent = true,
-                IsAuthorQuizSent = true,
-                IsTitleQuizSent = true,
-                AuthorPollId = "poll-author-999",
-                AuthorCorrectOptionId = 0,
-                AuthorSelectedOptionId = 0,
-                TitlePollId = "poll-title-999",
-                TitleCorrectOptionId = 1,
-                UpdatedAt = _timeProvider.GetUtcNow()
-            });
-            await db.SaveChangesAsync();
-        }
+            ArtworkId = "42",
+            ChatId = 999,
+            PublishDate = new DateOnly(2026, 12, 2),
+            IsPhotoSent = true,
+            IsAuthorQuizSent = true,
+            IsTitleQuizSent = true,
+            AuthorPollId = "poll-author-999",
+            AuthorCorrectOptionId = 0,
+            AuthorSelectedOptionId = 0,
+            TitlePollId = "poll-title-999",
+            TitleCorrectOptionId = 1,
+            UpdatedAt = _timeProvider.GetUtcNow()
+        });
 
         _sender.ThrowOnSend = true;
         await _handler.HandleUpdateAsync(dummyClient!, new Update
@@ -531,12 +470,8 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         }, CancellationToken.None);
 
         Assert.Empty(_sender.Messages);
-        await using (var scope = _serviceProvider.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var history = await db.SentHistory.SingleAsync();
-            Assert.False(history.IsDescriptionSent);
-        }
+        var history = Assert.Single(_sentHistoryStore.Items);
+        Assert.False(history.IsDescriptionSent);
     }
 
     [Fact]
@@ -548,25 +483,20 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(500, "/stats"), CancellationToken.None);
 
         // SentHistory row with unanswered polls
-        await using (var scope = _serviceProvider.CreateAsyncScope())
+        _sentHistoryStore.AddOrUpdate(new SentHistory
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
-            {
-                ArtworkId = "1",
-                ChatId = 500,
-                PublishDate = new DateOnly(2026, 12, 2),
-                IsPhotoSent = true,
-                IsAuthorQuizSent = true,
-                IsTitleQuizSent = true,
-                AuthorPollId = "poll-a",
-                AuthorCorrectOptionId = 1,
-                TitlePollId = "poll-t",
-                TitleCorrectOptionId = 2,
-                UpdatedAt = _timeProvider.GetUtcNow()
-            });
-            await db.SaveChangesAsync();
-        }
+            ArtworkId = "1",
+            ChatId = 500,
+            PublishDate = new DateOnly(2026, 12, 2),
+            IsPhotoSent = true,
+            IsAuthorQuizSent = true,
+            IsTitleQuizSent = true,
+            AuthorPollId = "poll-a",
+            AuthorCorrectOptionId = 1,
+            TitlePollId = "poll-t",
+            TitleCorrectOptionId = 2,
+            UpdatedAt = _timeProvider.GetUtcNow()
+        });
 
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(500, "/stats"), CancellationToken.None);
 
@@ -584,46 +514,40 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         ITelegramBotClient? dummyClient = null;
         var now = _timeProvider.GetUtcNow();
 
-        await using (var scope = _serviceProvider.CreateAsyncScope())
+        // User 600: 2 correct (author + title)
+        _sentHistoryStore.AddOrUpdate(new SentHistory
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.SentHistory.AddRange(
-                // User 600: 2 correct (author + title)
-                new PictureOfTheDay.Bot.Data.Entities.SentHistory
-                {
-                    ArtworkId = "1",
-                    ChatId = 600,
-                    PublishDate = new DateOnly(2026, 12, 1),
-                    AuthorCorrectOptionId = 1,
-                    AuthorSelectedOptionId = 1,
-                    TitleCorrectOptionId = 2,
-                    TitleSelectedOptionId = 2,
-                    UpdatedAt = now
-                },
-                // User 600: 1 wrong (author), title unanswered
-                new PictureOfTheDay.Bot.Data.Entities.SentHistory
-                {
-                    ArtworkId = "2",
-                    ChatId = 600,
-                    PublishDate = new DateOnly(2026, 12, 2),
-                    AuthorCorrectOptionId = 0,
-                    AuthorSelectedOptionId = 3,
-                    TitleCorrectOptionId = 1,
-                    TitleSelectedOptionId = null,
-                    UpdatedAt = now
-                },
-                // Different user 601: must not affect user 600 stats
-                new PictureOfTheDay.Bot.Data.Entities.SentHistory
-                {
-                    ArtworkId = "1",
-                    ChatId = 601,
-                    PublishDate = new DateOnly(2026, 12, 1),
-                    AuthorCorrectOptionId = 0,
-                    AuthorSelectedOptionId = 0,
-                    UpdatedAt = now
-                });
-            await db.SaveChangesAsync();
-        }
+            ArtworkId = "1",
+            ChatId = 600,
+            PublishDate = new DateOnly(2026, 12, 1),
+            AuthorCorrectOptionId = 1,
+            AuthorSelectedOptionId = 1,
+            TitleCorrectOptionId = 2,
+            TitleSelectedOptionId = 2,
+            UpdatedAt = now
+        });
+        // User 600: 1 wrong (author), title unanswered
+        _sentHistoryStore.AddOrUpdate(new SentHistory
+        {
+            ArtworkId = "2",
+            ChatId = 600,
+            PublishDate = new DateOnly(2026, 12, 2),
+            AuthorCorrectOptionId = 0,
+            AuthorSelectedOptionId = 3,
+            TitleCorrectOptionId = 1,
+            TitleSelectedOptionId = null,
+            UpdatedAt = now
+        });
+        // Different user 601: must not affect user 600 stats
+        _sentHistoryStore.AddOrUpdate(new SentHistory
+        {
+            ArtworkId = "1",
+            ChatId = 601,
+            PublishDate = new DateOnly(2026, 12, 1),
+            AuthorCorrectOptionId = 0,
+            AuthorSelectedOptionId = 0,
+            UpdatedAt = now
+        });
 
         await _handler.HandleUpdateAsync(dummyClient!, CreatePrivateMessage(600, "/stats"), CancellationToken.None);
 
@@ -639,25 +563,20 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         ITelegramBotClient? dummyClient = null;
         var now = _timeProvider.GetUtcNow();
 
-        await using (var scope = _serviceProvider.CreateAsyncScope())
+        _sentHistoryStore.AddOrUpdate(new SentHistory
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.SentHistory.Add(new PictureOfTheDay.Bot.Data.Entities.SentHistory
-            {
-                ArtworkId = "10",
-                ChatId = 700,
-                PublishDate = new DateOnly(2026, 12, 2),
-                IsPhotoSent = true,
-                IsAuthorQuizSent = true,
-                IsTitleQuizSent = true,
-                AuthorPollId = "stats-poll-author",
-                AuthorCorrectOptionId = 1,
-                TitlePollId = "stats-poll-title",
-                TitleCorrectOptionId = 2,
-                UpdatedAt = now
-            });
-            await db.SaveChangesAsync();
-        }
+            ArtworkId = "10",
+            ChatId = 700,
+            PublishDate = new DateOnly(2026, 12, 2),
+            IsPhotoSent = true,
+            IsAuthorQuizSent = true,
+            IsTitleQuizSent = true,
+            AuthorPollId = "stats-poll-author",
+            AuthorCorrectOptionId = 1,
+            TitlePollId = "stats-poll-title",
+            TitleCorrectOptionId = 2,
+            UpdatedAt = now
+        });
 
         await _handler.HandleUpdateAsync(dummyClient!, new Update
         {
@@ -738,9 +657,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         await _handler.HandleUpdateAsync(null!, plainTextUpdate, CancellationToken.None);
         await _handler.HandleUpdateAsync(null!, nonTextUpdate, CancellationToken.None);
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var logs = await db.MessageLogs.OrderBy(x => x.Id).ToListAsync();
+        var logs = _messageLogStore.Logs;
 
         Assert.Equal(3, logs.Count);
 
@@ -785,9 +702,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
 
         await _handler.HandleUpdateAsync(null!, groupUpdate, CancellationToken.None);
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.Empty(await db.MessageLogs.ToListAsync());
+        Assert.Empty(_messageLogStore.Logs);
     }
 
     [Fact]
@@ -818,9 +733,7 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
         await _handler.HandleUpdateAsync(null!, botCommandUpdate, CancellationToken.None);
         await _handler.HandleUpdateAsync(null!, bareSlashUpdate, CancellationToken.None);
 
-        await using var scope = _serviceProvider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var logs = await db.MessageLogs.Where(x => x.ChatId == 555).OrderBy(x => x.Id).ToListAsync();
+        var logs = _messageLogStore.Logs.Where(x => x.ChatId == 555).ToList();
 
         Assert.Equal(2, logs.Count);
         Assert.Equal("/help", logs[0].Command);
@@ -829,17 +742,15 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task MessageLogService_WhenDatabaseFails_DoesNotThrow()
+    public async Task MessageLogService_WhenStoreFails_DoesNotThrow()
     {
-        using var uninitializedConnection = new SqliteConnection("DataSource=:memory:");
-        uninitializedConnection.Open();
-
-        var services = new ServiceCollection();
-        services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(uninitializedConnection));
-        await using var provider = services.BuildServiceProvider();
+        var failingStore = new InMemoryMessageLogStore
+        {
+            ExceptionToThrow = new InvalidOperationException("Simulated store failure.")
+        };
 
         var logService = new MessageLogService(
-            provider.GetRequiredService<IServiceScopeFactory>(),
+            failingStore,
             _timeProvider,
             NullLogger<MessageLogService>.Instance);
 
@@ -850,7 +761,6 @@ public sealed class TelegramUpdateHandlerTests : IAsyncLifetime
             Text = "/start"
         };
 
-        // MessageLogs table does not exist in uninitializedConnection; must swallow DB error.
         await logService.LogIncomingMessageAsync(1, message, CancellationToken.None);
     }
 

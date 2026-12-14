@@ -1,7 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using PictureOfTheDay.Bot.Data;
 using PictureOfTheDay.Bot.Data.Entities;
+using PictureOfTheDay.Bot.Data.Stores;
 using PictureOfTheDay.Core.Models;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -35,7 +35,7 @@ public interface IMessageLogService
 }
 
 public sealed class MessageLogService(
-    IServiceScopeFactory scopeFactory,
+    IMessageLogStore messageLogStore,
     TimeProvider timeProvider,
     ILogger<MessageLogService> logger) : IMessageLogService
 {
@@ -162,10 +162,7 @@ public sealed class MessageLogService(
     {
         try
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.MessageLogs.Add(entry);
-            await db.SaveChangesAsync(cancellationToken);
+            await messageLogStore.AddAsync(entry, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
