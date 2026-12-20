@@ -38,6 +38,7 @@ public static class BotHostBuilder
                 npgsql => npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null)));
 
         builder.Services.TryAddSingleton<IContentCatalog, ContentCatalog>();
+        builder.Services.TryAddSingleton<IDailySchedulePlanner, DailySchedulePlanner>();
 
         builder.Services.TryAddSingleton<ITelegramBotClient>(sp =>
         {

@@ -3,6 +3,7 @@ using PictureOfTheDay.Bot.Data.Entities;
 using PictureOfTheDay.Bot.Data.Stores;
 using PictureOfTheDay.Core.Content;
 using PictureOfTheDay.Core.Models;
+using Telegram.Bot.Types.Enums;
 
 namespace PictureOfTheDay.Bot.Services;
 
@@ -10,15 +11,14 @@ public interface IArtworkDeliveryService
 {
     Task DeliverAsync(
         long chatId,
-        Artwork artwork,
-        DateOnly publishDate,
+        DailyArtworkPlan plan,
         bool forceResend,
         CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Delivers daily artwork messages (photo, author quiz, title quiz) with per-chat serialization
-/// and step-by-step <see cref="SentHistory"/> persistence.
+/// Delivers daily artwork messages (optional pre-message, photo, author quiz, title quiz)
+/// with per-chat serialization and step-by-step <see cref="SentHistory"/> persistence.
 /// </summary>
 public sealed class ArtworkDeliveryService(
     ISentHistoryStore sentHistoryStore,
@@ -30,19 +30,28 @@ public sealed class ArtworkDeliveryService(
 
     public async Task DeliverAsync(
         long chatId,
-        Artwork artwork,
-        DateOnly publishDate,
+        DailyArtworkPlan plan,
         bool forceResend,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(plan);
+
         var chatLock = _chatLocks.GetOrAdd(chatId, static _ => new SemaphoreSlim(1, 1));
         await chatLock.WaitAsync(cancellationToken);
         try
         {
+            var artwork = plan.Artwork;
+            var publishDate = plan.Date;
             var key = new SentHistoryKey(artwork.Id, chatId, publishDate);
             var state = await sentHistoryStore.GetDeliveryStateAsync(key, cancellationToken);
 
             var imagePath = catalog.GetImagePath(artwork);
+
+            if (!string.IsNullOrWhiteSpace(plan.PreMessageText) && (forceResend || !state.IsPreMessageSent))
+            {
+                await sender.SendTextAsync(chatId, plan.PreMessageText, cancellationToken, ParseMode.Html);
+                await sentHistoryStore.MarkPreMessageSentAsync(key, timeProvider.GetUtcNow(), cancellationToken);
+            }
 
             if (forceResend || !state.IsPhotoSent)
             {

@@ -69,7 +69,7 @@ public sealed class TelegramUpdateHandlerTests
             new StopCommandHandler(subscriberService, activeSender, NullLogger<StopCommandHandler>.Instance),
             new StatusCommandHandler(subscriberService, activeSender, NullLogger<StatusCommandHandler>.Instance),
             new StatsCommandHandler(quizStatsService, activeSender, NullLogger<StatsCommandHandler>.Instance),
-            new DailyCommandHandler(_catalog, _deliveryService, activeSender, _timeProvider, NullLogger<DailyCommandHandler>.Instance),
+            new DailyCommandHandler(new DailySchedulePlanner(_catalog, []), _deliveryService, activeSender, _timeProvider, NullLogger<DailyCommandHandler>.Instance),
             new HelpCommandHandler(activeSender, NullLogger<HelpCommandHandler>.Instance)
         ];
 
@@ -165,7 +165,7 @@ public sealed class TelegramUpdateHandlerTests
         });
         var broadcastService = new DailyBroadcastService(
             _subscriberStore,
-            _catalog,
+            new DailySchedulePlanner(_catalog, []),
             _deliveryService,
             _timeProvider,
             scheduleOptions,
@@ -806,7 +806,11 @@ public sealed class TelegramUpdateHandlerTests
         public void AddItem(DatasetItem item) => _datasetItems[item.Id.ToString()] = item;
         public Artwork? GetByDate(DateOnly date) => _items.GetValueOrDefault(date);
         public DatasetItem? GetItemById(string artworkId) => _datasetItems.GetValueOrDefault(artworkId);
+        public DatasetItem? GetItemByRef(PictureReference reference) => null;
+        public Artwork BuildArtwork(DatasetItem item, DateOnly date) => throw new NotImplementedException();
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
+        public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; } =
+            new Dictionary<string, IReadOnlyDictionary<int, DatasetItem>>();
     }
 
     private sealed class RecordingSender : ITelegramSender

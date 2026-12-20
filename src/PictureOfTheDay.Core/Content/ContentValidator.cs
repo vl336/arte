@@ -14,6 +14,8 @@ public static class ContentValidator
     public const int MinOptionsCount = 2;
     public const int MaxOptionsCount = 10;
     public const int MaxOptionLength = 100;
+    public const int MaxTelegramMessageLength = 4096;
+    public const string ThematicPeriodFileName = "period.json";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -34,22 +36,54 @@ public static class ContentValidator
         out IReadOnlyList<DatasetItem> items,
         out IReadOnlyDictionary<int, string> itemDirectories)
     {
+        var named = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < datasetDirectories.Count; i++)
+        {
+            var rawDir = datasetDirectories[i];
+            var candidateName = string.IsNullOrWhiteSpace(rawDir)
+                ? $"dataset_{i}"
+                : Path.GetFileName(rawDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (string.IsNullOrWhiteSpace(candidateName) || named.ContainsKey(candidateName))
+            {
+                candidateName = $"dataset_{i}";
+            }
+
+            named[candidateName] = rawDir;
+        }
+
+        return ValidateFromNamedDatasets(named, out items, out itemDirectories, out _);
+    }
+
+    public static ContentValidationResult ValidateFromNamedDatasets(
+        IReadOnlyDictionary<string, string> datasets,
+        out IReadOnlyList<DatasetItem> items,
+        out IReadOnlyDictionary<int, string> itemDirectories,
+        out IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset)
+    {
         var loadedItems = new List<DatasetItem>();
         var directoriesById = new Dictionary<int, string>();
+        var byDataset = new Dictionary<string, IReadOnlyDictionary<int, DatasetItem>>(StringComparer.OrdinalIgnoreCase);
         var errors = new List<string>();
 
-        if (datasetDirectories.Count == 0)
+        if (datasets.Count == 0)
         {
             items = [];
             itemDirectories = directoriesById;
+            itemsByDataset = byDataset;
             return new ContentValidationResult(false, ["At least one dataset directory must be specified."]);
         }
 
-        foreach (var rawDir in datasetDirectories)
+        foreach (var (datasetName, rawDir) in datasets)
         {
+            if (string.IsNullOrWhiteSpace(datasetName))
+            {
+                errors.Add("Dataset name must not be empty.");
+                continue;
+            }
+
             if (string.IsNullOrWhiteSpace(rawDir))
             {
-                errors.Add("Dataset directory path must not be empty.");
+                errors.Add($"Dataset '{datasetName}' directory path must not be empty.");
                 continue;
             }
 
@@ -63,6 +97,9 @@ public static class ContentValidator
             var jsonFiles = Directory.GetFiles(fullDir, "*.json", SearchOption.TopDirectoryOnly)
                 .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+
+            var datasetMap = new Dictionary<int, DatasetItem>();
+            byDataset[datasetName] = datasetMap;
 
             if (jsonFiles.Count == 0)
             {
@@ -106,6 +143,7 @@ public static class ContentValidator
                 if (item.Id > 0)
                 {
                     directoriesById.TryAdd(item.Id, fullDir);
+                    datasetMap.TryAdd(item.Id, item);
                 }
 
                 loadedItems.Add(item);
@@ -122,7 +160,256 @@ public static class ContentValidator
 
         items = loadedItems;
         itemDirectories = directoriesById;
+        itemsByDataset = byDataset;
         return new ContentValidationResult(errors.Count == 0, errors);
+    }
+
+    public static ContentValidationResult ValidateThematicPeriods(
+        string? themesDirectory,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset,
+        out IReadOnlyList<ThematicPeriodDataset> periods)
+    {
+        var loadedPeriods = new List<ThematicPeriodDataset>();
+        var errors = new List<string>();
+
+        if (string.IsNullOrWhiteSpace(themesDirectory))
+        {
+            periods = loadedPeriods;
+            return new ContentValidationResult(true, errors);
+        }
+
+        var fullThemesDir = Path.GetFullPath(themesDirectory);
+        if (!Directory.Exists(fullThemesDir))
+        {
+            periods = loadedPeriods;
+            return new ContentValidationResult(true, errors);
+        }
+
+        var periodDirs = Directory.GetDirectories(fullThemesDir, "*", SearchOption.TopDirectoryOnly)
+            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var periodDir in periodDirs)
+        {
+            var periodFile = Path.Combine(periodDir, ThematicPeriodFileName);
+            if (!File.Exists(periodFile))
+            {
+                var unexpectedJsons = Directory.GetFiles(periodDir, "*.json", SearchOption.TopDirectoryOnly);
+                if (unexpectedJsons.Length > 0)
+                {
+                    errors.Add($"Thematic period directory '{periodDir}' is missing '{ThematicPeriodFileName}'.");
+                }
+
+                continue;
+            }
+
+            ThematicPeriodDataset? period;
+            try
+            {
+                var json = File.ReadAllText(periodFile);
+                period = JsonSerializer.Deserialize<ThematicPeriodDataset>(json, JsonOptions);
+            }
+            catch (JsonException ex)
+            {
+                errors.Add($"Invalid JSON in '{periodFile}': {ex.Message}");
+                continue;
+            }
+
+            if (period is null)
+            {
+                errors.Add($"JSON file '{periodFile}' must contain a valid thematic period object.");
+                continue;
+            }
+
+            loadedPeriods.Add(period);
+        }
+
+        var periodValidation = ValidateThematicPeriods(loadedPeriods, itemsByDataset);
+        errors.AddRange(periodValidation.Errors);
+
+        periods = loadedPeriods;
+        return new ContentValidationResult(errors.Count == 0, errors);
+    }
+
+    public static ContentValidationResult ValidateThematicPeriods(
+        IReadOnlyList<ThematicPeriodDataset> periods,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset)
+    {
+        var errors = new List<string>();
+        var seenPeriodIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var validRanges = new List<(string Id, DateOnly Start, DateOnly End)>();
+
+        for (var pIdx = 0; pIdx < periods.Count; pIdx++)
+        {
+            var period = periods[pIdx];
+            var prefix = string.IsNullOrWhiteSpace(period.Id)
+                ? $"ThematicPeriod[{pIdx}]"
+                : $"ThematicPeriod '{period.Id}'";
+
+            if (string.IsNullOrWhiteSpace(period.Id))
+            {
+                errors.Add($"{prefix}: Id is required.");
+            }
+            else if (!seenPeriodIds.Add(period.Id.Trim()))
+            {
+                errors.Add($"{prefix}: Duplicate period Id '{period.Id}'.");
+            }
+
+            if (string.IsNullOrWhiteSpace(period.Title))
+            {
+                errors.Add($"{prefix}: Title is required.");
+            }
+
+            var hasValidDates = true;
+            if (period.StartDate == default)
+            {
+                errors.Add($"{prefix}: StartDate is required.");
+                hasValidDates = false;
+            }
+
+            if (period.EndDate == default)
+            {
+                errors.Add($"{prefix}: EndDate is required.");
+                hasValidDates = false;
+            }
+
+            if (hasValidDates && period.StartDate > period.EndDate)
+            {
+                errors.Add($"{prefix}: StartDate ({period.StartDate:yyyy-MM-dd}) must be less than or equal to EndDate ({period.EndDate:yyyy-MM-dd}).");
+                hasValidDates = false;
+            }
+
+            if (hasValidDates)
+            {
+                foreach (var existing in validRanges)
+                {
+                    if (period.StartDate <= existing.End && existing.Start <= period.EndDate)
+                    {
+                        errors.Add(
+                            $"{prefix}: Date range {period.StartDate:yyyy-MM-dd}..{period.EndDate:yyyy-MM-dd} overlaps with period '{existing.Id}' ({existing.Start:yyyy-MM-dd}..{existing.End:yyyy-MM-dd}).");
+                    }
+                }
+
+                validRanges.Add((string.IsNullOrWhiteSpace(period.Id) ? $"[{pIdx}]" : period.Id.Trim(), period.StartDate, period.EndDate));
+            }
+
+            if (period.Days is null || period.Days.Count == 0)
+            {
+                errors.Add($"{prefix}: Days must contain at least one entry.");
+                continue;
+            }
+
+            var seenDates = new HashSet<DateOnly>();
+            for (var dIdx = 0; dIdx < period.Days.Count; dIdx++)
+            {
+                var day = period.Days[dIdx];
+                var dayPrefix = $"{prefix}.Days[{dIdx}]";
+
+                if (day is null)
+                {
+                    errors.Add($"{dayPrefix}: Day entry must not be null.");
+                    continue;
+                }
+
+                if (day.Date == default)
+                {
+                    errors.Add($"{dayPrefix}: Date is required.");
+                }
+                else
+                {
+                    dayPrefix = $"{prefix}.Days[{dIdx}] ({day.Date:yyyy-MM-dd})";
+                    if (hasValidDates && (day.Date < period.StartDate || day.Date > period.EndDate))
+                    {
+                        errors.Add($"{dayPrefix}: Date must be within period range {period.StartDate:yyyy-MM-dd}..{period.EndDate:yyyy-MM-dd}.");
+                    }
+
+                    if (!seenDates.Add(day.Date))
+                    {
+                        errors.Add($"{dayPrefix}: Duplicate date {day.Date:yyyy-MM-dd} in period.");
+                    }
+                }
+
+                ValidatePictureReference(dayPrefix, day.Picture, itemsByDataset, errors);
+                ValidatePreMessage(dayPrefix, day.PreMessage, errors);
+            }
+        }
+
+        return new ContentValidationResult(errors.Count == 0, errors);
+    }
+
+    public static void ValidatePictureReference(
+        string prefix,
+        PictureReference? reference,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset,
+        List<string> errors)
+    {
+        if (reference is null)
+        {
+            errors.Add($"{prefix}: Picture reference is required.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.Dataset))
+        {
+            errors.Add($"{prefix}: Picture.Dataset is required.");
+            return;
+        }
+
+        if (reference.Id <= 0)
+        {
+            errors.Add($"{prefix}: Picture.Id must be a positive integer.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.Title))
+        {
+            errors.Add($"{prefix}: Picture.Title is required for double-check validation.");
+            return;
+        }
+
+        var datasetName = reference.Dataset.Trim();
+        if (!itemsByDataset.TryGetValue(datasetName, out var datasetItems))
+        {
+            errors.Add($"{prefix}: Referenced dataset '{datasetName}' was not found.");
+            return;
+        }
+
+        if (!datasetItems.TryGetValue(reference.Id, out var targetItem))
+        {
+            errors.Add($"{prefix}: Artwork Id {reference.Id} was not found in dataset '{datasetName}'.");
+            return;
+        }
+
+        var expectedTitle = targetItem.Title.Trim();
+        var providedTitle = reference.Title.Trim();
+        if (!string.Equals(expectedTitle, providedTitle, StringComparison.OrdinalIgnoreCase))
+        {
+            errors.Add(
+                $"{prefix}: Picture.Title mismatch for '{datasetName}:{reference.Id}'. Expected '{expectedTitle}', got '{providedTitle}'.");
+        }
+    }
+
+    public static void ValidatePreMessage(
+        string prefix,
+        PreMessageContent? preMessage,
+        List<string> errors)
+    {
+        if (preMessage is null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(preMessage.Text))
+        {
+            errors.Add($"{prefix}: PreMessage.Text must not be empty.");
+            return;
+        }
+
+        if (preMessage.Text.Length > MaxTelegramMessageLength)
+        {
+            errors.Add(
+                $"{prefix}: PreMessage.Text length ({preMessage.Text.Length}) exceeds Telegram message limit of {MaxTelegramMessageLength}.");
+        }
     }
 
     public static ContentValidationResult Validate(
@@ -196,6 +483,7 @@ public static class ContentValidator
             }
 
             ValidateAlternativeTitles(prefix, item.Title, item.WikiTitle, item.AlternativeTitles, errors);
+            ValidatePreMessage(prefix, item.PreMessage, errors);
         }
 
         if (items.Count > 0 && distinctAuthors.Count < MinOptionsCount)

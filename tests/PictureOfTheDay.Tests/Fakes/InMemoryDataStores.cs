@@ -50,6 +50,7 @@ internal sealed class InMemorySubscriberStore(InMemorySentHistoryStore sentHisto
     public Task<IReadOnlyList<long>> GetPendingChatIdsAsync(
         string artworkId,
         DateOnly publishDate,
+        bool requiresPreMessage,
         CancellationToken cancellationToken)
     {
         var historyByChat = sentHistoryStore.Items
@@ -60,6 +61,7 @@ internal sealed class InMemorySubscriberStore(InMemorySentHistoryStore sentHisto
             .Where(s => s.IsActive)
             .Where(s =>
                 !historyByChat.TryGetValue(s.ChatId, out var h) ||
+                (requiresPreMessage && !h.IsPreMessageSent) ||
                 !h.IsPhotoSent ||
                 !h.IsAuthorQuizSent ||
                 !h.IsTitleQuizSent)
@@ -83,7 +85,7 @@ internal sealed class InMemorySentHistoryStore : ISentHistoryStore
     {
         if (!_items.TryGetValue((key.ArtworkId, key.ChatId, key.PublishDate), out var existing))
         {
-            return Task.FromResult(new DeliveryState(false, false, false, false));
+            return Task.FromResult(new DeliveryState(false, false, false, false, false));
         }
 
         return Task.FromResult(new DeliveryState(
@@ -92,7 +94,16 @@ internal sealed class InMemorySentHistoryStore : ISentHistoryStore
             existing.IsTitleQuizSent,
             existing.AuthorSelectedOptionId is not null ||
             existing.TitleSelectedOptionId is not null ||
-            existing.IsDescriptionSent));
+            existing.IsDescriptionSent,
+            existing.IsPreMessageSent));
+    }
+
+    public Task MarkPreMessageSentAsync(SentHistoryKey key, DateTimeOffset updatedAt, CancellationToken cancellationToken)
+    {
+        var item = GetOrAdd(key, updatedAt);
+        item.IsPreMessageSent = true;
+        item.UpdatedAt = updatedAt;
+        return Task.CompletedTask;
     }
 
     public Task MarkPhotoSentAsync(SentHistoryKey key, DateTimeOffset updatedAt, CancellationToken cancellationToken)
@@ -258,6 +269,7 @@ internal sealed class InMemorySentHistoryStore : ISentHistoryStore
         ArtworkId = source.ArtworkId,
         ChatId = source.ChatId,
         PublishDate = source.PublishDate,
+        IsPreMessageSent = source.IsPreMessageSent,
         IsPhotoSent = source.IsPhotoSent,
         IsAuthorQuizSent = source.IsAuthorQuizSent,
         IsTitleQuizSent = source.IsTitleQuizSent,

@@ -4,7 +4,7 @@ using PictureOfTheDay.Core.Content;
 namespace PictureOfTheDay.Bot.Services.Commands;
 
 public sealed class DailyCommandHandler(
-    IContentCatalog catalog,
+    IDailySchedulePlanner schedulePlanner,
     IArtworkDeliveryService deliveryService,
     ITelegramSender sender,
     TimeProvider timeProvider,
@@ -29,8 +29,8 @@ public sealed class DailyCommandHandler(
         }
 
         var today = DateOnly.FromDateTime(now.UtcDateTime);
-        var artwork = catalog.GetByDate(today);
-        if (artwork is null)
+        var plan = schedulePlanner.GetPlanForDate(today);
+        if (plan is null)
         {
             await sender.TrySendTextAsync(
                 chatId,
@@ -44,8 +44,7 @@ public sealed class DailyCommandHandler(
         {
             await deliveryService.DeliverAsync(
                 chatId,
-                artwork,
-                today,
+                plan,
                 forceResend: true,
                 cancellationToken);
         }
@@ -59,7 +58,7 @@ public sealed class DailyCommandHandler(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to deliver artwork '{ArtworkId}' via /daily to {ChatId}.", artwork.Id, chatId);
+            logger.LogError(ex, "Failed to deliver artwork '{ArtworkId}' via /daily to {ChatId}.", plan.Artwork.Id, chatId);
             await sender.TrySendTextAsync(
                 chatId,
                 "Не удалось отправить сегодняшнюю картину. Попробуйте позже.",

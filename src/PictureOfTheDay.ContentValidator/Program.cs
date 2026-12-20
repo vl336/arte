@@ -1,13 +1,65 @@
 ﻿using PictureOfTheDay.Core.Content;
 
-var datasetDirs = args.Length > 0 ? args : [Path.Combine("dataset", "paintings")];
+var datasets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+string? themesDir = null;
 
-var result = ContentValidator.ValidateFromDirectories(datasetDirs, out var items, out _);
+for (var i = 0; i < args.Length; i++)
+{
+    var arg = args[i];
+    if (string.Equals(arg, "--themes", StringComparison.OrdinalIgnoreCase))
+    {
+        if (i + 1 >= args.Length)
+        {
+            Console.Error.WriteLine("Missing directory path after --themes.");
+            return 1;
+        }
 
-if (!result.IsValid)
+        themesDir = args[++i];
+        continue;
+    }
+
+    var separatorIndex = arg.IndexOf('=');
+    if (separatorIndex > 0)
+    {
+        var name = arg[..separatorIndex].Trim();
+        var path = arg[(separatorIndex + 1)..].Trim();
+        datasets[name] = path;
+    }
+    else
+    {
+        var folderName = Path.GetFileName(arg.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var name = string.IsNullOrWhiteSpace(folderName) || datasets.ContainsKey(folderName)
+            ? $"dataset_{datasets.Count}"
+            : folderName;
+        datasets[name] = arg;
+    }
+}
+
+if (datasets.Count == 0)
+{
+    datasets[DatasetNames.Paintings] = Path.Combine("dataset", DatasetNames.Paintings);
+    themesDir ??= Path.Combine("dataset", "themes");
+}
+
+var datasetResult = ContentValidator.ValidateFromNamedDatasets(
+    datasets,
+    out var items,
+    out _,
+    out var itemsByDataset);
+
+var errors = new List<string>(datasetResult.Errors);
+IReadOnlyList<PictureOfTheDay.Core.Models.ThematicPeriodDataset> periods = [];
+
+if (datasetResult.IsValid)
+{
+    var themesResult = ContentValidator.ValidateThematicPeriods(themesDir, itemsByDataset, out periods);
+    errors.AddRange(themesResult.Errors);
+}
+
+if (errors.Count > 0)
 {
     Console.Error.WriteLine("Content validation FAILED:");
-    foreach (var error in result.Errors)
+    foreach (var error in errors)
     {
         Console.Error.WriteLine($"  - {error}");
     }
@@ -15,5 +67,6 @@ if (!result.IsValid)
     return 1;
 }
 
-Console.WriteLine($"Content validation PASSED: {items.Count} artwork(s) verified across {datasetDirs.Length} dataset director(ies).");
+Console.WriteLine(
+    $"Content validation PASSED: {items.Count} artwork(s) across {datasets.Count} dataset(s) and {periods.Count} thematic period(s) verified.");
 return 0;
