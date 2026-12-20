@@ -8,7 +8,11 @@ public interface IContentCatalog
 {
     Artwork? GetByDate(DateOnly date);
     DatasetItem? GetItemById(string artworkId);
+    DatasetItem? GetItemByRef(PictureReference reference);
+    Artwork BuildArtwork(DatasetItem item, DateOnly date);
     string GetImagePath(Artwork artwork);
+    IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; }
+    IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; }
 }
 
 /// <summary>
@@ -21,6 +25,8 @@ public sealed class ContentCatalog : IContentCatalog
     private readonly IReadOnlyList<DatasetItem> _items;
     private readonly IReadOnlyDictionary<string, DatasetItem> _itemsById;
     private readonly IReadOnlyDictionary<string, string> _itemDirectoriesById;
+    private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> _itemsByDataset;
+    private readonly IReadOnlyList<ThematicPeriodDataset> _thematicPeriods;
     private readonly ISelector<string> _authorSelector;
     private readonly ISelector<string> _titleSelector;
     private readonly string _defaultDatasetDirectory;
@@ -34,8 +40,36 @@ public sealed class ContentCatalog : IContentCatalog
         IReadOnlyDictionary<string, string> datasets,
         ISelector<string>? authorSelector = null,
         ISelector<string>? titleSelector = null)
-        : this(datasets.Values.ToList(), authorSelector, titleSelector)
     {
+        var result = ContentValidator.ValidateFromNamedDatasets(
+            datasets,
+            out var items,
+            out var itemDirectories,
+            out var itemsByDataset,
+            out var thematicPeriods);
+
+        if (!result.IsValid)
+        {
+            throw new InvalidOperationException(
+                "Content validation failed:" + Environment.NewLine + string.Join(Environment.NewLine, result.Errors));
+        }
+
+        var fallbackDir = itemDirectories.Values.FirstOrDefault() ?? datasets.Values.FirstOrDefault();
+        _defaultDatasetDirectory = !string.IsNullOrWhiteSpace(fallbackDir) ? Path.GetFullPath(fallbackDir) : string.Empty;
+
+        _items = items;
+        _itemsByDataset = itemsByDataset;
+        _thematicPeriods = thematicPeriods;
+        _itemsById = items.ToDictionary(
+            i => i.Id.ToString(CultureInfo.InvariantCulture),
+            StringComparer.Ordinal);
+        _itemDirectoriesById = itemDirectories.ToDictionary(
+            kv => kv.Key.ToString(CultureInfo.InvariantCulture),
+            kv => kv.Value,
+            StringComparer.Ordinal);
+        _authorSelector = authorSelector ?? new AuthorSimilaritySelector(items);
+        _titleSelector = titleSelector ?? new CuratedTitleSelector()
+            .WithFallback(new TitleSimilaritySelector(items), StringComparer.OrdinalIgnoreCase);
     }
 
     public ContentCatalog(string datasetDirectory)
@@ -55,27 +89,13 @@ public sealed class ContentCatalog : IContentCatalog
         IReadOnlyList<string> datasetDirectories,
         ISelector<string>? authorSelector = null,
         ISelector<string>? titleSelector = null)
+        : this(ContentValidator.ToNamedDatasets(datasetDirectories), authorSelector, titleSelector)
     {
-        _defaultDatasetDirectory = datasetDirectories.Count > 0 ? Path.GetFullPath(datasetDirectories[0]) : string.Empty;
-        var result = ContentValidator.ValidateFromDirectories(datasetDirectories, out var items, out var itemDirectories);
-        if (!result.IsValid)
-        {
-            throw new InvalidOperationException(
-                "Content validation failed:" + Environment.NewLine + string.Join(Environment.NewLine, result.Errors));
-        }
-
-        _items = items;
-        _itemsById = items.ToDictionary(
-            i => i.Id.ToString(CultureInfo.InvariantCulture),
-            StringComparer.Ordinal);
-        _itemDirectoriesById = itemDirectories.ToDictionary(
-            kv => kv.Key.ToString(CultureInfo.InvariantCulture),
-            kv => kv.Value,
-            StringComparer.Ordinal);
-        _authorSelector = authorSelector ?? new AuthorSimilaritySelector(items);
-        _titleSelector = titleSelector ?? new CuratedTitleSelector()
-            .WithFallback(new TitleSimilaritySelector(items), StringComparer.OrdinalIgnoreCase);
     }
+
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset => _itemsByDataset;
+
+    public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods => _thematicPeriods;
 
     public Artwork? GetByDate(DateOnly date)
     {
@@ -86,6 +106,13 @@ public sealed class ContentCatalog : IContentCatalog
 
         var index = (int)((uint)date.DayNumber % (uint)_items.Count);
         var item = _items[index];
+
+        return BuildArtwork(item, date);
+    }
+
+    public Artwork BuildArtwork(DatasetItem item, DateOnly date)
+    {
+        ArgumentNullException.ThrowIfNull(item);
 
         var authorSeed = date.DayNumber;
         var authorDistractors = _authorSelector.Select(item, QuizOptionsCount - 1, authorSeed);
@@ -111,6 +138,27 @@ public sealed class ContentCatalog : IContentCatalog
 
     public DatasetItem? GetItemById(string artworkId) =>
         string.IsNullOrEmpty(artworkId) ? null : _itemsById.GetValueOrDefault(artworkId);
+
+    public DatasetItem? GetItemByRef(PictureReference reference)
+    {
+        if (reference is null ||
+            string.IsNullOrWhiteSpace(reference.Dataset) ||
+            reference.Id <= 0 ||
+            string.IsNullOrWhiteSpace(reference.Title))
+        {
+            return null;
+        }
+
+        if (!_itemsByDataset.TryGetValue(reference.Dataset.Trim(), out var datasetItems) ||
+            !datasetItems.TryGetValue(reference.Id, out var item))
+        {
+            return null;
+        }
+
+        return string.Equals(item.Title.Trim(), reference.Title.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? item
+            : null;
+    }
 
     public string GetImagePath(Artwork artwork)
     {

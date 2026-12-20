@@ -67,20 +67,25 @@ public sealed class EfSubscriberStore(IServiceScopeFactory scopeFactory) : ISubs
     public async Task<IReadOnlyList<long>> GetPendingChatIdsAsync(
         string artworkId,
         DateOnly publishDate,
+        bool requiresPreMessage,
         CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         // Active subscribers with either no SentHistory for today's artwork/date
-        // or incomplete delivery (!IsPhotoSent || !IsAuthorQuizSent || !IsTitleQuizSent).
+        // or incomplete delivery (missing pre-message when required, photo, author quiz, or title quiz).
         return await (
             from s in db.Subscribers
             where s.IsActive
             join h in db.SentHistory.Where(x => x.ArtworkId == artworkId && x.PublishDate == publishDate)
                 on s.ChatId equals h.ChatId into historyGroup
             from h in historyGroup.DefaultIfEmpty()
-            where h == null || !h.IsPhotoSent || !h.IsAuthorQuizSent || !h.IsTitleQuizSent
+            where h == null
+                || (requiresPreMessage && !h.IsPreMessageSent)
+                || !h.IsPhotoSent
+                || !h.IsAuthorQuizSent
+                || !h.IsTitleQuizSent
             select s.ChatId
         ).ToListAsync(cancellationToken);
     }

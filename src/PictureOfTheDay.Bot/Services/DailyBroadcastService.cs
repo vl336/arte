@@ -8,12 +8,12 @@ namespace PictureOfTheDay.Bot.Services;
 
 /// <summary>
 /// Periodically checks whether the daily broadcast time has arrived and delivers
-/// missing messages (photo, author quiz, title quiz) step-by-step to active subscribers.
+/// missing messages (optional pre-message, photo, author quiz, title quiz) step-by-step to active subscribers.
 /// </summary>
 public sealed class DailyBroadcastService : BackgroundService
 {
     private readonly ISubscriberStore _subscriberStore;
-    private readonly IContentCatalog _catalog;
+    private readonly IDailySchedulePlanner _schedulePlanner;
     private readonly IArtworkDeliveryService _deliveryService;
     private readonly TimeProvider _timeProvider;
     private readonly ScheduleOptions _options;
@@ -22,14 +22,14 @@ public sealed class DailyBroadcastService : BackgroundService
 
     public DailyBroadcastService(
         ISubscriberStore subscriberStore,
-        IContentCatalog catalog,
+        IDailySchedulePlanner schedulePlanner,
         IArtworkDeliveryService deliveryService,
         TimeProvider timeProvider,
         IOptions<ScheduleOptions> options,
         ILogger<DailyBroadcastService> logger)
     {
         _subscriberStore = subscriberStore;
-        _catalog = catalog;
+        _schedulePlanner = schedulePlanner;
         _deliveryService = deliveryService;
         _timeProvider = timeProvider;
         _options = options.Value;
@@ -85,14 +85,20 @@ public sealed class DailyBroadcastService : BackgroundService
             return;
         }
 
-        var artwork = _catalog.GetByDate(today);
-        if (artwork is null)
+        var plan = _schedulePlanner.GetPlanForDate(today);
+        if (plan is null)
         {
             _logger.LogDebug("No artwork scheduled for {Date}.", today);
             return;
         }
 
-        var pendingChatIds = await _subscriberStore.GetPendingChatIdsAsync(artwork.Id, today, cancellationToken);
+        var artwork = plan.Artwork;
+        var requiresPreMessage = !string.IsNullOrWhiteSpace(plan.PreMessageText);
+        var pendingChatIds = await _subscriberStore.GetPendingChatIdsAsync(
+            artwork.Id,
+            today,
+            requiresPreMessage,
+            cancellationToken);
 
         if (pendingChatIds.Count == 0)
         {
@@ -113,8 +119,7 @@ public sealed class DailyBroadcastService : BackgroundService
             {
                 await _deliveryService.DeliverAsync(
                     chatId,
-                    artwork,
-                    today,
+                    plan,
                     forceResend: false,
                     cancellationToken);
             }

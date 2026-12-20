@@ -17,7 +17,11 @@ public interface ISubscriberStore
 
     Task<bool> IsActiveAsync(long chatId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<long>> GetPendingChatIdsAsync(string artworkId, DateOnly publishDate, CancellationToken cancellationToken);
+    Task<IReadOnlyList<long>> GetPendingChatIdsAsync(
+        string artworkId,
+        DateOnly publishDate,
+        bool requiresPreMessage,
+        CancellationToken cancellationToken);
 }
 
 public sealed record QuizAnswerSummary(
@@ -32,11 +36,14 @@ public sealed record DeliveryState(
     bool IsPhotoSent,
     bool IsAuthorQuizSent,
     bool IsTitleQuizSent,
-    bool HasAnswersOrDescription);
+    bool HasAnswersOrDescription,
+    bool IsPreMessageSent = false);
 
 public interface ISentHistoryStore
 {
     Task<DeliveryState> GetDeliveryStateAsync(SentHistoryKey key, CancellationToken cancellationToken);
+
+    Task MarkPreMessageSentAsync(SentHistoryKey key, DateTimeOffset updatedAt, CancellationToken cancellationToken);
 
     Task MarkPhotoSentAsync(SentHistoryKey key, DateTimeOffset updatedAt, CancellationToken cancellationToken);
 

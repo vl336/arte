@@ -158,6 +158,9 @@ namespace PictureOfTheDay.Bot.Data.Migrations
                     b.Property<bool>("IsPhotoSent")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsPreMessageSent")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsTitleQuizSent")
                         .HasColumnType("boolean");
 

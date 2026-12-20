@@ -49,6 +49,27 @@ public sealed class DatasetItem
 
     [JsonPropertyName("alternative_titles")]
     public IReadOnlyList<string> AlternativeTitles { get; init; } = [];
+
+    [JsonPropertyName("pre_message")]
+    public PreMessageContent? PreMessage { get; init; }
+}
+
+/// <summary>
+/// Represents an optional text message (Telegram HTML) sent before the daily artwork photo.
+/// </summary>
+public sealed class PreMessageContent
+{
+    public string Text { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// References an artwork in a named dataset with a mandatory title double-check.
+/// </summary>
+public sealed class PictureReference
+{
+    public string Dataset { get; init; } = string.Empty;
+    public int Id { get; init; }
+    public string Title { get; init; } = string.Empty;
 }
 
 /// <summary>

@@ -17,10 +17,38 @@ public sealed class EfSentHistoryStore(IServiceScopeFactory scopeFactory) : ISen
                 x.IsPhotoSent,
                 x.IsAuthorQuizSent,
                 x.IsTitleQuizSent,
-                x.AuthorSelectedOptionId != null || x.TitleSelectedOptionId != null || x.IsDescriptionSent))
+                x.AuthorSelectedOptionId != null || x.TitleSelectedOptionId != null || x.IsDescriptionSent,
+                x.IsPreMessageSent))
             .FirstOrDefaultAsync(cancellationToken);
 
-        return state ?? new DeliveryState(false, false, false, false);
+        return state ?? new DeliveryState(false, false, false, false, false);
+    }
+
+    public async Task MarkPreMessageSentAsync(SentHistoryKey key, DateTimeOffset updatedAt, CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var updated = await db.SentHistory
+            .Where(x => x.ArtworkId == key.ArtworkId && x.ChatId == key.ChatId && x.PublishDate == key.PublishDate)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(x => x.IsPreMessageSent, true)
+                    .SetProperty(x => x.UpdatedAt, updatedAt),
+                cancellationToken);
+
+        if (updated == 0)
+        {
+            db.SentHistory.Add(new SentHistory
+            {
+                ArtworkId = key.ArtworkId,
+                ChatId = key.ChatId,
+                PublishDate = key.PublishDate,
+                IsPreMessageSent = true,
+                UpdatedAt = updatedAt
+            });
+            await db.SaveChangesAsync(cancellationToken);
+        }
     }
 
     public async Task MarkPhotoSentAsync(SentHistoryKey key, DateTimeOffset updatedAt, CancellationToken cancellationToken)

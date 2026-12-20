@@ -11,7 +11,7 @@ namespace PictureOfTheDay.Tests;
 public sealed class DailyCommandHandlerTests
 {
     private readonly FakeTimeProvider _timeProvider = new(new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero));
-    private readonly FakeCatalog _catalog = new();
+    private readonly FakeSchedulePlanner _schedulePlanner = new();
     private readonly StubDeliveryService _deliveryService = new();
     private readonly StubSender _sender = new();
     private readonly DailyCommandHandler _handler;
@@ -19,7 +19,7 @@ public sealed class DailyCommandHandlerTests
     public DailyCommandHandlerTests()
     {
         _handler = new DailyCommandHandler(
-            _catalog,
+            _schedulePlanner,
             _deliveryService,
             _sender,
             _timeProvider,
@@ -39,7 +39,7 @@ public sealed class DailyCommandHandlerTests
     [Fact]
     public async Task HandleAsync_WithinCooldown_ThrottlesSecondRequest()
     {
-        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
+        _schedulePlanner.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
 
         await _handler.HandleAsync(100, CancellationToken.None);
         _timeProvider.Advance(TimeSpan.FromSeconds(5));
@@ -53,7 +53,7 @@ public sealed class DailyCommandHandlerTests
     [Fact]
     public async Task HandleAsync_DeliveryFails_SendsFallbackMessage()
     {
-        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
+        _schedulePlanner.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
         _deliveryService.ExceptionToThrow = new InvalidOperationException("Boom");
 
         await _handler.HandleAsync(100, CancellationToken.None);
@@ -65,7 +65,7 @@ public sealed class DailyCommandHandlerTests
     [Fact]
     public async Task HandleAsync_BotBlockedDuringDelivery_DoesNotSendFallbackMessage()
     {
-        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
+        _schedulePlanner.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
         _deliveryService.ExceptionToThrow = new BotBlockedByUserException(100, new InvalidOperationException("Forbidden"));
 
         await _handler.HandleAsync(100, CancellationToken.None);
@@ -76,7 +76,7 @@ public sealed class DailyCommandHandlerTests
     [Fact]
     public async Task HandleAsync_AfterCooldownExpires_DeliversAgain()
     {
-        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
+        _schedulePlanner.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
 
         await _handler.HandleAsync(100, CancellationToken.None);
         _timeProvider.Advance(TimeSpan.FromSeconds(10));
@@ -89,7 +89,7 @@ public sealed class DailyCommandHandlerTests
     [Fact]
     public async Task HandleAsync_WhenCancelled_RethrowsOperationCanceledException()
     {
-        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
+        _schedulePlanner.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         _deliveryService.ExceptionToThrow = new OperationCanceledException(cts.Token);
@@ -106,13 +106,12 @@ public sealed class DailyCommandHandlerTests
         TitleQuiz = new QuizQuestion { Question = "t?", Options = ["X", "Y"], CorrectOptionId = 1 }
     };
 
-    private sealed class FakeCatalog : IContentCatalog
+    private sealed class FakeSchedulePlanner : IDailySchedulePlanner
     {
-        private readonly Dictionary<DateOnly, Artwork> _artworks = new();
-        public void Add(DateOnly date, Artwork artwork) => _artworks[date] = artwork;
-        public Artwork? GetByDate(DateOnly date) => _artworks.GetValueOrDefault(date);
-        public DatasetItem? GetItemById(string artworkId) => null;
-        public string GetImagePath(Artwork artwork) => artwork.ImageFile;
+        private readonly Dictionary<DateOnly, DailyArtworkPlan> _plans = new();
+        public void Add(DateOnly date, Artwork artwork, string? preMessage = null) =>
+            _plans[date] = new DailyArtworkPlan(date, artwork, preMessage);
+        public DailyArtworkPlan? GetPlanForDate(DateOnly date) => _plans.GetValueOrDefault(date);
     }
 
     private sealed class StubDeliveryService : IArtworkDeliveryService
@@ -120,7 +119,7 @@ public sealed class DailyCommandHandlerTests
         public int CallCount { get; private set; }
         public Exception? ExceptionToThrow { get; set; }
 
-        public Task DeliverAsync(long chatId, Artwork artwork, DateOnly publishDate, bool forceResend, CancellationToken cancellationToken)
+        public Task DeliverAsync(long chatId, DailyArtworkPlan plan, bool forceResend, CancellationToken cancellationToken)
         {
             CallCount++;
             if (ExceptionToThrow is not null) throw ExceptionToThrow;

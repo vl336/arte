@@ -144,7 +144,12 @@ public sealed class PollAnswerHandlerTests
         public void AddItem(string id, DatasetItem item) => _items[id] = item;
         public Artwork? GetByDate(DateOnly date) => null;
         public DatasetItem? GetItemById(string artworkId) => _items.GetValueOrDefault(artworkId);
+        public DatasetItem? GetItemByRef(PictureReference reference) => null;
+        public Artwork BuildArtwork(DatasetItem item, DateOnly date) => throw new NotImplementedException();
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
+        public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; } =
+            new Dictionary<string, IReadOnlyDictionary<int, DatasetItem>>();
+        public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; } = [];
     }
 
     private sealed class StubSender : ITelegramSender

@@ -1,8 +1,20 @@
 ﻿using PictureOfTheDay.Core.Content;
 
-var datasetDirs = args.Length > 0 ? args : [Path.Combine("dataset", "paintings")];
+var datasetDirs = args.Length > 0
+    ? args
+    : Directory.Exists("dataset")
+        ? Directory.GetDirectories("dataset", "*", SearchOption.TopDirectoryOnly)
+            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            .ToArray()
+        : [Path.Combine("dataset", DatasetNames.Paintings)];
 
-var result = ContentValidator.ValidateFromDirectories(datasetDirs, out var items, out _);
+var datasets = ContentValidator.ToNamedDatasets(datasetDirs);
+var result = ContentValidator.ValidateFromNamedDatasets(
+    datasets,
+    out var items,
+    out _,
+    out _,
+    out var periods);
 
 if (!result.IsValid)
 {
@@ -15,5 +27,6 @@ if (!result.IsValid)
     return 1;
 }
 
-Console.WriteLine($"Content validation PASSED: {items.Count} artwork(s) verified across {datasetDirs.Length} dataset director(ies).");
+Console.WriteLine(
+    $"Content validation PASSED: {items.Count} artwork(s) and {periods.Count} thematic period(s) verified across {datasets.Count} dataset(s).");
 return 0;

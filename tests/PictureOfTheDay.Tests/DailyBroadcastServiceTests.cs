@@ -16,6 +16,7 @@ public sealed class DailyBroadcastServiceTests
     private readonly FakeTimeProvider _timeProvider;
     private readonly FakeTelegramSender _sender;
     private readonly FakeContentCatalog _catalog;
+    private readonly FakeSchedulePlanner _schedulePlanner;
 
     public DailyBroadcastServiceTests()
     {
@@ -24,6 +25,7 @@ public sealed class DailyBroadcastServiceTests
         _timeProvider = new FakeTimeProvider(new DateTimeOffset(2026, 12, 2, 9, 55, 0, TimeSpan.Zero));
         _sender = new FakeTelegramSender();
         _catalog = new FakeContentCatalog();
+        _schedulePlanner = new FakeSchedulePlanner(_catalog);
     }
 
     private DailyBroadcastService CreateService(string publishTime = "10:00")
@@ -52,7 +54,7 @@ public sealed class DailyBroadcastServiceTests
 
         return new DailyBroadcastService(
             _subscriberStore,
-            _catalog,
+            _schedulePlanner,
             deliveryService,
             _timeProvider,
             options,
@@ -173,6 +175,41 @@ public sealed class DailyBroadcastServiceTests
         Assert.Equal(6, _sender.SentEvents.Count);
     }
 
+    [Fact]
+    public async Task ProcessTickAsync_WithPreMessage_SendsPreMessageFirstAndResumesOnPartialFailure()
+    {
+        await SeedSubscriberAsync(chatId: 5001, isActive: true);
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
+        _schedulePlanner.SetPreMessage(new DateOnly(2026, 12, 2), "<b>Неделя импрессионизма</b>");
+
+        _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 10:05 UTC
+        var service = CreateService("10:00");
+
+        // Fail on the 2nd call (photo, right after pre-message succeeded)
+        _sender.FailOnCallNumber = 2;
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        Assert.Single(_sender.SentEvents);
+        Assert.Equal("text:5001:Html:<b>Неделя импрессионизма</b>", _sender.SentEvents[0]);
+
+        var partialHistory = Assert.Single(_sentHistoryStore.Items);
+        Assert.True(partialHistory.IsPreMessageSent);
+        Assert.False(partialHistory.IsPhotoSent);
+
+        // Recover and run next tick -> must NOT resend pre-message, only photo + 2 quizzes
+        _sender.FailOnCallNumber = null;
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        Assert.Equal(4, _sender.SentEvents.Count);
+        Assert.Equal("photo:5001", _sender.SentEvents[1]);
+        Assert.Equal("poll:5001:author?", _sender.SentEvents[2]);
+        Assert.Equal("poll:5001:title?", _sender.SentEvents[3]);
+
+        // Third tick must not resend anything
+        await service.ProcessTickAsync(CancellationToken.None);
+        Assert.Equal(4, _sender.SentEvents.Count);
+    }
+
     private async Task SeedSubscriberAsync(long chatId, bool isActive)
     {
         await _subscriberStore.SubscribeAsync(chatId, _timeProvider.GetUtcNow(), CancellationToken.None);
@@ -206,7 +243,29 @@ public sealed class DailyBroadcastServiceTests
         public void Add(DateOnly date, Artwork artwork) => _items[date] = artwork;
         public Artwork? GetByDate(DateOnly date) => _items.GetValueOrDefault(date);
         public DatasetItem? GetItemById(string artworkId) => null;
+        public DatasetItem? GetItemByRef(PictureReference reference) => null;
+        public Artwork BuildArtwork(DatasetItem item, DateOnly date) => throw new NotImplementedException();
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
+        public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; } =
+            new Dictionary<string, IReadOnlyDictionary<int, DatasetItem>>();
+        public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; } = [];
+    }
+
+    private sealed class FakeSchedulePlanner(FakeContentCatalog catalog) : IDailySchedulePlanner
+    {
+        private readonly Dictionary<DateOnly, string> _preMessages = new();
+        public void SetPreMessage(DateOnly date, string text) => _preMessages[date] = text;
+
+        public DailyArtworkPlan? GetPlanForDate(DateOnly date)
+        {
+            var artwork = catalog.GetByDate(date);
+            if (artwork is null)
+            {
+                return null;
+            }
+
+            return new DailyArtworkPlan(date, artwork, _preMessages.GetValueOrDefault(date));
+        }
     }
 
     private sealed class FakeTelegramSender : ITelegramSender
@@ -238,7 +297,8 @@ public sealed class DailyBroadcastServiceTests
             CancellationToken cancellationToken,
             ParseMode parseMode = ParseMode.None)
         {
-            SentEvents.Add($"text:{chatId}:{text}");
+            CheckFailures(chatId);
+            SentEvents.Add($"text:{chatId}:{parseMode}:{text}");
             return Task.CompletedTask;
         }
 
