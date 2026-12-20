@@ -1,0 +1,42 @@
+{
+  "id": 88,
+  "title": "Географ",
+  "author": "Ян Вермеер",
+  "period": "XVII век · Золотой век",
+  "description": "The Geographer (Dutch: De geograaf) is a painting created by Dutch artist Johannes Vermeer in 1668–1669, and is now in the collection of the Städel museum in Frankfurt, Germany. It is closely related to Vermeer's The Astronomer, for instance using the same model in the same dress, and has sometimes been considered a pendant painting to it. A 2017 study indicated that the canvas for the two works came from the same bolt of material.",
+  "file": "088_ян_вермеер_географ.jpg",
+  "wiki_title": "The Geographer",
+  "wiki_url": "https://en.wikipedia.org/wiki/The_Geographer",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg/1920px-Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1668,
+  "author_birth_year": 1632,
+  "author_death_year": 1675,
+  "movements": [
+    "Золотой век голландской живописи",
+    "барокко в живописи"
+  ],
+  "countries": [
+    "Республика Соединённых провинций"
+  ],
+  "genres": [
+    "портрет",
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "циркуль",
+    "географ",
+    "глобус",
+    "восточный ковёр",
+    "ориентализм",
+    "географическая карта",
+    "помещение"
+  ],
+  "alternative_titles": [
+    "Картограф",
+    "Составитель карт",
+    "Учёный с циркулем",
+    "Мореплаватель в кабинете",
+    "Измерение пути",
+    "Путешественник в мечтах"
+  ]
+}

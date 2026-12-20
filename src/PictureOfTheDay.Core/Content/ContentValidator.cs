@@ -6,7 +6,7 @@ namespace PictureOfTheDay.Core.Content;
 public sealed record ContentValidationResult(bool IsValid, IReadOnlyList<string> Errors);
 
 /// <summary>
-/// Validates dataset.json structure, quiz option constraints, and image file presence.
+/// Validates per-artwork JSON files in dataset directories, quiz option constraints, and image file presence.
 /// </summary>
 public static class ContentValidator
 {
@@ -22,42 +22,107 @@ public static class ContentValidator
         AllowTrailingCommas = true
     };
 
-    public static ContentValidationResult ValidateFromFiles(
-        string datasetJsonPath,
+    public static ContentValidationResult ValidateFromDirectory(
         string datasetDirectory,
         out IReadOnlyList<DatasetItem> items)
     {
-        items = [];
+        return ValidateFromDirectories([datasetDirectory], out items, out _);
+    }
 
-        if (!File.Exists(datasetJsonPath))
+    public static ContentValidationResult ValidateFromDirectories(
+        IReadOnlyList<string> datasetDirectories,
+        out IReadOnlyList<DatasetItem> items,
+        out IReadOnlyDictionary<int, string> itemDirectories)
+    {
+        var loadedItems = new List<DatasetItem>();
+        var directoriesById = new Dictionary<int, string>();
+        var errors = new List<string>();
+
+        if (datasetDirectories.Count == 0)
         {
-            return new ContentValidationResult(false, [$"Dataset metadata file not found: '{datasetJsonPath}'."]);
+            items = [];
+            itemDirectories = directoriesById;
+            return new ContentValidationResult(false, ["At least one dataset directory must be specified."]);
         }
 
-        if (!Directory.Exists(datasetDirectory))
+        foreach (var rawDir in datasetDirectories)
         {
-            return new ContentValidationResult(false, [$"Dataset directory not found: '{datasetDirectory}'."]);
+            if (string.IsNullOrWhiteSpace(rawDir))
+            {
+                errors.Add("Dataset directory path must not be empty.");
+                continue;
+            }
+
+            var fullDir = Path.GetFullPath(rawDir);
+            if (!Directory.Exists(fullDir))
+            {
+                errors.Add($"Dataset directory not found: '{rawDir}'.");
+                continue;
+            }
+
+            var jsonFiles = Directory.GetFiles(fullDir, "*.json", SearchOption.TopDirectoryOnly)
+                .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (jsonFiles.Count == 0)
+            {
+                continue;
+            }
+
+            var dirItems = new List<DatasetItem>();
+            foreach (var jsonFile in jsonFiles)
+            {
+                DatasetItem? item;
+                try
+                {
+                    var json = File.ReadAllText(jsonFile);
+                    item = JsonSerializer.Deserialize<DatasetItem>(json, JsonOptions);
+                }
+                catch (JsonException ex)
+                {
+                    errors.Add($"Invalid JSON in '{jsonFile}': {ex.Message}");
+                    continue;
+                }
+
+                if (item is null)
+                {
+                    errors.Add($"JSON file '{jsonFile}' must contain a valid artwork object.");
+                    continue;
+                }
+
+                dirItems.Add(item);
+            }
+
+            dirItems.Sort((a, b) => a.Id.CompareTo(b.Id));
+
+            foreach (var item in dirItems)
+            {
+                var itemValidation = ValidateImageFile($"DatasetItem (Id={item.Id})", item.File, fullDir);
+                if (itemValidation is not null)
+                {
+                    errors.Add(itemValidation);
+                }
+
+                if (item.Id > 0)
+                {
+                    directoriesById.TryAdd(item.Id, fullDir);
+                }
+
+                loadedItems.Add(item);
+            }
         }
 
-        List<DatasetItem>? parsed;
-        try
+        if (loadedItems.Count == 0 && errors.Count == 0)
         {
-            var json = File.ReadAllText(datasetJsonPath);
-            parsed = JsonSerializer.Deserialize<List<DatasetItem>>(json, JsonOptions);
-        }
-        catch (JsonException ex)
-        {
-            return new ContentValidationResult(false, [$"Invalid JSON in '{datasetJsonPath}': {ex.Message}"]);
+            errors.Add("Dataset directories must contain at least one artwork JSON file.");
         }
 
-        if (parsed is null || parsed.Count == 0)
-        {
-            return new ContentValidationResult(false, ["dataset.json must contain a non-empty array of artworks."]);
-        }
+        var metadataResult = ValidateMetadata(loadedItems);
+        errors.AddRange(metadataResult.Errors);
 
-        var result = Validate(parsed, datasetDirectory);
-        items = parsed;
-        return result;
+        items = loadedItems;
+        itemDirectories = directoriesById;
+        return new ContentValidationResult(errors.Count == 0, errors);
     }
 
     public static ContentValidationResult Validate(
@@ -65,14 +130,34 @@ public static class ContentValidator
         string datasetDirectory)
     {
         var errors = new List<string>();
+        var fullDatasetRoot = Path.GetFullPath(datasetDirectory);
+        var list = items.ToList();
+
+        var metadataResult = ValidateMetadata(list);
+        errors.AddRange(metadataResult.Errors);
+
+        for (var i = 0; i < list.Count; i++)
+        {
+            var err = ValidateImageFile($"DatasetItem[{i}] (Id={list[i].Id})", list[i].File, fullDatasetRoot);
+            if (err is not null)
+            {
+                errors.Add(err);
+            }
+        }
+
+        return new ContentValidationResult(errors.Count == 0, errors);
+    }
+
+    private static ContentValidationResult ValidateMetadata(IReadOnlyList<DatasetItem> items)
+    {
+        var errors = new List<string>();
         var seenIds = new HashSet<int>();
         var distinctAuthors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var distinctTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var fullDatasetRoot = Path.GetFullPath(datasetDirectory);
-        var index = 0;
 
-        foreach (var item in items)
+        for (var index = 0; index < items.Count; index++)
         {
+            var item = items[index];
             var prefix = $"DatasetItem[{index}] (Id={item.Id})";
 
             if (item.Id <= 0)
@@ -110,18 +195,15 @@ public static class ContentValidator
                 distinctAuthors.Add(item.Author.Trim());
             }
 
-            ValidateImageFile(prefix, item.File, fullDatasetRoot, errors);
             ValidateAlternativeTitles(prefix, item.Title, item.WikiTitle, item.AlternativeTitles, errors);
-
-            index++;
         }
 
-        if (distinctAuthors.Count < MinOptionsCount)
+        if (items.Count > 0 && distinctAuthors.Count < MinOptionsCount)
         {
             errors.Add($"Dataset must contain at least {MinOptionsCount} distinct authors to generate author quizzes (found {distinctAuthors.Count}).");
         }
 
-        if (distinctTitles.Count < MinOptionsCount)
+        if (items.Count > 0 && distinctTitles.Count < MinOptionsCount)
         {
             errors.Add($"Dataset must contain at least {MinOptionsCount} distinct titles to generate title quizzes (found {distinctTitles.Count}).");
         }
@@ -129,30 +211,30 @@ public static class ContentValidator
         return new ContentValidationResult(errors.Count == 0, errors);
     }
 
-    private static void ValidateImageFile(
+    private static string? ValidateImageFile(
         string prefix,
         string imageFile,
-        string fullDatasetRoot,
-        List<string> errors)
+        string fullDatasetRoot)
     {
         if (string.IsNullOrWhiteSpace(imageFile))
         {
-            errors.Add($"{prefix}: File is required.");
-            return;
+            return $"{prefix}: File is required.";
         }
 
         var normalizedRelative = imageFile.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
         var combinedPath = Path.GetFullPath(Path.Combine(fullDatasetRoot, normalizedRelative));
-        if (!combinedPath.StartsWith(fullDatasetRoot, StringComparison.OrdinalIgnoreCase))
+        var normalizedRoot = fullDatasetRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!combinedPath.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
         {
-            errors.Add($"{prefix}: File '{imageFile}' must reside inside '{fullDatasetRoot}'.");
-            return;
+            return $"{prefix}: File '{imageFile}' must reside inside '{fullDatasetRoot}'.";
         }
 
         if (!File.Exists(combinedPath))
         {
-            errors.Add($"{prefix}: Image file not found at '{combinedPath}'.");
+            return $"{prefix}: Image file not found at '{combinedPath}'.";
         }
+
+        return null;
     }
 
     private static void ValidateAlternativeTitles(

@@ -1,0 +1,50 @@
+{
+  "id": 9,
+  "title": "Сорока",
+  "author": "Клод Моне",
+  "period": "XIX век · Импрессионизм",
+  "description": "«Сорока» (фр. La Pie) — картина, написанная французским художником Клодом Моне (Claude Monet, 1840—1926) в 1868—1869 годах. Размер картины — 89 × 130 см, c рамой 120,5 × 164 см.",
+  "file": "009_клод_моне_сорока.jpg",
+  "wiki_title": "Сорока (картина Моне)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%BE%D1%80%D0%BE%D0%BA%D0%B0_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%BE%D0%BD%D0%B5)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Claude_Monet_-_The_Magpie_-_Google_Art_Project.jpg/1920px-Claude_Monet_-_The_Magpie_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1868,
+  "author_birth_year": 1840,
+  "author_death_year": 1926,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "пейзаж"
+  ],
+  "depicts": [
+    "зима",
+    "снег",
+    "тень",
+    "забор",
+    "ворота",
+    "плетень",
+    "контровый свет",
+    "сорока",
+    "дерево",
+    "дом",
+    "дымовая труба",
+    "небо",
+    "сельская местность",
+    "облако",
+    "Этрета",
+    "лиственное дерево",
+    "ландшафт"
+  ],
+  "alternative_titles": [
+    "Зимний пейзаж с изгородью",
+    "Снег у калитки",
+    "Морозное утро в деревне",
+    "Птица на плетне",
+    "Голубые тени на снегу",
+    "Заснеженная околица"
+  ]
+}

@@ -3,7 +3,7 @@ namespace PictureOfTheDay.Core.Models;
 using System.Text.Json.Serialization;
 
 /// <summary>
-/// Represents an artwork entry in dataset/dataset.json.
+/// Represents an artwork entry stored as an individual JSON file in a dataset directory.
 /// </summary>
 public sealed class DatasetItem
 {

@@ -1,0 +1,52 @@
+{
+  "id": 58,
+  "title": "Мастерская художника",
+  "author": "Гюстав Курбе",
+  "period": "XIX век · Реализм",
+  "description": "Мастерская художника, или Ателье (фр. L’Atelier du peintre. Allégorie Réelle déterminant une phase de sept années de ma vie artistique (et morale)) — картина выдающегося французского живописца Гюстава Курбе. Написана в 1855 году. Полное название — «Мастерская художника. Истинная аллегория семи лет моей творческой и нравственной жизни».",
+  "file": "058_гюстав_курбе_мастерская_художника.jpg",
+  "wiki_title": "Мастерская художника (картина Курбе)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D1%81%D1%82%D0%B5%D1%80%D1%81%D0%BA%D0%B0%D1%8F_%D1%85%D1%83%D0%B4%D0%BE%D0%B6%D0%BD%D0%B8%D0%BA%D0%B0_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9A%D1%83%D1%80%D0%B1%D0%B5)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Courbet_LAtelier_du_peintre.jpg/1920px-Courbet_LAtelier_du_peintre.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1850,
+  "author_birth_year": 1819,
+  "author_death_year": 1877,
+  "movements": [
+    "реализм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр",
+    "автопортрет",
+    "групповой портрет",
+    "аллегория",
+    "живопись фигуры человека"
+  ],
+  "depicts": [
+    "Гюстав Кайботт",
+    "Орнан",
+    "Alfred Bruyas",
+    "Пьер Жозеф Прудон",
+    "Шанфлёри",
+    "Шарль Бодлер",
+    "мужчина",
+    "арт-студия",
+    "Париж",
+    "женщина",
+    "собака",
+    "Пантеон",
+    "чтение",
+    "книга",
+    "нагота"
+  ],
+  "alternative_titles": [
+    "Ателье живописца и его натурщица",
+    "В кругу друзей и позирующей натурщицы",
+    "Творческая студия в Париже",
+    "Живописец за мольбертом среди гостей",
+    "Сцена в парижской студии",
+    "Портрет эпохи в стенах студии"
+  ]
+}

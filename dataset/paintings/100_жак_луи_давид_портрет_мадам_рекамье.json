@@ -1,0 +1,42 @@
+{
+  "id": 100,
+  "title": "Портрет мадам Рекамье",
+  "author": "Жак-Луи Давид",
+  "period": "XVIII век · Неоклассицизм",
+  "description": "«Портрет мадам Рекамье» — картина французского художника Жака Луи Давида, написанная им в 1800 году. Портрет был приобретён из мастерской Давида в 1826 году и в настоящее время находится в 75-м зале на 1-м этаже галереи Денон в Лувре. Код: INV. 3708.",
+  "file": "100_жак_луи_давид_портрет_мадам_рекамье.jpg",
+  "wiki_title": "Портрет мадам Рекамье (картина Давида)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%BC%D0%B0%D0%B4%D0%B0%D0%BC_%D0%A0%D0%B5%D0%BA%D0%B0%D0%BC%D1%8C%D0%B5_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%94%D0%B0%D0%B2%D0%B8%D0%B4%D0%B0)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Juliette_R%C3%A9camier%2C_n%C3%A9e_Bernard_-_Jacques-Louis_David_-_Mus%C3%A9e_duLouvre_Peintures_INV_3708.jpg/1920px-Juliette_R%C3%A9camier%2C_n%C3%A9e_Bernard_-_Jacques-Louis_David_-_Mus%C3%A9e_duLouvre_Peintures_INV_3708.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1800,
+  "author_birth_year": 1748,
+  "author_death_year": 1825,
+  "movements": [
+    "неоклассицизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "портрет"
+  ],
+  "depicts": [
+    "Жюли Рекамье",
+    "диван",
+    "диванная подушка",
+    "подставка для ног",
+    "канделябр",
+    "платье",
+    "Инкруаябли и мервейёзы",
+    "Ампирная мода",
+    "женщина"
+  ],
+  "alternative_titles": [
+    "Дама на кушетке",
+    "Портрет красавицы в белом",
+    "Отдых в античном стиле",
+    "Незнакомка в тунике",
+    "Вечерний покой в гостиной",
+    "Портрет молодой парижанки"
+  ]
+}

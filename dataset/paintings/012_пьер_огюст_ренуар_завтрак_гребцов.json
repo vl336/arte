@@ -1,0 +1,55 @@
+{
+  "id": 12,
+  "title": "Завтрак гребцов",
+  "author": "Пьер Огюст Ренуар",
+  "period": "XIX век · Импрессионизм",
+  "description": "«Завтрак гребцов» (фр. Le Déjeuner des canotiers, англ. Luncheon of the Boating Party) — картина французского художника Пьера Огюста Ренуара (Pierre-Auguste Renoir, 1841—1919), написанная в 1880—1881 годах.",
+  "file": "012_пьер_огюст_ренуар_завтрак_гребцов.jpg",
+  "wiki_title": "Завтрак гребцов",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%97%D0%B0%D0%B2%D1%82%D1%80%D0%B0%D0%BA_%D0%B3%D1%80%D0%B5%D0%B1%D1%86%D0%BE%D0%B2",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg/1920px-Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1880,
+  "author_birth_year": 1841,
+  "author_death_year": 1919,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "Аффенпинчер",
+    "Алина Шариго",
+    "Шарль Эфрусси",
+    "цилиндр",
+    "шапка",
+    "Эллен Андре",
+    "чашка",
+    "канотье",
+    "перила",
+    "парусная лодка",
+    "Жанна Самари",
+    "Гюстав Кайботт",
+    "стул",
+    "скатерть",
+    "пробка",
+    "виноград",
+    "бутылка",
+    "перчатка",
+    "Маркиза",
+    "Дом Фурнез",
+    "чаша",
+    "бочка"
+  ],
+  "alternative_titles": [
+    "Обед на речной террасе",
+    "Друзья под полосатым тентом",
+    "Послеполуденный отдых у Сены",
+    "Застолье на балконе у воды",
+    "Весёлая компания в Шату",
+    "Летний полдень в доме Фурнез"
+  ]
+}

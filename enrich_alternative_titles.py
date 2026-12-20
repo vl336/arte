@@ -1,8 +1,8 @@
 """
-Dataset migration script (stub) for populating `alternative_titles` in dataset/dataset.json.
+Dataset migration script (stub) for populating `alternative_titles` in dataset/paintings/*.json.
 
 Context:
-    `dataset/dataset.json` is built reproducibly by `download_paintings.py` and enriched
+    `dataset/paintings/` is built reproducibly by `download_paintings.py` and enriched
     by `enrich_dataset.py`. This script represents the next migration step: adding 6
     curated, plausible Russian `alternative_titles` per artwork for harder title quizzes.
 
@@ -17,7 +17,7 @@ Usage:
     # Apply a JSON mapping ({ "<id>": ["...", ...] } or [{"id": 1, "alternative_titles": [...]}]):
     python enrich_alternative_titles.py --apply <mapping.json>
 
-    # Validate dataset/dataset.json alternative_titles:
+    # Validate dataset/paintings/*.json alternative_titles:
     python enrich_alternative_titles.py --validate
 """
 
@@ -28,8 +28,8 @@ import json
 import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent / "dataset"
-DATASET_PATH = BASE_DIR / "dataset.json"
+BASE_DIR = Path(__file__).resolve().parent / "dataset" / "paintings"
+DATASET_PATH = BASE_DIR
 
 REQUIRED_ALTERNATIVES_COUNT = 6
 MAX_OPTION_LENGTH = 100
@@ -62,11 +62,22 @@ def generate_alternative_titles_stub(item: dict) -> list[str]:
 
 
 def load_dataset(path: Path = DATASET_PATH) -> list[dict]:
+    if path.is_dir():
+        items = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(path.glob("*.json"))]
+        items.sort(key=lambda x: x.get("id", 0))
+        return items
     with path.open("r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def save_dataset(items: list[dict], path: Path = DATASET_PATH) -> None:
+    if path.is_dir():
+        for item in items:
+            stem = Path(item["file"]).stem
+            with (path / f"{stem}.json").open("w", encoding="utf-8") as f:
+                json.dump(item, f, ensure_ascii=False, indent=2)
+                f.write("\n")
+        return
     with path.open("w", encoding="utf-8") as f:
         json.dump(items, f, ensure_ascii=False, indent=2)
         f.write("\n")
@@ -178,7 +189,7 @@ def main() -> int:
     parser.add_argument("--export-batches", type=Path, help="Export compact metadata batches to directory")
     parser.add_argument("--batch-size", type=int, default=20)
     parser.add_argument("--apply", type=Path, nargs="+", help="Apply one or more JSON mapping files")
-    parser.add_argument("--validate", action="store_true", help="Validate alternative_titles in dataset.json")
+    parser.add_argument("--validate", action="store_true", help="Validate alternative_titles in dataset directory")
     args = parser.parse_args()
 
     items = load_dataset(args.dataset)

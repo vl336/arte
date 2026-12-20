@@ -1,0 +1,34 @@
+{
+  "id": 73,
+  "title": "Рожь",
+  "author": "Иван Шишкин",
+  "period": "XIX век · Реализм",
+  "description": "«Рожь» — картина русского художника-передвижника И. И. Шишкина, написанная им в 1878 году. На картине изображено Лекаревское поле близ Елабуги, в Вятской губернии. В настоящее время картина находится в собрании Государственной Третьяковской галереи в Москве.",
+  "file": "073_иван_шишкин_рожь.jpg",
+  "wiki_title": "Рожь (картина Шишкина)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A0%D0%BE%D0%B6%D1%8C_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A8%D0%B8%D1%88%D0%BA%D0%B8%D0%BD%D0%B0)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Ivan_Shishkin_-_%D0%A0%D0%BE%D0%B6%D1%8C_-_Google_Art_Project.jpg/1920px-Ivan_Shishkin_-_%D0%A0%D0%BE%D0%B6%D1%8C_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1878,
+  "author_birth_year": 1831,
+  "author_death_year": 1898,
+  "movements": [
+    "реализм"
+  ],
+  "countries": [
+    "Российская империя"
+  ],
+  "genres": [
+    "пейзаж"
+  ],
+  "depicts": [
+    "Лекаревское поле"
+  ],
+  "alternative_titles": [
+    "Солнечный полдень",
+    "Дорога через поле",
+    "Сосны в колосьях",
+    "Знойное лето",
+    "Хлебный простор",
+    "Перед жатвой"
+  ]
+}

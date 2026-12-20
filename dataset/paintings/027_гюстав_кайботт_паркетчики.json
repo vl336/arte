@@ -1,0 +1,40 @@
+{
+  "id": 27,
+  "title": "Паркетчики",
+  "author": "Гюстав Кайботт",
+  "period": "XIX век · Импрессионизм",
+  "description": "Les raboteurs de parquet (English title: The Floor Scrapers) is an oil painting by French Impressionist Gustave Caillebotte. The canvas measures 102 by 146.5 centimetres (40.2 in × 57.7 in). It was originally given by Caillebotte's family in 1894 to the Musée du Luxembourg, then transferred to the Musée du Louvre in 1929. In 1947, it was moved to the Galerie nationale du Jeu de Paume, and in 1986, it was transferred again to the Musée d'Orsay in Paris, where it is currently displayed.",
+  "file": "027_гюстав_кайботт_паркетчики.jpg",
+  "wiki_title": "Les raboteurs de parquet",
+  "wiki_url": "https://en.wikipedia.org/wiki/Les_raboteurs_de_parquet",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Gustave_Caillebotte_-_The_Floor_Planers_-_Google_Art_Project.jpg/1920px-Gustave_Caillebotte_-_The_Floor_Planers_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1875,
+  "author_birth_year": 1848,
+  "author_death_year": 1894,
+  "movements": [
+    "реализм",
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "бутылка",
+    "окно",
+    "плотничные работы",
+    "физический инструмент",
+    "рабочий",
+    "Паркет"
+  ],
+  "alternative_titles": [
+    "Циклёвщики пола",
+    "Ремонт в гостиной",
+    "Рабочие у окна",
+    "Мастера за работой",
+    "Отделка паркета",
+    "Плотники в городской квартире"
+  ]
+}

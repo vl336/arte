@@ -1,0 +1,45 @@
+{
+  "id": 87,
+  "title": "Астроном",
+  "author": "Ян Вермеер",
+  "period": "XVII век · Золотой век",
+  "description": "«Астроном» (нид. De astronoom) — картина нидерландского художника Яна Вермеера, написанная около 1668 года.",
+  "file": "087_ян_вермеер_астроном.jpg",
+  "wiki_title": "Астроном (Вермеер)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%90%D1%81%D1%82%D1%80%D0%BE%D0%BD%D0%BE%D0%BC_(%D0%92%D0%B5%D1%80%D0%BC%D0%B5%D0%B5%D1%80)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Johannes_Vermeer_-_The_Astronomer_-_1668.jpg/1920px-Johannes_Vermeer_-_The_Astronomer_-_1668.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1664,
+  "author_birth_year": 1632,
+  "author_death_year": 1675,
+  "movements": [
+    "барокко",
+    "Золотой век голландской живописи",
+    "барокко в живописи"
+  ],
+  "countries": [
+    "Республика Соединённых провинций"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "астроном",
+    "мужчина",
+    "астрология",
+    "книга",
+    "научный инструмент",
+    "ковёр",
+    "картина",
+    "Моисей",
+    "Нил",
+    "циркуль"
+  ],
+  "alternative_titles": [
+    "Звездочёт",
+    "Учёный в кабинете",
+    "Мудрец за глобусом",
+    "Изучение звёздного неба",
+    "Философ у окна",
+    "Исследователь небесных сфер"
+  ]
+}

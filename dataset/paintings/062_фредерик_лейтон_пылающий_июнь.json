@@ -1,0 +1,42 @@
+{
+  "id": 62,
+  "title": "Пылающий июнь",
+  "author": "Фредерик Лейтон",
+  "period": "XIX век · Академизм",
+  "description": "«Пылающий июнь» (англ. Flaming June) — картина английского художника Фредерика Лейтона, яркого представителя викторианского академизма. Картина была написана в 1895 году и считается важнейшим произведением художника.",
+  "file": "062_фредерик_лейтон_пылающий_июнь.jpg",
+  "wiki_title": "Пылающий июнь",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D1%8B%D0%BB%D0%B0%D1%8E%D1%89%D0%B8%D0%B9_%D0%B8%D1%8E%D0%BD%D1%8C",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Flaming_June%2C_by_Frederic_Lord_Leighton_%281830-1896%29.jpg/1920px-Flaming_June%2C_by_Frederic_Lord_Leighton_%281830-1896%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1895,
+  "author_birth_year": 1830,
+  "author_death_year": 1896,
+  "movements": [
+    "прерафаэлиты",
+    "этрусская школа",
+    "эстетизм",
+    "неоклассицизм",
+    "символизм"
+  ],
+  "countries": [
+    "Соединённое королевство Великобритании и Ирландии"
+  ],
+  "genres": [
+    "аллегория"
+  ],
+  "depicts": [
+    "платье",
+    "сон",
+    "женщина",
+    "цветок",
+    "Олеандр"
+  ],
+  "alternative_titles": [
+    "Полуденный зной",
+    "Сон в олеандрах",
+    "Летняя дрёма",
+    "Золотой полдень",
+    "Спящая у моря",
+    "Тёплый закат"
+  ]
+}

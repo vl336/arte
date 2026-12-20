@@ -21,6 +21,15 @@ public sealed class ContentCatalogTests : IDisposable
         }
     }
 
+    private void WriteDatasetItems(IEnumerable<DatasetItem> items)
+    {
+        foreach (var item in items)
+        {
+            var stem = Path.GetFileNameWithoutExtension(item.File);
+            File.WriteAllText(Path.Combine(_tempDir, $"{stem}.json"), JsonSerializer.Serialize(item));
+        }
+    }
+
     [Fact]
     public void GetByDate_CyclesDeterministicallyAndBuildsValidQuizzes()
     {
@@ -39,10 +48,9 @@ public sealed class ContentCatalogTests : IDisposable
             };
         }).ToArray();
 
-        var jsonPath = Path.Combine(_tempDir, "dataset.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
+        WriteDatasetItems(items);
 
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var catalog = new ContentCatalog(_tempDir);
 
         var day1 = new DateOnly(2026, 12, 2);
         var artDay1 = catalog.GetByDate(day1);
@@ -115,10 +123,8 @@ public sealed class ContentCatalogTests : IDisposable
             items.Add(CreateItem(id++, author, birth, death, created, ["барокко"], ["Республика Соединённых провинций"]));
         }
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-similar.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        WriteDatasetItems(items);
+        var catalog = new ContentCatalog(_tempDir);
         var similarSet = similarAuthors.Select(a => a.Item1).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // Find a date that lands on Id=1 ("Клод Моне")
@@ -188,10 +194,8 @@ public sealed class ContentCatalogTests : IDisposable
             items.Add(CreateItem(id++, author, 1606, 1675, year, ["барокко"], ["Республика Соединённых провинций"], title, ["портрет"], depicts));
         }
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-similar-titles.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        WriteDatasetItems(items);
+        var catalog = new ContentCatalog(_tempDir);
         var similarTitles = similarArtworks.Select(a => a.Item1).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var baseDate = new DateOnly(2026, 1, 1);
@@ -235,10 +239,8 @@ public sealed class ContentCatalogTests : IDisposable
             CreateItem(6, "Клод Моне", 1840, 1926, 1916, ["импрессионизм"], ["Франция"], "Кувшинки", ["пейзаж"], ["цветок"])
         };
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-dup-titles.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        WriteDatasetItems(items);
+        var catalog = new ContentCatalog(_tempDir);
         var baseDate = new DateOnly(2026, 1, 1);
         var offset = (0 - (baseDate.DayNumber % items.Length) + items.Length) % items.Length;
         var artwork = catalog.GetByDate(baseDate.AddDays(offset));
@@ -271,10 +273,8 @@ public sealed class ContentCatalogTests : IDisposable
             items.Add(CreateItem(i, $"Автор {i}", 1850, 1900, 1880, ["реализм"], ["Франция"], $"Дама {i}", ["портрет"], ["женщина"]));
         }
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-idf.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        WriteDatasetItems(items);
+        var catalog = new ContentCatalog(_tempDir);
         var baseDate = new DateOnly(2026, 1, 1);
         var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
         var artwork = catalog.GetByDate(baseDate.AddDays(offset));
@@ -306,10 +306,8 @@ public sealed class ContentCatalogTests : IDisposable
             };
         }).ToArray();
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-disjoint.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        WriteDatasetItems(items);
+        var catalog = new ContentCatalog(_tempDir);
         var artwork = catalog.GetByDate(new DateOnly(2026, 12, 6));
 
         Assert.NotNull(artwork);
@@ -344,10 +342,8 @@ public sealed class ContentCatalogTests : IDisposable
             items.Add(CreateItem(id, $"Автор {id}", 1800, 1870, 1850 + id, [$"Направление {id}"], [$"Страна {id}"], $"Морской порт {id}", [$"Жанр {id}"], [], "Парусный корабль входит в бухту на закате среди высоких волн и скал."));
         }
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-desc.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        WriteDatasetItems(items);
+        var catalog = new ContentCatalog(_tempDir);
         var baseDate = new DateOnly(2026, 1, 1);
         var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
         var artwork = catalog.GetByDate(baseDate.AddDays(offset));
@@ -378,10 +374,8 @@ public sealed class ContentCatalogTests : IDisposable
             items.Add(CreateItem(i, $"Автор {i}", 1840, 1900, 1870, ["импрессионизм"], ["Франция"], $"Сцена {i}", ["бытовой жанр"], []));
         }
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-genre-idf.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        WriteDatasetItems(items);
+        var catalog = new ContentCatalog(_tempDir);
         var baseDate = new DateOnly(2026, 1, 1);
         var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
         var artwork = catalog.GetByDate(baseDate.AddDays(offset));
@@ -412,10 +406,8 @@ public sealed class ContentCatalogTests : IDisposable
             items.Add(CreateItem(i, $"Автор {i}", 1840, 1900, 1880, ["реализм"], ["Франция"], $"Пейзаж {i}", ["пейзаж"], [], string.Empty));
         }
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-related-genres.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        WriteDatasetItems(items);
+        var catalog = new ContentCatalog(_tempDir);
         var baseDate = new DateOnly(2026, 1, 1);
         var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
         var artwork = catalog.GetByDate(baseDate.AddDays(offset));
@@ -473,10 +465,14 @@ public sealed class ContentCatalogTests : IDisposable
         ]
         """;
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-nulls.json");
-        File.WriteAllText(jsonPath, json);
+        using var doc = JsonDocument.Parse(json);
+        var idx = 1;
+        foreach (var element in doc.RootElement.EnumerateArray())
+        {
+            File.WriteAllText(Path.Combine(_tempDir, $"nulls-{idx++}.json"), element.GetRawText());
+        }
 
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var catalog = new ContentCatalog(_tempDir);
         var artwork = catalog.GetByDate(new DateOnly(2026, 12, 6));
 
         Assert.NotNull(artwork);
@@ -512,7 +508,7 @@ public sealed class ContentCatalogTests : IDisposable
         };
 
         var jsonPath = WriteDataset(items);
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var catalog = new ContentCatalog(_tempDir);
 
         var startDate = Enumerable.Range(0, items.Length)
             .Select(offset => new DateOnly(2026, 12, 1).AddDays(offset))
@@ -559,7 +555,7 @@ public sealed class ContentCatalogTests : IDisposable
         };
 
         var jsonPath = WriteDataset(items);
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var catalog = new ContentCatalog(_tempDir);
 
         var targetDate = Enumerable.Range(0, items.Length)
             .Select(offset => new DateOnly(2026, 12, 1).AddDays(offset))
@@ -593,7 +589,7 @@ public sealed class ContentCatalogTests : IDisposable
         };
 
         var jsonPath = WriteDataset(items);
-        var catalog = new ContentCatalog(jsonPath, _tempDir);
+        var catalog = new ContentCatalog(_tempDir);
 
         var targetDate = Enumerable.Range(0, items.Length)
             .Select(offset => new DateOnly(2026, 12, 1).AddDays(offset))
@@ -613,7 +609,7 @@ public sealed class ContentCatalogTests : IDisposable
         string? repoRoot = null;
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "dataset", "dataset.json")))
+            if (Directory.Exists(Path.Combine(dir.FullName, "dataset", "paintings")))
             {
                 repoRoot = dir.FullName;
                 break;
@@ -622,10 +618,9 @@ public sealed class ContentCatalogTests : IDisposable
         }
 
         Assert.NotNull(repoRoot);
-        var datasetDir = Path.Combine(repoRoot, "dataset");
-        var datasetJson = Path.Combine(datasetDir, "dataset.json");
+        var datasetDir = Path.Combine(repoRoot, "dataset", "paintings");
 
-        var validation = ContentValidator.ValidateFromFiles(datasetJson, datasetDir, out var items);
+        var validation = ContentValidator.ValidateFromDirectory(datasetDir, out var items);
         Assert.True(validation.IsValid, string.Join(Environment.NewLine, validation.Errors));
         Assert.NotEmpty(items);
 
@@ -648,9 +643,70 @@ public sealed class ContentCatalogTests : IDisposable
 
     private string WriteDataset(DatasetItem[] items)
     {
-        var jsonPath = Path.Combine(_tempDir, $"dataset-{Guid.NewGuid():N}.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-        return jsonPath;
+        WriteDatasetItems(items);
+        return _tempDir;
+    }
+
+    [Fact]
+    public void ValidateFromDirectories_SupportsMultipleDatasetsAndEmptyDirectory()
+    {
+        var dirA = Path.Combine(_tempDir, "a");
+        var dirB = Path.Combine(_tempDir, "b");
+        var dirEmpty = Path.Combine(_tempDir, "placeholder");
+        Directory.CreateDirectory(dirA);
+        Directory.CreateDirectory(dirB);
+        Directory.CreateDirectory(dirEmpty);
+
+        File.WriteAllBytes(Path.Combine(dirA, "001.jpg"), [1, 2, 3]);
+        File.WriteAllText(Path.Combine(dirA, "001.json"), JsonSerializer.Serialize(new DatasetItem
+        {
+            Id = 1, Title = "Картина 1", Author = "Автор 1", File = "001.jpg"
+        }));
+
+        File.WriteAllBytes(Path.Combine(dirB, "002.jpg"), [4, 5, 6]);
+        File.WriteAllText(Path.Combine(dirB, "002.json"), JsonSerializer.Serialize(new DatasetItem
+        {
+            Id = 2, Title = "Картина 2", Author = "Автор 2", File = "002.jpg"
+        }));
+
+        var catalog = new ContentCatalog([dirA, dirEmpty, dirB]);
+        var day0 = DateOnly.FromDayNumber(0);
+        var day1 = DateOnly.FromDayNumber(1);
+
+        var art1 = catalog.GetByDate(day0);
+        var art2 = catalog.GetByDate(day1);
+
+        Assert.NotNull(art1);
+        Assert.NotNull(art2);
+        Assert.Equal("1", art1.Id);
+        Assert.Equal("2", art2.Id);
+        Assert.Equal(Path.GetFullPath(Path.Combine(dirA, "001.jpg")), catalog.GetImagePath(art1));
+        Assert.Equal(Path.GetFullPath(Path.Combine(dirB, "002.jpg")), catalog.GetImagePath(art2));
+    }
+
+    [Fact]
+    public void ValidateFromDirectories_RejectsDuplicateIdAcrossDatasets()
+    {
+        var dirA = Path.Combine(_tempDir, "dupA");
+        var dirB = Path.Combine(_tempDir, "dupB");
+        Directory.CreateDirectory(dirA);
+        Directory.CreateDirectory(dirB);
+
+        File.WriteAllBytes(Path.Combine(dirA, "001.jpg"), [1, 2, 3]);
+        File.WriteAllText(Path.Combine(dirA, "001.json"), JsonSerializer.Serialize(new DatasetItem
+        {
+            Id = 1, Title = "Картина 1", Author = "Автор 1", File = "001.jpg"
+        }));
+
+        File.WriteAllBytes(Path.Combine(dirB, "001.jpg"), [4, 5, 6]);
+        File.WriteAllText(Path.Combine(dirB, "001.json"), JsonSerializer.Serialize(new DatasetItem
+        {
+            Id = 1, Title = "Картина 2", Author = "Автор 2", File = "001.jpg"
+        }));
+
+        var result = ContentValidator.ValidateFromDirectories([dirA, dirB], out _, out _);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("Duplicate Id 1"));
     }
 
     private DatasetItem CreateItem(

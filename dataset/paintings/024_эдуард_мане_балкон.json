@@ -1,0 +1,50 @@
+{
+  "id": 24,
+  "title": "Балкон",
+  "author": "Эдуард Мане",
+  "period": "XIX век · Импрессионизм",
+  "description": "«Балкон» (фр. Le Balcon) — картина, написанная  в 1868—1869 годах французским художником Эдуаром Мане (Édouard Manet, 1832—1883). Принадлежит музею Орсе в Париже. Размер картины — 170×124,5 см. В литературе также употребляется название «На балконе».",
+  "file": "024_эдуард_мане_балкон.jpg",
+  "wiki_title": "Балкон (картина Мане)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%91%D0%B0%D0%BB%D0%BA%D0%BE%D0%BD_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%9C%D0%B0%D0%BD%D0%B5)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Edouard_Manet_-_The_Balcony_-_Google_Art_Project.jpg/1920px-Edouard_Manet_-_The_Balcony_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1868,
+  "author_birth_year": 1832,
+  "author_death_year": 1883,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр",
+    "групповой портрет"
+  ],
+  "depicts": [
+    "Берта Моризо",
+    "Antoine Guillemet",
+    "Fanny Claus",
+    "мужчина",
+    "женщина",
+    "художник",
+    "балкон",
+    "собака",
+    "прислуга",
+    "веер",
+    "цветок",
+    "перчатка",
+    "мальчик",
+    "музыкант",
+    "пляжный зонтик",
+    "сидение"
+  ],
+  "alternative_titles": [
+    "Трое у зелёных ставень",
+    "Парижане на балконе",
+    "Трое у зелёной решётки",
+    "Утро на бульваре",
+    "Ожидание выезда",
+    "Гости на балконе"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": 28,
+  "title": "Колыбель",
+  "author": "Берта Моризо",
+  "period": "XIX век · Импрессионизм",
+  "description": "The Cradle  is an oil on canvas painting by the French Impressionist painter Berthe Morisot, executed in 1872. It is on display at the Musée d'Orsay in Paris.",
+  "file": "028_берта_моризо_колыбель.jpg",
+  "wiki_title": "The Cradle (Morisot)",
+  "wiki_url": "https://en.wikipedia.org/wiki/The_Cradle_(Morisot)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Berthe_Morisot_008.jpg/1920px-Berthe_Morisot_008.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1872,
+  "author_birth_year": 1841,
+  "author_death_year": 1895,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр",
+    "портрет"
+  ],
+  "depicts": [
+    "Эдма Моризо",
+    "Blanche Pontillon",
+    "bassinet",
+    "мать",
+    "малыш",
+    "net curtain",
+    "сон",
+    "москитная сетка",
+    "сидение",
+    "каштановый",
+    "платье",
+    "чокер",
+    "длинные волосы",
+    "прозрачность среды",
+    "женщина",
+    "младенец"
+  ],
+  "alternative_titles": [
+    "Мать у детской кроватки",
+    "Сон младенца",
+    "Тихий час",
+    "Молодая мать с ребёнком",
+    "У изголовья дочери",
+    "Материнская забота"
+  ]
+}

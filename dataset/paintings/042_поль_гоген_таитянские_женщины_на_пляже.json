@@ -1,0 +1,47 @@
+{
+  "id": 42,
+  "title": "Таитянские женщины (На пляже)",
+  "author": "Поль Гоген",
+  "period": "XIX век · Постимпрессионизм",
+  "description": "Tahitian Women on the Beach (French: Femmes de Tahiti) is an oil painting by the French artist Paul Gauguin. Depicting two Tahitian women, this piece is one of a series of works completed by Gauguin during his first stay on the Pacific island chain. Enamored by the environment and people of the islands and their separation from European cultural and aesthetic attitudes, Gauguin portrays two figures shrouded in the mystery and symbolism of Tahiti's paradise.\nThe painting is currently in the collection of the Musée d'Orsay, located in Paris, France.",
+  "file": "042_поль_гоген_таитянские_женщины_на_пляже.jpg",
+  "wiki_title": "Tahitian Women on the Beach",
+  "wiki_url": "https://en.wikipedia.org/wiki/Tahitian_Women_on_the_Beach",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Paul_Gauguin_056.jpg/1920px-Paul_Gauguin_056.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1890,
+  "author_birth_year": 1848,
+  "author_death_year": 1903,
+  "movements": [
+    "постимпрессионизм",
+    "Понт-авенская школа",
+    "символизм",
+    "Синтетизм",
+    "Клуазонизм",
+    "импрессионизм",
+    "примитивизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "портрет",
+    "бытовой жанр",
+    "живопись фигуры человека"
+  ],
+  "depicts": [
+    "женщина",
+    "пляж",
+    "сидение",
+    "Таити",
+    "скрестив ноги",
+    "цветок"
+  ],
+  "alternative_titles": [
+    "Островитянки у моря (Дневной покой)",
+    "Две таитянки на песчаном берегу",
+    "У кромки прибоя (Женщины Океании)",
+    "Беседа на пляже (Южные моря)",
+    "Полуденный отдых на берегу океана",
+    "Две женщины на берегу океана"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": 39,
+  "title": "Игроки в карты",
+  "author": "Поль Сезанн",
+  "period": "XIX век · Постимпрессионизм",
+  "description": "The Card Players is a series of oil paintings by the French Post-Impressionist artist Paul Cézanne. Painted during Cézanne's final period in the early 1890s, there are five paintings in the series. The versions vary in size, the number of players, and the setting in which the game takes place. Cézanne also completed numerous drawings and studies in preparation for The Card Players series.\nOne version of The Card Players was sold in 2011 to the Royal Family of Qatar for a price estimated at $250 million ($357.8 million today), signifying a new mark for highest ever price for a painting, not surpassed until November 2017.",
+  "file": "039_поль_сезанн_игроки_в_карты.jpg",
+  "wiki_title": "The Card Players",
+  "wiki_url": "https://en.wikipedia.org/wiki/The_Card_Players",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Les_Joueurs_de_cartes%2C_par_Paul_C%C3%A9zanne.jpg/1920px-Les_Joueurs_de_cartes%2C_par_Paul_C%C3%A9zanne.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1893,
+  "author_birth_year": 1839,
+  "author_death_year": 1906,
+  "movements": [
+    "постимпрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "карточная игра",
+    "игрок в карты",
+    "игрок"
+  ],
+  "alternative_titles": [
+    "Карточная партия в трактире",
+    "Крестьяне за столом",
+    "Вечерняя игра в бистро",
+    "Двое за бутылкой вина",
+    "Тихая партия в карты",
+    "Досуг в деревенском кабачке"
+  ]
+}

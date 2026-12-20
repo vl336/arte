@@ -55,8 +55,8 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
     {
         Directory.CreateDirectory(_tempDirectory);
         _connectionString = await _postgres.CreateDatabaseAsync(_databaseName);
-        var (datasetJsonPath, datasetDirectory) = _useRealDataset
-            ? ResolveRealDatasetPaths()
+        var datasetDirectory = _useRealDataset
+            ? ResolveRealDatasetDirectory()
             : CreateTestDataset(_tempDirectory);
 
         _httpClient = new HttpClient(Telegram);
@@ -70,8 +70,7 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
                 ["Bot:Token"] = "123456:TEST_TOKEN",
                 ["Schedule:PublishTime"] = _publishTime,
                 ["Schedule:CheckInterval"] = DefaultCheckInterval.ToString(),
-                ["Content:DatasetJsonPath"] = datasetJsonPath,
-                ["Content:DatasetDirectory"] = datasetDirectory
+                [$"Content:Datasets:{PictureOfTheDay.Core.Content.DatasetNames.Paintings}"] = datasetDirectory
             });
 
             builder.Services.AddSingleton<TimeProvider>(_observableTimeProvider);
@@ -201,46 +200,45 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
         }
     }
 
-    private static (string DatasetJsonPath, string DatasetDirectory) ResolveRealDatasetPaths()
+    private static string ResolveRealDatasetDirectory()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            var candidate = Path.Combine(dir.FullName, "dataset", "dataset.json");
-            if (File.Exists(candidate))
+            var candidate = Path.Combine(dir.FullName, "dataset", "paintings");
+            if (Directory.Exists(candidate))
             {
-                return (candidate, Path.Combine(dir.FullName, "dataset"));
+                return candidate;
             }
 
             dir = dir.Parent;
         }
 
-        throw new DirectoryNotFoundException("Could not locate repository 'dataset/dataset.json'.");
+        throw new DirectoryNotFoundException("Could not locate repository 'dataset/paintings'.");
     }
 
-    private static (string DatasetJsonPath, string DatasetDirectory) CreateTestDataset(string rootDir)
+    private static string CreateTestDataset(string rootDir)
     {
-        var datasetDir = Path.Combine(rootDir, "dataset");
-        var imagesDir = Path.Combine(datasetDir, "images");
-        Directory.CreateDirectory(imagesDir);
+        var datasetDir = Path.Combine(rootDir, "dataset", "paintings");
+        Directory.CreateDirectory(datasetDir);
 
         var items = new[]
         {
-            new { id = 1, author = "Клод Моне", title = "Впечатление. Восход солнца", period = "1872", description = "Манифест импрессионизма.", file = "images/01.jpg" },
-            new { id = 2, author = "Винсент Ван Гог", title = "Звёздная ночь", period = "1889", description = "Ночной пейзаж Сен-Реми.", file = "images/02.jpg" },
-            new { id = 3, author = "Ян Вермеер", title = "Девушка с жемчужной серёжкой", period = "1665", description = "Жемчужина голландской живописи.", file = "images/03.jpg" },
-            new { id = 4, author = "Сандро Боттичелли", title = "Рождение Венеры", period = "1485", description = "Шедевр Возрождения.", file = "images/04.jpg" }
+            new { id = 1, author = "Клод Моне", title = "Впечатление. Восход солнца", period = "1872", description = "Манифест импрессионизма.", file = "01.jpg" },
+            new { id = 2, author = "Винсент Ван Гог", title = "Звёздная ночь", period = "1889", description = "Ночной пейзаж Сен-Реми.", file = "02.jpg" },
+            new { id = 3, author = "Ян Вермеер", title = "Девушка с жемчужной серёжкой", period = "1665", description = "Жемчужина голландской живописи.", file = "03.jpg" },
+            new { id = 4, author = "Сандро Боттичелли", title = "Рождение Венеры", period = "1485", description = "Шедевр Возрождения.", file = "04.jpg" }
         };
 
         byte[] minimalJpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0xFF, 0xD9];
         foreach (var item in items)
         {
             File.WriteAllBytes(Path.Combine(datasetDir, item.file), minimalJpeg);
+            var stem = Path.GetFileNameWithoutExtension(item.file);
+            File.WriteAllText(Path.Combine(datasetDir, $"{stem}.json"), JsonSerializer.Serialize(item));
         }
 
-        var jsonPath = Path.Combine(datasetDir, "dataset.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-        return (jsonPath, datasetDir);
+        return datasetDir;
     }
 
     private sealed class ObservableTimeProvider(FakeTimeProvider inner, TimeSpan expectedCheckInterval) : TimeProvider
