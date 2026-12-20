@@ -13,10 +13,10 @@ RUN dotnet restore src/PictureOfTheDay.Bot/PictureOfTheDay.Bot.csproj && \
 COPY src/ src/
 COPY dataset/ dataset/
 
-# Validate dataset items, thematic periods, quiz constraints, and image file presence
+# Validate datasets (artwork datasets and thematic period datasets), quiz constraints, and image file presence
 RUN dotnet run --no-restore --configuration Release \
     --project src/PictureOfTheDay.ContentValidator/PictureOfTheDay.ContentValidator.csproj \
-    -- dataset/paintings --themes dataset/themes
+    -- dataset/paintings dataset/test_theme
 
 # Publish bot application
 RUN dotnet publish src/PictureOfTheDay.Bot/PictureOfTheDay.Bot.csproj \

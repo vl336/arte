@@ -66,9 +66,26 @@ public static class ContentValidator
         out IReadOnlyDictionary<int, string> itemDirectories,
         out IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset)
     {
+        return ValidateFromNamedDatasets(
+            datasets,
+            out items,
+            out itemDirectories,
+            out itemsByDataset,
+            out _);
+    }
+
+    public static ContentValidationResult ValidateFromNamedDatasets(
+        IReadOnlyDictionary<string, string> datasets,
+        out IReadOnlyList<DatasetItem> items,
+        out IReadOnlyDictionary<int, string> itemDirectories,
+        out IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset,
+        out IReadOnlyList<ThematicPeriodDataset> thematicPeriods)
+    {
         var loadedItems = new List<DatasetItem>();
         var directoriesById = new Dictionary<int, string>();
         var byDataset = new Dictionary<string, IReadOnlyDictionary<int, DatasetItem>>(StringComparer.OrdinalIgnoreCase);
+        var seenDatasetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var loadedPeriods = new List<ThematicPeriodDataset>();
         var errors = new List<string>();
 
         if (datasets.Count == 0)
@@ -76,6 +93,7 @@ public static class ContentValidator
             items = [];
             itemDirectories = directoriesById;
             itemsByDataset = byDataset;
+            thematicPeriods = loadedPeriods;
             return new ContentValidationResult(false, ["At least one dataset directory must be specified."]);
         }
 
@@ -88,7 +106,7 @@ public static class ContentValidator
             }
 
             var normalizedDatasetName = datasetName.Trim();
-            if (byDataset.ContainsKey(normalizedDatasetName))
+            if (!seenDatasetNames.Add(normalizedDatasetName))
             {
                 errors.Add($"Duplicate dataset name '{normalizedDatasetName}'.");
                 continue;
@@ -104,6 +122,30 @@ public static class ContentValidator
             if (!Directory.Exists(fullDir))
             {
                 errors.Add($"Dataset directory not found: '{rawDir}'.");
+                continue;
+            }
+
+            var periodFile = Path.Combine(fullDir, ThematicPeriodFileName);
+            if (File.Exists(periodFile))
+            {
+                try
+                {
+                    var json = File.ReadAllText(periodFile);
+                    var period = JsonSerializer.Deserialize<ThematicPeriodDataset>(json, JsonOptions);
+                    if (period is null)
+                    {
+                        errors.Add($"JSON file '{periodFile}' must contain a valid thematic period object.");
+                    }
+                    else
+                    {
+                        loadedPeriods.Add(period);
+                    }
+                }
+                catch (JsonException ex)
+                {
+                    errors.Add($"Invalid JSON in '{periodFile}': {ex.Message}");
+                }
+
                 continue;
             }
 
@@ -171,9 +213,16 @@ public static class ContentValidator
         var metadataResult = ValidateMetadata(loadedItems);
         errors.AddRange(metadataResult.Errors);
 
+        if (loadedPeriods.Count > 0)
+        {
+            var periodsResult = ValidateThematicPeriods(loadedPeriods, byDataset);
+            errors.AddRange(periodsResult.Errors);
+        }
+
         items = loadedItems;
         itemDirectories = directoriesById;
         itemsByDataset = byDataset;
+        thematicPeriods = loadedPeriods;
         return new ContentValidationResult(errors.Count == 0, errors);
     }
 

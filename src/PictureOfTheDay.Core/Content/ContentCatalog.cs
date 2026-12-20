@@ -12,6 +12,7 @@ public interface IContentCatalog
     Artwork BuildArtwork(DatasetItem item, DateOnly date);
     string GetImagePath(Artwork artwork);
     IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; }
+    IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; }
 }
 
 /// <summary>
@@ -26,6 +27,7 @@ public sealed class ContentCatalog : IContentCatalog
     private readonly IReadOnlyDictionary<string, DatasetItem> _itemsById;
     private readonly IReadOnlyDictionary<string, string> _itemDirectoriesById;
     private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> _itemsByDataset;
+    private readonly IReadOnlyList<ThematicPeriodDataset> _thematicPeriods;
     private readonly ISelector<string> _authorSelector;
     private readonly ISelector<string> _titleSelector;
     private readonly string _defaultDatasetDirectory;
@@ -64,7 +66,8 @@ public sealed class ContentCatalog : IContentCatalog
             datasets,
             out var items,
             out var itemDirectories,
-            out var itemsByDataset);
+            out var itemsByDataset,
+            out var thematicPeriods);
 
         if (!result.IsValid)
         {
@@ -74,6 +77,7 @@ public sealed class ContentCatalog : IContentCatalog
 
         _items = items;
         _itemsByDataset = itemsByDataset;
+        _thematicPeriods = thematicPeriods;
         _defaultItems = ResolveDefaultItems(items, itemsByDataset, defaultDataset);
         _itemsById = items.ToDictionary(
             i => i.Id.ToString(CultureInfo.InvariantCulture),
@@ -109,6 +113,8 @@ public sealed class ContentCatalog : IContentCatalog
     }
 
     public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset => _itemsByDataset;
+
+    public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods => _thematicPeriods;
 
     public Artwork? GetByDate(DateOnly date)
     {

@@ -15,7 +15,7 @@ Telegram-бот «Картина дня» на базе **C# (.NET 10)**, **Tele
 ## Добавление контента
 
 1. Поместите изображение картины и её JSON-файл в `dataset/paintings/`.
-2. При необходимости добавьте тематический период (неделю, несколько дней или спецдень) в отдельную папку `dataset/themes/<period>/period.json`:
+2. При необходимости добавьте тематический период (неделю, несколько дней или спецдень) как отдельный датасет — папку `dataset/<theme_dataset>/period.json`, и укажите его в `Content:Datasets` в `appsettings.json` (пример: `dataset/test_theme/period.json`):
    ```json
    {
      "id": "2027-02-impressionism",
@@ -33,10 +33,10 @@ Telegram-бот «Картина дня» на базе **C# (.NET 10)**, **Tele
      ]
    }
    ```
-   Валидатор проверяет, что картина с указанным `id` существует в указанном `dataset` и её `title` совпадает (double-check), а даты периодов не пересекаются.
+   Валидатор автоматически распознаёт тематические датасеты по наличию `period.json`, проверяет, что картина с указанным `id` существует в указанном `dataset` и её `title` совпадает (double-check), а даты периодов не пересекаются.
 3. Проверьте контент локально:
    ```bash
-   dotnet run --project src/PictureOfTheDay.ContentValidator -- dataset/paintings --themes dataset/themes
+   dotnet run --project src/PictureOfTheDay.ContentValidator -- dataset/paintings dataset/test_theme
    ```
 
 ## Запуск в Docker

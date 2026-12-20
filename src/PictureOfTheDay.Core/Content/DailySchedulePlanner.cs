@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using PictureOfTheDay.Core.Models;
 
 namespace PictureOfTheDay.Core.Content;
@@ -17,24 +16,9 @@ public sealed class DailySchedulePlanner : IDailySchedulePlanner
     private readonly IContentCatalog _catalog;
     private readonly IReadOnlyDictionary<DateOnly, ThematicDayEntry> _thematicDays;
 
-    public DailySchedulePlanner(IContentCatalog catalog, IOptions<ContentOptions> options)
+    public DailySchedulePlanner(IContentCatalog catalog)
+        : this(catalog, catalog?.ThematicPeriods ?? [])
     {
-        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
-        var themesDirectory = options?.Value.ThemesDirectory;
-
-        var validation = ContentValidator.ValidateThematicPeriods(
-            themesDirectory,
-            _catalog.ItemsByDataset,
-            out var periods);
-
-        if (!validation.IsValid)
-        {
-            throw new InvalidOperationException(
-                "Thematic schedule validation failed:" + Environment.NewLine +
-                string.Join(Environment.NewLine, validation.Errors));
-        }
-
-        _thematicDays = BuildDayIndex(periods);
     }
 
     public DailySchedulePlanner(

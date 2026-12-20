@@ -62,11 +62,25 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
             ? ResolveRealDatasetDirectory()
             : CreateTestDataset(_tempDirectory);
 
-        var themesDirectory = Path.Combine(_tempDirectory, "dataset", "themes");
+        var configValues = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:DefaultConnection"] = _connectionString,
+            ["Bot:Token"] = "123456:TEST_TOKEN",
+            ["Schedule:PublishTime"] = _publishTime,
+            ["Schedule:CheckInterval"] = DefaultCheckInterval.ToString(),
+            [$"Content:Datasets:{PictureOfTheDay.Core.Content.DatasetNames.Paintings}"] = datasetDirectory
+        };
+
         if (_configureThemes is not null)
         {
-            Directory.CreateDirectory(themesDirectory);
-            _configureThemes(themesDirectory);
+            var themesRoot = Path.Combine(_tempDirectory, "dataset", "themes");
+            Directory.CreateDirectory(themesRoot);
+            _configureThemes(themesRoot);
+            foreach (var themeDir in Directory.GetDirectories(themesRoot))
+            {
+                var themeName = Path.GetFileName(themeDir);
+                configValues[$"Content:Datasets:{themeName}"] = themeDir;
+            }
         }
 
         _httpClient = new HttpClient(Telegram);
@@ -74,15 +88,7 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
 
         _host = BotHostBuilder.BuildHost([], builder =>
         {
-            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:DefaultConnection"] = _connectionString,
-                ["Bot:Token"] = "123456:TEST_TOKEN",
-                ["Schedule:PublishTime"] = _publishTime,
-                ["Schedule:CheckInterval"] = DefaultCheckInterval.ToString(),
-                ["Content:ThemesDirectory"] = themesDirectory,
-                [$"Content:Datasets:{PictureOfTheDay.Core.Content.DatasetNames.Paintings}"] = datasetDirectory
-            });
+            builder.Configuration.AddInMemoryCollection(configValues);
 
             builder.Services.AddSingleton<TimeProvider>(_observableTimeProvider);
             builder.Services.AddSingleton<ITelegramBotClient>(botClient);

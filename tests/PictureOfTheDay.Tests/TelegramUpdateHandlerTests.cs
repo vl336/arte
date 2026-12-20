@@ -811,6 +811,7 @@ public sealed class TelegramUpdateHandlerTests
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
         public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; } =
             new Dictionary<string, IReadOnlyDictionary<int, DatasetItem>>();
+        public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; } = [];
     }
 
     private sealed class RecordingSender : ITelegramSender

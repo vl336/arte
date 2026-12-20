@@ -57,12 +57,13 @@ public sealed class DailySchedulePlannerTests : IDisposable
             }
         });
 
-        var catalog = CreateCatalog();
-        var options = Microsoft.Extensions.Options.Options.Create(new ContentOptions
+        var themeDir = Path.Combine(_themesDir, "2027_02_impressionism");
+        var catalog = new ContentCatalog(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ThemesDirectory = _themesDir
+            ["paintings"] = _paintingsDir,
+            ["2027_02_impressionism"] = themeDir
         });
-        var planner = new DailySchedulePlanner(catalog, options);
+        var planner = new DailySchedulePlanner(catalog);
 
         var day1 = planner.GetPlanForDate(new DateOnly(2027, 2, 1));
         Assert.NotNull(day1);
