@@ -1,0 +1,36 @@
+{
+  "id": 71,
+  "title": "Богатыри",
+  "author": "Виктор Васнецов",
+  "period": "XIX век · Неорусский стиль",
+  "description": "«Богатыри» — картина русского живописца Виктора Васнецова, одна из его наиболее известных работ, написанная в 1876–1898 годах. Находится в Третьяковской галерее в Москве (инв. 1019), куда вошла в 1898 году, в числе последних приобретений её создателя Павла Третьякова.",
+  "file": "071_виктор_васнецов_богатыри.jpg",
+  "wiki_title": "Богатыри (картина Васнецова)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%92%D0%B0%D1%81%D0%BD%D0%B5%D1%86%D0%BE%D0%B2%D0%B0)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Viktor_Vasnetsov_-_%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_-_Google_Art_Project.jpg/1920px-Viktor_Vasnetsov_-_%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1890,
+  "author_birth_year": 1848,
+  "author_death_year": 1926,
+  "movements": [
+    "символизм"
+  ],
+  "countries": [
+    "Российская империя",
+    "СССР"
+  ],
+  "genres": [
+    "мифологическая живопись"
+  ],
+  "depicts": [
+    "богатырь",
+    "Три богатыря"
+  ],
+  "alternative_titles": [
+    "На заставе",
+    "Защитники земли Русской",
+    "Дозор в степи",
+    "Витязи в степном дозоре",
+    "Стража рубежей",
+    "Всадники в поле"
+  ]
+}

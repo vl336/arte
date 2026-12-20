@@ -1,0 +1,38 @@
+{
+  "id": 13,
+  "title": "Качели",
+  "author": "Пьер Огюст Ренуар",
+  "period": "XIX век · Импрессионизм",
+  "description": "«Качели» (фр. La balançoire) — картина, написанная в 1876 году французским художником Пьером Огюстом Ренуаром (Pierre-Auguste Renoir, 1841—1919). Размер картины — 92 × 73 см, размер рамы — 111 × 92 см.",
+  "file": "013_пьер_огюст_ренуар_качели.jpg",
+  "wiki_title": "Качели (картина Ренуара)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9A%D0%B0%D1%87%D0%B5%D0%BB%D0%B8_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A0%D0%B5%D0%BD%D1%83%D0%B0%D1%80%D0%B0)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Auguste_Renoir_-_The_Swing_-_Google_Art_Project.jpg/1920px-Auguste_Renoir_-_The_Swing_-_Google_Art_Project.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1876,
+  "author_birth_year": 1841,
+  "author_death_year": 1919,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "качели",
+    "женщина",
+    "девочка",
+    "мужчина",
+    "платье"
+  ],
+  "alternative_titles": [
+    "В солнечном саду",
+    "Девушка в белом платье",
+    "Беседа под деревьями",
+    "Летний день в роще",
+    "Игра света в листве",
+    "Забава в саду"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": 70,
+  "title": "Демон сидящий",
+  "author": "Михаил Врубель",
+  "period": "XIX век · Символизм",
+  "description": "«Демон сидящий» (1890) — картина русского художника Михаила Врубеля. Экспонируется в Государственной Третьяковской галерее в Москве.",
+  "file": "070_михаил_врубель_демон_сидящий.jpg",
+  "wiki_title": "Демон сидящий",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B5%D0%BC%D0%BE%D0%BD_%D1%81%D0%B8%D0%B4%D1%8F%D1%89%D0%B8%D0%B9",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Vrubel_Demon.jpg/1920px-Vrubel_Demon.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1890,
+  "author_birth_year": 1856,
+  "author_death_year": 1910,
+  "movements": [
+    "символизм"
+  ],
+  "countries": [
+    "Российская империя"
+  ],
+  "genres": [
+    "религиозное искусство"
+  ],
+  "depicts": [],
+  "alternative_titles": [
+    "Падший ангел",
+    "Тоскующий дух",
+    "Одиночество на вершине",
+    "Дух изгнания",
+    "Вечерняя дума",
+    "Печальный титан"
+  ]
+}

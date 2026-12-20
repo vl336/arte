@@ -1,0 +1,36 @@
+{
+  "id": 17,
+  "title": "Две сестры (На террасе)",
+  "author": "Пьер Огюст Ренуар",
+  "period": "XIX век · Импрессионизм",
+  "description": "«Две сестры (На террасе)» (фр. Les Deux Sœurs (Sur la terrasse), англ. Two Sisters (On the Terrace)) — картина, написанная в 1881 году французским художником Пьером Огюстом Ренуаром (Pierre-Auguste Renoir, 1841—1919). Размер картины — 391⁄2 × 317⁄8 дюйма (100,4 × 80,9 см). «Две сестры» (фр. Les Deux Sœurs, иногда переводится как «Сёстры») — это название, данное картине Ренуаром, а «На террасе» — её первым владельцем Полем Дюран-Рюэлем.",
+  "file": "017_пьер_огюст_ренуар_две_сестры_на_террасе.jpg",
+  "wiki_title": "Две сестры (На террасе)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%94%D0%B2%D0%B5_%D1%81%D0%B5%D1%81%D1%82%D1%80%D1%8B_(%D0%9D%D0%B0_%D1%82%D0%B5%D1%80%D1%80%D0%B0%D1%81%D0%B5)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Two_Sisters_%28On_the_Terrace%29.jpg/1920px-Two_Sisters_%28On_the_Terrace%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1881,
+  "author_birth_year": 1841,
+  "author_death_year": 1919,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "портрет",
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "Jeanne Darlot",
+    "девочка"
+  ],
+  "alternative_titles": [
+    "Девушка с девочкой у перил",
+    "Старшая и младшая",
+    "Утро в саду над рекой",
+    "Красная шляпка (На балконе)",
+    "Подруги в летний день",
+    "Корзина с клубками (У воды)"
+  ]
+}

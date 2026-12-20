@@ -1,0 +1,37 @@
+{
+  "id": 50,
+  "title": "Нимфы и сатир",
+  "author": "Вильям Бугро",
+  "period": "XIX век · Академизм",
+  "description": "«Нимфы и сатир» (фр. Nymphes et un satyre, англ. Nymphs and Satyr) — картина, написанная в 1873 году французским художником Вильямом Бугро (William Bouguereau, 1825—1905). Она является частью коллекции Института искусств Стерлинга и Франсин Кларк в Уильямстауне, штат Массачусетс, США. Размер картины — 1021⁄2 × 72 дюйма (260,4 × 182,9 см).",
+  "file": "050_вильям_бугро_нимфы_и_сатир.jpg",
+  "wiki_title": "Нимфы и сатир",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9D%D0%B8%D0%BC%D1%84%D1%8B_%D0%B8_%D1%81%D0%B0%D1%82%D0%B8%D1%80",
+  "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Bouguereau_Nymphs_and_Satyr_MMA_cr.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "creation_year": 1873,
+  "author_birth_year": 1825,
+  "author_death_year": 1905,
+  "movements": [
+    "академизм",
+    "Понт-авенская школа"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "мифологическая живопись"
+  ],
+  "depicts": [
+    "нимфа",
+    "сатир",
+    "пруд"
+  ],
+  "alternative_titles": [
+    "Лесная забава у ручья",
+    "Пленение лесного духа",
+    "У лесного пруда",
+    "Шутливая схватка в роще",
+    "Игры лесных божеств у воды",
+    "Купание в заповедной чаще"
+  ]
+}

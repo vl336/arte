@@ -16,9 +16,8 @@ try:
 except ImportError:
     HAS_TQDM = False
 
-BASE_DIR = Path(__file__).resolve().parent / "dataset"
-IMAGES_DIR = BASE_DIR / "images"
-JSON_PATH = BASE_DIR / "dataset.json"
+BASE_DIR = Path(__file__).resolve().parent / "dataset" / "paintings"
+IMAGES_DIR = BASE_DIR
 CSV_PATH = BASE_DIR / "dataset.csv"
 TARGET_COUNT = 100
 MAX_THUMB_WIDTH = 1600
@@ -324,7 +323,7 @@ def main() -> None:
                     "author": author,
                     "period": period,
                     "description": description,
-                    "file": f"images/{filename}",
+                    "file": filename,
                     "wiki_title": wiki_title,
                     "wiki_url": wiki_url,
                     "image_url": img_url,
@@ -346,8 +345,12 @@ def main() -> None:
     print("Обогащаю метаданные из Wikidata...")
     results = enrich_items(results)
 
-    with open(JSON_PATH, "w", encoding="utf-8") as f:
-        json.dump(results, f, ensure_ascii=False, indent=2)
+    for item in results:
+        stem = Path(item["file"]).stem
+        item_json_path = BASE_DIR / f"{stem}.json"
+        with open(item_json_path, "w", encoding="utf-8") as f:
+            json.dump(item, f, ensure_ascii=False, indent=2)
+            f.write("\n")
 
     with open(CSV_PATH, "w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(
@@ -365,7 +368,7 @@ def main() -> None:
 
     print(f"\nГотово! Итого картин: {len(results)}/{TARGET_COUNT}")
     print(f"Изображения: {IMAGES_DIR}")
-    print(f"JSON: {JSON_PATH}")
+    print(f"Директория датасета: {BASE_DIR}")
     print(f"CSV:  {CSV_PATH}")
     if failed:
         print(f"\nПропущено ({len(failed)}):")

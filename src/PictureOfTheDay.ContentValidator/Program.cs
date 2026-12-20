@@ -1,9 +1,8 @@
 ﻿using PictureOfTheDay.Core.Content;
 
-var datasetPath = args.Length > 0 ? args[0] : Path.Combine("dataset", "dataset.json");
-var datasetDir = args.Length > 1 ? args[1] : "dataset";
+var datasetDirs = args.Length > 0 ? args : [Path.Combine("dataset", "paintings")];
 
-var result = ContentValidator.ValidateFromFiles(datasetPath, datasetDir, out var items);
+var result = ContentValidator.ValidateFromDirectories(datasetDirs, out var items, out _);
 
 if (!result.IsValid)
 {
@@ -16,5 +15,5 @@ if (!result.IsValid)
     return 1;
 }
 
-Console.WriteLine($"Content validation PASSED: {items.Count} artwork(s) verified.");
+Console.WriteLine($"Content validation PASSED: {items.Count} artwork(s) verified across {datasetDirs.Length} dataset director(ies).");
 return 0;

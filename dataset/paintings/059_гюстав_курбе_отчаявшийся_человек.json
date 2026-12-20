@@ -1,0 +1,35 @@
+{
+  "id": 59,
+  "title": "Отчаявшийся человек",
+  "author": "Гюстав Курбе",
+  "period": "XIX век · Реализм",
+  "description": "Le Désespéré (The Desperate Man) is an oil-on-canvas self-portrait by Gustave Courbet, produced from 1843 to 1845, during his stay in Paris. It depicts Courbet as a young man staring in front of him with wide eyes, grasping his hair in desperation. It is now in the private collection of the Conseil Investissement Art BNP Paribas but was displayed in the Musée d'Orsay's 2007 Courbet exhibition.",
+  "file": "059_гюстав_курбе_отчаявшийся_человек.jpg",
+  "wiki_title": "Le Désespéré",
+  "wiki_url": "https://en.wikipedia.org/wiki/Le_D%C3%A9sesp%C3%A9r%C3%A9",
+  "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Gustave_Courbet_-_Le_D%C3%A9sesp%C3%A9r%C3%A9_%281843%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "creation_year": 1840,
+  "author_birth_year": 1819,
+  "author_death_year": 1877,
+  "movements": [
+    "реализм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "автопортрет"
+  ],
+  "depicts": [
+    "Гюстав Курбе",
+    "мужчина"
+  ],
+  "alternative_titles": [
+    "Юноша в порыве смятения",
+    "Мгновение глубокой тревоги",
+    "Мужчина, схватившийся за голову",
+    "Взгляд, полный ужаса",
+    "Человек на грани безумия",
+    "Портрет в приступе тоски"
+  ]
+}

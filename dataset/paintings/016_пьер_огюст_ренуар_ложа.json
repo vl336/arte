@@ -1,0 +1,34 @@
+{
+  "id": 16,
+  "title": "Ложа",
+  "author": "Пьер Огюст Ренуар",
+  "period": "XIX век · Импрессионизм",
+  "description": "«Ложа» (фр. La Loge) — картина, написанная в 1874 году французским художником Пьером Огюстом Ренуаром (Pierre-Auguste Renoir, 1841—1919). Размер картины — 80 × 63,5 см, размер рамы 106,6 × 91 × 12,3 см. Также используется название «Ложа в Опере».\nКартина «Ложа» является частью художественного собрания Института искусства Курто в Лондоне (инв. P.1948.SC.338).",
+  "file": "016_пьер_огюст_ренуар_ложа.jpg",
+  "wiki_title": "Ложа (картина Ренуара)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9B%D0%BE%D0%B6%D0%B0_(%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%B0_%D0%A0%D0%B5%D0%BD%D1%83%D0%B0%D1%80%D0%B0)",
+  "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Pierre-Auguste_Renoir%2C_La_loge_%28The_Theater_Box%29.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "creation_year": 1874,
+  "author_birth_year": 1841,
+  "author_death_year": 1919,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "театр"
+  ],
+  "alternative_titles": [
+    "В театре",
+    "Перед началом спектакля",
+    "Дама с биноклем",
+    "Вечер в опере",
+    "Пара в зрительном зале",
+    "Антракт"
+  ]
+}

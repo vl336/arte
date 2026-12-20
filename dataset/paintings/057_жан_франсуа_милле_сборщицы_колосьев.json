@@ -1,0 +1,37 @@
+{
+  "id": 57,
+  "title": "Сборщицы колосьев",
+  "author": "Жан-Франсуа Милле",
+  "period": "XIX век · Реализм",
+  "description": "«Сборщицы колосьев» (фр. Des glaneuses) — картина французского живописца барбизонской школы Жана-Франсуа Милле.",
+  "file": "057_жан_франсуа_милле_сборщицы_колосьев.jpg",
+  "wiki_title": "Сборщицы колосьев",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%A1%D0%B1%D0%BE%D1%80%D1%89%D0%B8%D1%86%D1%8B_%D0%BA%D0%BE%D0%BB%D0%BE%D1%81%D1%8C%D0%B5%D0%B2",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Jean-Fran%C3%A7ois_Millet_-_Des_glaneuses.jpg/1920px-Jean-Fran%C3%A7ois_Millet_-_Des_glaneuses.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1857,
+  "author_birth_year": 1814,
+  "author_death_year": 1875,
+  "movements": [
+    "Барбизонская школа",
+    "реализм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "gleaning",
+    "женщина",
+    "стог"
+  ],
+  "alternative_titles": [
+    "Крестьянки на убранном поле",
+    "Жатва на закате дня",
+    "После уборки урожая",
+    "Вечерний труд в поле",
+    "Женщины на пшеничном жнивье",
+    "Остатки летнего урожая"
+  ]
+}

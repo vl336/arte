@@ -1,0 +1,38 @@
+{
+  "id": 20,
+  "title": "Класс танца",
+  "author": "Эдгар Дега",
+  "period": "XIX век · Импрессионизм",
+  "description": "The Ballet Class (French: La Classe de danse) is an oil painting on canvas created between 1874 and 1876 by the French artist Edgar Degas. The painting depicts a group of ballet dancers at the end of a lesson, led by ballet master Jules Perrot. Known for portraying dancers, Degas captured the grace and the rigorous nature of ballet as a profession. The Ballet Class is housed in the Musée d'Orsay, Paris, France. It was commissioned by the composer Jean-Baptiste Faure. The Ballet Class closely resembles The Dance Class, also painted by Degas in 1874.",
+  "file": "020_эдгар_дега_класс_танца.jpg",
+  "wiki_title": "The Ballet Class (Degas, Musée d'Orsay)",
+  "wiki_url": "https://en.wikipedia.org/wiki/The_Ballet_Class_(Degas,_Mus%C3%A9e_d%27Orsay)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Edgar_Degas_-_La_Classe_de_danse.jpg/1920px-Edgar_Degas_-_La_Classe_de_danse.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1871,
+  "author_birth_year": 1834,
+  "author_death_year": 1917,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "балет",
+    "зеркало",
+    "form",
+    "танцор",
+    "учитель"
+  ],
+  "alternative_titles": [
+    "Репетиция балета",
+    "Урок хореографии",
+    "Балетная студия",
+    "Танцовщицы в репетиционном зале",
+    "Под руководством балетмейстера",
+    "Школа балета"
+  ]
+}

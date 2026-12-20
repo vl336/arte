@@ -1,0 +1,56 @@
+{
+  "id": 2,
+  "title": "Дама с зонтиком",
+  "author": "Клод Моне",
+  "period": "XIX век · Импрессионизм",
+  "description": "Woman with a Parasol – Madame Monet and Her Son is an oil-on-canvas painting by Claude Monet from 1875. The Impressionist work depicts his wife Camille Monet and their son Jean Monet in the period from 1871 to 1877 while they were living in Argenteuil, capturing a moment on a stroll on a windy summer's day.  Due to the subject matter, it is sometimes known as The Stroll (French: La Promenade) although the term \"Promenade\" is actually present in the titles of several other Monet paintings in the same series.",
+  "file": "002_клод_моне_дама_с_зонтиком.jpg",
+  "wiki_title": "Woman with a Parasol – Madame Monet and Her Son",
+  "wiki_url": "https://en.wikipedia.org/wiki/Woman_with_a_Parasol_%E2%80%93_Madame_Monet_and_Her_Son",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg/1920px-Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1875,
+  "author_birth_year": 1840,
+  "author_death_year": 1926,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "Камилла Донсьё",
+    "Жан Моне",
+    "женщина",
+    "мальчик",
+    "платье",
+    "Парасоль",
+    "соломенная шляпа",
+    "луг",
+    "сельская местность",
+    "стояние",
+    "контровый свет",
+    "дневной свет",
+    "тень",
+    "трава",
+    "небо",
+    "облако",
+    "мать",
+    "сын",
+    "прогулка",
+    "чепчик",
+    "лента",
+    "ребёнок",
+    "Аржантёй"
+  ],
+  "alternative_titles": [
+    "Прогулка в ветреный день",
+    "Женщина с мальчиком на лугу",
+    "Летний полдень на холме",
+    "Мать и сын на прогулке",
+    "Ветреный день в Аржантёе",
+    "Белое платье на ветру"
+  ]
+}

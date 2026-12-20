@@ -1,0 +1,32 @@
+{
+  "id": 40,
+  "title": "Гора Сент-Виктуар",
+  "author": "Поль Сезанн",
+  "period": "XIX век · Постимпрессионизм",
+  "description": "«Гора Сент-Виктуар» — серия картин французского художника-постимпрессиониста Поля Сезанна, посвящённая одноимённой горной гряде в окрестностях Экс-ан-Прованса. В общей сложности насчитывается 87 работ Сезанна (44 картины маслом и 43 акварели) на данный сюжет.",
+  "file": "040_поль_сезанн_гора_сент_виктуар.jpg",
+  "wiki_title": "Гора Сент-Виктуар (серия картин)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%93%D0%BE%D1%80%D0%B0_%D0%A1%D0%B5%D0%BD%D1%82-%D0%92%D0%B8%D0%BA%D1%82%D1%83%D0%B0%D1%80_(%D1%81%D0%B5%D1%80%D0%B8%D1%8F_%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD)",
+  "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/Mont_Sainte-Victoire_with_Large_Pine_1886-1887_Paul_Cezzane.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "creation_year": 1902,
+  "author_birth_year": 1839,
+  "author_death_year": 1906,
+  "movements": [
+    "постимпрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "пейзаж"
+  ],
+  "depicts": [],
+  "alternative_titles": [
+    "Провансальская гряда",
+    "Долина у подножия скал",
+    "Летний пейзаж с вершиной",
+    "Холмы юга Франции",
+    "Каменистый хребет вдали",
+    "Вид на горную долину"
+  ]
+}

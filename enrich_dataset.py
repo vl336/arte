@@ -7,8 +7,8 @@ from urllib.parse import unquote, urlparse
 
 import requests
 
-BASE_DIR = Path(__file__).resolve().parent / "dataset"
-DATASET_PATH = BASE_DIR / "dataset.json"
+BASE_DIR = Path(__file__).resolve().parent / "dataset" / "paintings"
+DATASET_DIR = BASE_DIR
 
 HEADERS = {
     "User-Agent": "ArteDatasetEnricher/1.0 (https://github.com/vl336/arte; educational project)"
@@ -381,11 +381,13 @@ def enrich_items(items: list[dict]) -> list[dict]:
     return enriched
 
 
-def main(dataset_path: Path = DATASET_PATH) -> None:
-    items = json.loads(dataset_path.read_text(encoding="utf-8"))
+def main(dataset_dir: Path = DATASET_DIR) -> None:
+    json_files = sorted(dataset_dir.glob("*.json"))
+    items = [json.loads(p.read_text(encoding="utf-8")) for p in json_files]
     enriched = enrich_items(items)
-    dataset_path.write_text(json.dumps(enriched, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Enriched {len(enriched)} items in {dataset_path}")
+    for path, item in zip(json_files, enriched):
+        path.write_text(json.dumps(item, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Enriched {len(enriched)} items in {dataset_dir}")
 
 
 if __name__ == "__main__":

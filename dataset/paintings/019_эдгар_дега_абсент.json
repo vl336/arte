@@ -1,0 +1,67 @@
+{
+  "id": 19,
+  "title": "Абсент",
+  "author": "Эдгар Дега",
+  "period": "XIX век · Импрессионизм",
+  "description": "L'Absinthe (English: The Absinthe Drinker or Glass of Absinthe) is a painting by Edgar Degas, painted between 1875 and 1876. Its original title was Dans un Café, a name often used today.\nOther early titles were A sketch of a French Café and Figures at Café. Then, when exhibited in London in 1893, the title was changed to L'Absinthe, the name by which the painting is now commonly known. It is in the permanent collection of the Musée d'Orsay in Paris.",
+  "file": "019_эдгар_дега_абсент.jpg",
+  "wiki_title": "L'Absinthe",
+  "wiki_url": "https://en.wikipedia.org/wiki/L%27Absinthe",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Edgar_Degas_-_In_a_Caf%C3%A9_-_Google_Art_Project_2.jpg/1920px-Edgar_Degas_-_In_a_Caf%C3%A9_-_Google_Art_Project_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1875,
+  "author_birth_year": 1834,
+  "author_death_year": 1917,
+  "movements": [
+    "импрессионизм"
+  ],
+  "countries": [
+    "Франция"
+  ],
+  "genres": [
+    "бытовой жанр"
+  ],
+  "depicts": [
+    "абсент",
+    "Эллен Андре",
+    "Марселен Дебутен",
+    "Новые Афины",
+    "Париж",
+    "женщина",
+    "мужчина",
+    "сидение",
+    "кафе",
+    "бутылка",
+    "стол",
+    "чашка",
+    "лоток",
+    "шляпа",
+    "светлые волосы",
+    "чёлка",
+    "шиньон",
+    "платье",
+    "шатен",
+    "борода",
+    "усы",
+    "брюки",
+    "куртка",
+    "классическая сорочка",
+    "галстук",
+    "скамейка",
+    "грусть",
+    "алкогольный напиток",
+    "алкоголизм",
+    "актёр",
+    "бар",
+    "курение",
+    "зеркало",
+    "отражение"
+  ],
+  "alternative_titles": [
+    "В кафе",
+    "Бокал зелёного напитка",
+    "Вечер в бистро",
+    "Одиночество вдвоём",
+    "Посетители за столиком",
+    "Тоска в парижском баре"
+  ]
+}

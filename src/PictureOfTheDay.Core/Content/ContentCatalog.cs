@@ -20,28 +20,36 @@ public sealed class ContentCatalog : IContentCatalog
 
     private readonly IReadOnlyList<DatasetItem> _items;
     private readonly IReadOnlyDictionary<string, DatasetItem> _itemsById;
+    private readonly IReadOnlyDictionary<string, string> _itemDirectoriesById;
     private readonly ISelector<string> _authorSelector;
     private readonly ISelector<string> _titleSelector;
-    private readonly string _datasetDirectory;
+    private readonly string _defaultDatasetDirectory;
 
     public ContentCatalog(IOptions<ContentOptions> options)
-        : this(options.Value.DatasetJsonPath, options.Value.DatasetDirectory)
+        : this(options.Value.GetEffectiveDatasetDirectories(), authorSelector: null, titleSelector: null)
     {
     }
 
-    public ContentCatalog(string datasetJsonPath, string datasetDirectory)
-        : this(datasetJsonPath, datasetDirectory, authorSelector: null, titleSelector: null)
+    public ContentCatalog(string datasetDirectory)
+        : this([datasetDirectory], authorSelector: null, titleSelector: null)
     {
     }
 
     public ContentCatalog(
-        string datasetJsonPath,
         string datasetDirectory,
         ISelector<string>? authorSelector,
         ISelector<string>? titleSelector)
+        : this([datasetDirectory], authorSelector, titleSelector)
     {
-        _datasetDirectory = Path.GetFullPath(datasetDirectory);
-        var result = ContentValidator.ValidateFromFiles(datasetJsonPath, _datasetDirectory, out var items);
+    }
+
+    public ContentCatalog(
+        IReadOnlyList<string> datasetDirectories,
+        ISelector<string>? authorSelector = null,
+        ISelector<string>? titleSelector = null)
+    {
+        _defaultDatasetDirectory = datasetDirectories.Count > 0 ? Path.GetFullPath(datasetDirectories[0]) : string.Empty;
+        var result = ContentValidator.ValidateFromDirectories(datasetDirectories, out var items, out var itemDirectories);
         if (!result.IsValid)
         {
             throw new InvalidOperationException(
@@ -51,6 +59,10 @@ public sealed class ContentCatalog : IContentCatalog
         _items = items;
         _itemsById = items.ToDictionary(
             i => i.Id.ToString(CultureInfo.InvariantCulture),
+            StringComparer.Ordinal);
+        _itemDirectoriesById = itemDirectories.ToDictionary(
+            kv => kv.Key.ToString(CultureInfo.InvariantCulture),
+            kv => kv.Value,
             StringComparer.Ordinal);
         _authorSelector = authorSelector ?? new AuthorSimilaritySelector(items);
         _titleSelector = titleSelector ?? new CuratedTitleSelector()
@@ -94,10 +106,11 @@ public sealed class ContentCatalog : IContentCatalog
 
     public string GetImagePath(Artwork artwork)
     {
+        var baseDirectory = _itemDirectoriesById.GetValueOrDefault(artwork.Id, _defaultDatasetDirectory);
         var normalizedRelative = artwork.ImageFile
             .Replace('/', Path.DirectorySeparatorChar)
             .Replace('\\', Path.DirectorySeparatorChar);
-        return Path.GetFullPath(Path.Combine(_datasetDirectory, normalizedRelative));
+        return Path.GetFullPath(Path.Combine(baseDirectory, normalizedRelative));
     }
 
     private static QuizQuestion BuildQuiz(

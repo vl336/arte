@@ -1,0 +1,44 @@
+{
+  "id": 93,
+  "title": "Воздвижение креста",
+  "author": "Питер Пауль Рубенс",
+  "period": "XVII век · Барокко",
+  "description": "The Elevation of the Cross or The Raising of the Cross is the title of a large triptych painted in oil on panel by the Flemish artist Peter Paul Rubens in Antwerp in the years 1610 and 1611.  It hangs in the Cathedral of Our Lady in Antwerp. The work is a winged altarpiece, with hinged wings that can be folded over the central panel, allowing an 'open view' and a 'closed view'.  The three panels on the obverse side depict in a creative way episodes from the Passion of Jesus at the moment of the raising of the Cross on which Jesus is nailed.\nRubens painted the triptych for the high altar of the St. Walburga Church in Antwerp.  It was his first important religious commission after his return to Antwerp in late 1608 from a long stay in Italy. The triptych introduced large-scale Baroque painting in Flemish art and established Rubens's reputation as a leading painter in Flanders.",
+  "file": "093_питер_пауль_рубенс_воздвижение_креста.jpg",
+  "wiki_title": "The Elevation of the Cross (Rubens)",
+  "wiki_url": "https://en.wikipedia.org/wiki/The_Elevation_of_the_Cross_(Rubens)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Peter_Paul_Rubens_-_Raising_of_the_Cross_%28Antwerp_Cathedral%29.JPG/1920px-Peter_Paul_Rubens_-_Raising_of_the_Cross_%28Antwerp_Cathedral%29.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1610,
+  "author_birth_year": 1577,
+  "author_death_year": 1640,
+  "movements": [
+    "барокко",
+    "фламандская живопись барокко"
+  ],
+  "countries": [
+    "Испанские Нидерланды"
+  ],
+  "genres": [
+    "религиозное искусство"
+  ],
+  "depicts": [
+    "Иисус Христос",
+    "мужчина",
+    "Распятие Иисуса Христа",
+    "Благоразумный разбойник",
+    "Безумный разбойник",
+    "собака",
+    "палач",
+    "Дева Мария",
+    "Иосиф Обручник",
+    "домашняя лошадь"
+  ],
+  "alternative_titles": [
+    "Распятие на Голгофе",
+    "Триптих Страстей Господних",
+    "Скорбь у подножия",
+    "Казнь на вершине холма",
+    "Подвиг веры на Голгофе",
+    "Мученичество Спасителя"
+  ]
+}

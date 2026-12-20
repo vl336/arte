@@ -28,8 +28,8 @@ import json
 import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent / "dataset"
-DATASET_PATH = BASE_DIR / "dataset.json"
+BASE_DIR = Path(__file__).resolve().parent / "dataset" / "paintings"
+DATASET_PATH = BASE_DIR
 
 REQUIRED_ALTERNATIVES_COUNT = 6
 MAX_OPTION_LENGTH = 100
@@ -62,11 +62,22 @@ def generate_alternative_titles_stub(item: dict) -> list[str]:
 
 
 def load_dataset(path: Path = DATASET_PATH) -> list[dict]:
+    if path.is_dir():
+        items = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(path.glob("*.json"))]
+        items.sort(key=lambda x: x.get("id", 0))
+        return items
     with path.open("r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def save_dataset(items: list[dict], path: Path = DATASET_PATH) -> None:
+    if path.is_dir():
+        for item in items:
+            stem = Path(item["file"]).stem
+            with (path / f"{stem}.json").open("w", encoding="utf-8") as f:
+                json.dump(item, f, ensure_ascii=False, indent=2)
+                f.write("\n")
+        return
     with path.open("w", encoding="utf-8") as f:
         json.dump(items, f, ensure_ascii=False, indent=2)
         f.write("\n")

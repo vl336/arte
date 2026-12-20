@@ -1,0 +1,32 @@
+{
+  "id": 81,
+  "title": "Ночной дозор",
+  "author": "Рембрандт",
+  "period": "XVII век · Барокко",
+  "description": "Ночной дозор:",
+  "file": "081_рембрандт_ночной_дозор.jpg",
+  "wiki_title": "Ночной дозор",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9D%D0%BE%D1%87%D0%BD%D0%BE%D0%B9_%D0%B4%D0%BE%D0%B7%D0%BE%D1%80",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg/1920px-La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1642,
+  "author_birth_year": 1606,
+  "author_death_year": 1669,
+  "movements": [
+    "Золотой век голландской живописи"
+  ],
+  "countries": [
+    "Республика Соединённых провинций"
+  ],
+  "genres": [
+    "групповой портрет"
+  ],
+  "depicts": [],
+  "alternative_titles": [
+    "Выступление стрелковой роты",
+    "Сбор городской стражи",
+    "Вечерний караул",
+    "Выход ополчения из ворот",
+    "Смотр роты стрелков",
+    "Стража у городских ворот"
+  ]
+}
