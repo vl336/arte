@@ -70,7 +70,7 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
                 ["Bot:Token"] = "123456:TEST_TOKEN",
                 ["Schedule:PublishTime"] = _publishTime,
                 ["Schedule:CheckInterval"] = DefaultCheckInterval.ToString(),
-                ["Content:DatasetDirectories:0"] = datasetDirectory
+                [$"Content:Datasets:{PictureOfTheDay.Core.Content.DatasetNames.Paintings}"] = datasetDirectory
             });
 
             builder.Services.AddSingleton<TimeProvider>(_observableTimeProvider);

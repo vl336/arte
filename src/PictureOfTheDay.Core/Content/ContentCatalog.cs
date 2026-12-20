@@ -26,7 +26,15 @@ public sealed class ContentCatalog : IContentCatalog
     private readonly string _defaultDatasetDirectory;
 
     public ContentCatalog(IOptions<ContentOptions> options)
-        : this(options.Value.GetEffectiveDatasetDirectories(), authorSelector: null, titleSelector: null)
+        : this(options.Value.GetEffectiveDatasets(), authorSelector: null, titleSelector: null)
+    {
+    }
+
+    public ContentCatalog(
+        IReadOnlyDictionary<string, string> datasets,
+        ISelector<string>? authorSelector = null,
+        ISelector<string>? titleSelector = null)
+        : this(datasets.Values.ToList(), authorSelector, titleSelector)
     {
     }
 
