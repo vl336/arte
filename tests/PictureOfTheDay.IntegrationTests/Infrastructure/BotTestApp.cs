@@ -25,6 +25,7 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
     private readonly ObservableTimeProvider _observableTimeProvider;
     private string? _connectionString;
     private IHost? _host;
+    private bool _hostStarted;
     private HttpClient? _httpClient;
 
     public BotTestApp(PostgresContainerFixture postgres) : this(postgres, useRealDataset: false, publishTime: "06:00", configureThemes: null)
@@ -88,6 +89,7 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
 
         _host = BotHostBuilder.BuildHost([], builder =>
         {
+            builder.Configuration.Sources.Clear();
             builder.Configuration.AddInMemoryCollection(configValues);
 
             builder.Services.AddSingleton<TimeProvider>(_observableTimeProvider);
@@ -96,6 +98,7 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
 
         await BotHostBuilder.InitializeDatabaseAsync(_host.Services);
         await _host.StartAsync();
+        _hostStarted = true;
 
         var scopeFactory = _host.Services.GetRequiredService<IServiceScopeFactory>();
         Given = new BotGiven(scopeFactory, TimeProvider, NewChatId);
@@ -111,8 +114,12 @@ public sealed class BotTestApp : IAsyncLifetime, IAsyncDisposable
     {
         if (_host is not null)
         {
-            using var stopCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            await _host.StopAsync(stopCts.Token);
+            if (_hostStarted)
+            {
+                using var stopCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                await _host.StopAsync(stopCts.Token);
+            }
+
             _host.Dispose();
         }
 
