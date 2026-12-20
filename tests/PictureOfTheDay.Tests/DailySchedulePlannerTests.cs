@@ -35,7 +35,7 @@ public sealed class DailySchedulePlannerTests : IDisposable
     [Fact]
     public void GetPlanForDate_ThematicPeriodOverridesDefaultAndReturnsDayPreMessage()
     {
-        WriteThemePeriod("2027_02_impressionism", new
+        var themeDir = WriteThemePeriod("2027_02_impressionism", new
         {
             id = "2027-02-impressionism",
             title = "Неделя импрессионизма",
@@ -57,7 +57,6 @@ public sealed class DailySchedulePlannerTests : IDisposable
             }
         });
 
-        var themeDir = Path.Combine(_themesDir, "2027_02_impressionism");
         var catalog = new ContentCatalog(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["paintings"] = _paintingsDir,
@@ -105,9 +104,9 @@ public sealed class DailySchedulePlannerTests : IDisposable
     }
 
     [Fact]
-    public void ValidateThematicPeriods_TitleMismatch_ReturnsValidationError()
+    public void ValidateFromNamedDatasets_TitleMismatch_ReturnsValidationError()
     {
-        WriteThemePeriod("bad_title", new
+        var themeDir = WriteThemePeriod("bad_title", new
         {
             id = "bad-title",
             title = "Плохая ссылка",
@@ -123,17 +122,16 @@ public sealed class DailySchedulePlannerTests : IDisposable
             }
         });
 
-        var catalog = CreateCatalog();
-        var result = ContentValidator.ValidateThematicPeriods(_themesDir, catalog.ItemsByDataset, out _);
+        var result = ValidateWithThemes(("bad_title", themeDir));
 
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.Contains("Title mismatch", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public void ValidateThematicPeriods_OverlappingPeriods_ReturnsValidationError()
+    public void ValidateFromNamedDatasets_OverlappingPeriods_ReturnsValidationError()
     {
-        WriteThemePeriod("period_a", new
+        var periodA = WriteThemePeriod("period_a", new
         {
             id = "period-a",
             title = "Период А",
@@ -144,7 +142,7 @@ public sealed class DailySchedulePlannerTests : IDisposable
                 new { date = "2027-04-01", picture = new { dataset = "paintings", id = 1, title = "Впечатление. Восход солнца" } }
             }
         });
-        WriteThemePeriod("period_b", new
+        var periodB = WriteThemePeriod("period_b", new
         {
             id = "period-b",
             title = "Период Б",
@@ -156,17 +154,16 @@ public sealed class DailySchedulePlannerTests : IDisposable
             }
         });
 
-        var catalog = CreateCatalog();
-        var result = ContentValidator.ValidateThematicPeriods(_themesDir, catalog.ItemsByDataset, out _);
+        var result = ValidateWithThemes(("period_a", periodA), ("period_b", periodB));
 
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.Contains("overlaps", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public void ValidateThematicPeriods_DayOutsideRangeAndInvalidPreMessage_ReturnsValidationErrors()
+    public void ValidateFromNamedDatasets_DayOutsideRangeAndInvalidPreMessage_ReturnsValidationErrors()
     {
-        WriteThemePeriod("invalid_day", new
+        var themeDir = WriteThemePeriod("invalid_day", new
         {
             id = "invalid-day",
             title = "Неверная дата и сообщение",
@@ -183,8 +180,7 @@ public sealed class DailySchedulePlannerTests : IDisposable
             }
         });
 
-        var catalog = CreateCatalog();
-        var result = ContentValidator.ValidateThematicPeriods(_themesDir, catalog.ItemsByDataset, out _);
+        var result = ValidateWithThemes(("invalid_day", themeDir));
 
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.Contains("within period range", StringComparison.OrdinalIgnoreCase));
@@ -196,9 +192,9 @@ public sealed class DailySchedulePlannerTests : IDisposable
     [InlineData("<b>Mismatched</i>")]
     [InlineData("<br>Unsupported tag")]
     [InlineData("Unescaped 1 < 2 comparison")]
-    public void ValidateThematicPeriods_InvalidTelegramHtmlInPreMessage_ReturnsValidationError(string badHtml)
+    public void ValidateFromNamedDatasets_InvalidTelegramHtmlInPreMessage_ReturnsValidationError(string badHtml)
     {
-        WriteThemePeriod("bad_html", new
+        var themeDir = WriteThemePeriod("bad_html", new
         {
             id = "bad-html",
             title = "Невалидный HTML",
@@ -215,36 +211,42 @@ public sealed class DailySchedulePlannerTests : IDisposable
             }
         });
 
-        var catalog = CreateCatalog();
-        var result = ContentValidator.ValidateThematicPeriods(_themesDir, catalog.ItemsByDataset, out _);
+        var result = ValidateWithThemes(("bad_html", themeDir));
 
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.Contains("PreMessage.Text", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public void ValidateThematicPeriods_MissingRequiredDirectoryOrTopLevelJson_ReturnsValidationErrors()
+    public void ValidateFromNamedDatasets_ExtraJsonInThematicDatasetFolder_ReturnsValidationError()
     {
-        var catalog = CreateCatalog();
+        var themeDir = WriteThemePeriod("extra_json", new
+        {
+            id = "extra-json",
+            title = "Лишний файл",
+            startDate = "2027-06-10",
+            endDate = "2027-06-10",
+            days = new object[]
+            {
+                new
+                {
+                    date = "2027-06-10",
+                    picture = new { dataset = "paintings", id = 1, title = "Впечатление. Восход солнца" }
+                }
+            }
+        });
+        File.WriteAllText(Path.Combine(themeDir, "stray.json"), "{}");
 
-        var missingDirResult = ContentValidator.ValidateThematicPeriods(
-            Path.Combine(_tempDir, "does_not_exist"),
-            catalog.ItemsByDataset,
-            out _,
-            requireDirectoryExists: true);
-        Assert.False(missingDirResult.IsValid);
-        Assert.Contains(missingDirResult.Errors, e => e.Contains("not found", StringComparison.OrdinalIgnoreCase));
+        var result = ValidateWithThemes(("extra_json", themeDir));
 
-        File.WriteAllText(Path.Combine(_themesDir, "stray.json"), "{}");
-        var topLevelResult = ContentValidator.ValidateThematicPeriods(_themesDir, catalog.ItemsByDataset, out _);
-        Assert.False(topLevelResult.IsValid);
-        Assert.Contains(topLevelResult.Errors, e => e.Contains("top-level JSON", StringComparison.OrdinalIgnoreCase));
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("Unexpected JSON file", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public void ValidateThematicPeriods_DuplicateIdsDuplicateDatesAndReversedRange_ReturnsValidationErrors()
+    public void ValidateFromNamedDatasets_DuplicateIdsDuplicateDatesAndReversedRange_ReturnsValidationErrors()
     {
-        WriteThemePeriod("p1", new
+        var p1 = WriteThemePeriod("p1", new
         {
             id = "dup-id",
             title = "Период 1",
@@ -256,7 +258,7 @@ public sealed class DailySchedulePlannerTests : IDisposable
                 new { date = "2027-07-02", picture = new { dataset = "paintings", id = 2, title = "Звёздная ночь" } }
             }
         });
-        WriteThemePeriod("p2", new
+        var p2 = WriteThemePeriod("p2", new
         {
             id = "dup-id",
             title = "Период 2",
@@ -268,8 +270,7 @@ public sealed class DailySchedulePlannerTests : IDisposable
             }
         });
 
-        var catalog = CreateCatalog();
-        var result = ContentValidator.ValidateThematicPeriods(_themesDir, catalog.ItemsByDataset, out _);
+        var result = ValidateWithThemes(("p1", p1), ("p2", p2));
 
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.Contains("less than or equal to EndDate", StringComparison.OrdinalIgnoreCase));
@@ -298,11 +299,26 @@ public sealed class DailySchedulePlannerTests : IDisposable
             ["paintings"] = _paintingsDir
         });
 
-    private void WriteThemePeriod(string folderName, object payload)
+    private ContentValidationResult ValidateWithThemes(params (string Name, string Dir)[] themes)
+    {
+        var datasets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["paintings"] = _paintingsDir
+        };
+        foreach (var (name, dir) in themes)
+        {
+            datasets[name] = dir;
+        }
+
+        return ContentValidator.ValidateFromNamedDatasets(datasets, out _, out _, out _, out _);
+    }
+
+    private string WriteThemePeriod(string folderName, object payload)
     {
         var dir = Path.Combine(_themesDir, folderName);
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, ContentValidator.ThematicPeriodFileName), JsonSerializer.Serialize(payload));
+        return dir;
     }
 
     private static void WriteArtwork(string dir, int id, string title, string author, string fileName, string? preMessage = null)

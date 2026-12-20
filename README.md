@@ -46,7 +46,7 @@ Telegram-бот «Картина дня» на базе **C# (.NET 10)**, **Tele
    ```bash
    docker compose up -d --build
    ```
-   Во время `docker build` автоматически выполняется валидация `dataset/dataset.json` и файлов в `dataset/images/`. Compose поднимает локальный контейнер `postgres:17-alpine` с volume `postgres_data` и передаёт `ConnectionStrings__DefaultConnection` в бота.
+   Во время `docker build` автоматически выполняется валидация датасетов (`dataset/paintings`, `dataset/test_theme`). Compose поднимает локальный контейнер `postgres:17-alpine` с volume `postgres_data` и передаёт `ConnectionStrings__DefaultConnection` в бота.
 
 ## Тесты
 

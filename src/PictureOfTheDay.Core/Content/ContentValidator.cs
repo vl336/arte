@@ -133,6 +133,16 @@ public static class ContentValidator
             var periodFile = Path.Combine(fullDir, ThematicPeriodFileName);
             if (File.Exists(periodFile))
             {
+                var extraJsons = Directory.GetFiles(fullDir, "*.json", SearchOption.TopDirectoryOnly)
+                    .Where(f => !string.Equals(Path.GetFileName(f), ThematicPeriodFileName, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                foreach (var extraJson in extraJsons)
+                {
+                    errors.Add(
+                        $"Unexpected JSON file '{extraJson}' in thematic dataset '{normalizedDatasetName}'. Thematic dataset folders must contain only '{ThematicPeriodFileName}'.");
+                }
+
                 try
                 {
                     var json = File.ReadAllText(periodFile);
@@ -228,95 +238,6 @@ public static class ContentValidator
         itemDirectories = directoriesById;
         itemsByDataset = byDataset;
         thematicPeriods = loadedPeriods;
-        return new ContentValidationResult(errors.Count == 0, errors);
-    }
-
-    public static ContentValidationResult ValidateThematicPeriods(
-        string? themesDirectory,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset,
-        out IReadOnlyList<ThematicPeriodDataset> periods,
-        bool requireDirectoryExists = false)
-    {
-        ArgumentNullException.ThrowIfNull(itemsByDataset);
-
-        var loadedPeriods = new List<ThematicPeriodDataset>();
-        var errors = new List<string>();
-
-        if (string.IsNullOrWhiteSpace(themesDirectory))
-        {
-            if (requireDirectoryExists)
-            {
-                errors.Add("Themes directory path must not be empty.");
-            }
-
-            periods = loadedPeriods;
-            return new ContentValidationResult(errors.Count == 0, errors);
-        }
-
-        var fullThemesDir = Path.GetFullPath(themesDirectory);
-        if (!Directory.Exists(fullThemesDir))
-        {
-            if (requireDirectoryExists)
-            {
-                errors.Add($"Themes directory not found: '{themesDirectory}'.");
-            }
-
-            periods = loadedPeriods;
-            return new ContentValidationResult(errors.Count == 0, errors);
-        }
-
-        var topLevelJsons = Directory.GetFiles(fullThemesDir, "*.json", SearchOption.TopDirectoryOnly)
-            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        foreach (var topLevelJson in topLevelJsons)
-        {
-            errors.Add(
-                $"Unexpected top-level JSON file '{topLevelJson}' in themes directory. Each thematic period must be placed in its own subfolder with '{ThematicPeriodFileName}'.");
-        }
-
-        var periodDirs = Directory.GetDirectories(fullThemesDir, "*", SearchOption.TopDirectoryOnly)
-            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        foreach (var periodDir in periodDirs)
-        {
-            var periodFile = Path.Combine(periodDir, ThematicPeriodFileName);
-            if (!File.Exists(periodFile))
-            {
-                var unexpectedJsons = Directory.GetFiles(periodDir, "*.json", SearchOption.TopDirectoryOnly);
-                if (unexpectedJsons.Length > 0)
-                {
-                    errors.Add($"Thematic period directory '{periodDir}' is missing '{ThematicPeriodFileName}'.");
-                }
-
-                continue;
-            }
-
-            ThematicPeriodDataset? period;
-            try
-            {
-                var json = File.ReadAllText(periodFile);
-                period = JsonSerializer.Deserialize<ThematicPeriodDataset>(json, JsonOptions);
-            }
-            catch (JsonException ex)
-            {
-                errors.Add($"Invalid JSON in '{periodFile}': {ex.Message}");
-                continue;
-            }
-
-            if (period is null)
-            {
-                errors.Add($"JSON file '{periodFile}' must contain a valid thematic period object.");
-                continue;
-            }
-
-            loadedPeriods.Add(period);
-        }
-
-        var periodValidation = ValidateThematicPeriods(loadedPeriods, itemsByDataset);
-        errors.AddRange(periodValidation.Errors);
-
-        periods = loadedPeriods;
         return new ContentValidationResult(errors.Count == 0, errors);
     }
 
@@ -478,7 +399,7 @@ public static class ContentValidator
             return;
         }
 
-        var expectedTitle = targetItem.Title.Trim();
+        var expectedTitle = (targetItem.Title ?? string.Empty).Trim();
         var providedTitle = reference.Title.Trim();
         if (!string.Equals(expectedTitle, providedTitle, StringComparison.OrdinalIgnoreCase))
         {

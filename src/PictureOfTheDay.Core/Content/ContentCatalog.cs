@@ -41,9 +41,6 @@ public sealed class ContentCatalog : IContentCatalog
         ISelector<string>? authorSelector = null,
         ISelector<string>? titleSelector = null)
     {
-        var firstDir = datasets.Values.FirstOrDefault();
-        _defaultDatasetDirectory = !string.IsNullOrWhiteSpace(firstDir) ? Path.GetFullPath(firstDir) : string.Empty;
-
         var result = ContentValidator.ValidateFromNamedDatasets(
             datasets,
             out var items,
@@ -56,6 +53,9 @@ public sealed class ContentCatalog : IContentCatalog
             throw new InvalidOperationException(
                 "Content validation failed:" + Environment.NewLine + string.Join(Environment.NewLine, result.Errors));
         }
+
+        var fallbackDir = itemDirectories.Values.FirstOrDefault() ?? datasets.Values.FirstOrDefault();
+        _defaultDatasetDirectory = !string.IsNullOrWhiteSpace(fallbackDir) ? Path.GetFullPath(fallbackDir) : string.Empty;
 
         _items = items;
         _itemsByDataset = itemsByDataset;
