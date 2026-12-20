@@ -22,11 +22,9 @@ public interface IArtworkDeliveryService
 /// </summary>
 public sealed class ArtworkDeliveryService(
     ISentHistoryStore sentHistoryStore,
-    ISubscriberStore subscriberStore,
     IContentCatalog catalog,
     ITelegramSender sender,
-    TimeProvider timeProvider,
-    ILogger<ArtworkDeliveryService> logger) : IArtworkDeliveryService
+    TimeProvider timeProvider) : IArtworkDeliveryService
 {
     private readonly ConcurrentDictionary<long, SemaphoreSlim> _chatLocks = new();
 
@@ -46,47 +44,37 @@ public sealed class ArtworkDeliveryService(
 
             var imagePath = catalog.GetImagePath(artwork);
 
-            try
+            if (forceResend || !state.IsPhotoSent)
             {
-                if (forceResend || !state.IsPhotoSent)
-                {
-                    await sender.SendPhotoAsync(chatId, imagePath, cancellationToken);
-                    await sentHistoryStore.MarkPhotoSentAsync(key, timeProvider.GetUtcNow(), cancellationToken);
-                }
-
-                if (forceResend && state.HasAnswersOrDescription)
-                {
-                    await sentHistoryStore.ResetQuizStateAsync(key, timeProvider.GetUtcNow(), cancellationToken);
-                }
-
-                if (forceResend || !state.IsAuthorQuizSent)
-                {
-                    var pollId = await sender.SendQuizPollAsync(chatId, artwork.AuthorQuiz, cancellationToken);
-                    await sentHistoryStore.MarkAuthorQuizSentAsync(
-                        key,
-                        pollId,
-                        artwork.AuthorQuiz.CorrectOptionId,
-                        timeProvider.GetUtcNow(),
-                        cancellationToken);
-                }
-
-                if (forceResend || !state.IsTitleQuizSent)
-                {
-                    var pollId = await sender.SendQuizPollAsync(chatId, artwork.TitleQuiz, cancellationToken);
-                    await sentHistoryStore.MarkTitleQuizSentAsync(
-                        key,
-                        pollId,
-                        artwork.TitleQuiz.CorrectOptionId,
-                        timeProvider.GetUtcNow(),
-                        cancellationToken);
-                }
+                await sender.SendPhotoAsync(chatId, imagePath, cancellationToken);
+                await sentHistoryStore.MarkPhotoSentAsync(key, timeProvider.GetUtcNow(), cancellationToken);
             }
-            catch (BotBlockedByUserException)
-            {
-                logger.LogWarning("User {ChatId} blocked the bot. Deactivating if subscribed.", chatId);
-                await subscriberStore.UnsubscribeAsync(chatId, cancellationToken);
 
-                throw;
+            if (forceResend && state.HasAnswersOrDescription)
+            {
+                await sentHistoryStore.ResetQuizStateAsync(key, timeProvider.GetUtcNow(), cancellationToken);
+            }
+
+            if (forceResend || !state.IsAuthorQuizSent)
+            {
+                var pollId = await sender.SendQuizPollAsync(chatId, artwork.AuthorQuiz, cancellationToken);
+                await sentHistoryStore.MarkAuthorQuizSentAsync(
+                    key,
+                    pollId,
+                    artwork.AuthorQuiz.CorrectOptionId,
+                    timeProvider.GetUtcNow(),
+                    cancellationToken);
+            }
+
+            if (forceResend || !state.IsTitleQuizSent)
+            {
+                var pollId = await sender.SendQuizPollAsync(chatId, artwork.TitleQuiz, cancellationToken);
+                await sentHistoryStore.MarkTitleQuizSentAsync(
+                    key,
+                    pollId,
+                    artwork.TitleQuiz.CorrectOptionId,
+                    timeProvider.GetUtcNow(),
+                    cancellationToken);
             }
         }
         finally

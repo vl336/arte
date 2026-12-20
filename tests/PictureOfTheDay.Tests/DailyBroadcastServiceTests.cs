@@ -34,13 +34,21 @@ public sealed class DailyBroadcastServiceTests
             CheckInterval = TimeSpan.FromMinutes(5)
         });
 
+        var subscriberService = new SubscriberService(
+            _subscriberStore,
+            _timeProvider,
+            NullLogger<SubscriberService>.Instance);
+
+        var activeSender = new ActiveSubscriberTelegramSender(
+            _sender,
+            subscriberService,
+            NullLogger<ActiveSubscriberTelegramSender>.Instance);
+
         var deliveryService = new ArtworkDeliveryService(
             _sentHistoryStore,
-            _subscriberStore,
             _catalog,
-            _sender,
-            _timeProvider,
-            NullLogger<ArtworkDeliveryService>.Instance);
+            activeSender,
+            _timeProvider);
 
         return new DailyBroadcastService(
             _subscriberStore,

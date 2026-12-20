@@ -1,0 +1,93 @@
+using System.Collections.Concurrent;
+using PictureOfTheDay.Core.Content;
+
+namespace PictureOfTheDay.Bot.Services.Commands;
+
+public sealed class DailyCommandHandler(
+    IContentCatalog catalog,
+    IArtworkDeliveryService deliveryService,
+    ITelegramSender sender,
+    TimeProvider timeProvider,
+    ILogger<DailyCommandHandler> logger) : IBotCommandHandler
+{
+    private static readonly TimeSpan DailyCooldown = TimeSpan.FromSeconds(10);
+    private readonly ConcurrentDictionary<long, DateTimeOffset> _lastDailyRequestAt = new();
+
+    public string Command => "/daily";
+
+    public async Task HandleAsync(long chatId, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        if (!TryAcquireCooldown(chatId, now))
+        {
+            await sender.TrySendTextAsync(
+                chatId,
+                "Пожалуйста, подождите несколько секунд перед повторным запросом.",
+                logger,
+                cancellationToken);
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var artwork = catalog.GetByDate(today);
+        if (artwork is null)
+        {
+            await sender.TrySendTextAsync(
+                chatId,
+                "На сегодня картина не запланирована.",
+                logger,
+                cancellationToken);
+            return;
+        }
+
+        try
+        {
+            await deliveryService.DeliverAsync(
+                chatId,
+                artwork,
+                today,
+                forceResend: true,
+                cancellationToken);
+        }
+        catch (BotBlockedByUserException)
+        {
+            // Subscriber deactivation and logging are handled by ActiveSubscriberTelegramSender.
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to deliver artwork '{ArtworkId}' via /daily to {ChatId}.", artwork.Id, chatId);
+            await sender.TrySendTextAsync(
+                chatId,
+                "Не удалось отправить сегодняшнюю картину. Попробуйте позже.",
+                logger,
+                cancellationToken);
+        }
+    }
+
+    private bool TryAcquireCooldown(long chatId, DateTimeOffset now)
+    {
+        while (true)
+        {
+            if (_lastDailyRequestAt.TryGetValue(chatId, out var lastRequest))
+            {
+                if (now - lastRequest < DailyCooldown)
+                {
+                    return false;
+                }
+
+                if (_lastDailyRequestAt.TryUpdate(chatId, now, lastRequest))
+                {
+                    return true;
+                }
+            }
+            else if (_lastDailyRequestAt.TryAdd(chatId, now))
+            {
+                return true;
+            }
+        }
+    }
+}
