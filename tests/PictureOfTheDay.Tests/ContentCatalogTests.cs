@@ -465,8 +465,12 @@ public sealed class ContentCatalogTests : IDisposable
         ]
         """;
 
-        var jsonPath = Path.Combine(_tempDir, "dataset-nulls.json");
-        File.WriteAllText(jsonPath, json);
+        using var doc = JsonDocument.Parse(json);
+        var idx = 1;
+        foreach (var element in doc.RootElement.EnumerateArray())
+        {
+            File.WriteAllText(Path.Combine(_tempDir, $"nulls-{idx++}.json"), element.GetRawText());
+        }
 
         var catalog = new ContentCatalog(_tempDir);
         var artwork = catalog.GetByDate(new DateOnly(2026, 12, 6));
@@ -616,7 +620,7 @@ public sealed class ContentCatalogTests : IDisposable
         Assert.NotNull(repoRoot);
         var datasetDir = Path.Combine(repoRoot, "dataset", "paintings");
 
-        var validation = ContentValidator.ValidateFromFiles(datasetJson, datasetDir, out var items);
+        var validation = ContentValidator.ValidateFromDirectory(datasetDir, out var items);
         Assert.True(validation.IsValid, string.Join(Environment.NewLine, validation.Errors));
         Assert.NotEmpty(items);
 
@@ -639,9 +643,70 @@ public sealed class ContentCatalogTests : IDisposable
 
     private string WriteDataset(DatasetItem[] items)
     {
-        var jsonPath = Path.Combine(_tempDir, $"dataset-{Guid.NewGuid():N}.json");
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(items));
-        return jsonPath;
+        WriteDatasetItems(items);
+        return _tempDir;
+    }
+
+    [Fact]
+    public void ValidateFromDirectories_SupportsMultipleDatasetsAndEmptyDirectory()
+    {
+        var dirA = Path.Combine(_tempDir, "a");
+        var dirB = Path.Combine(_tempDir, "b");
+        var dirEmpty = Path.Combine(_tempDir, "placeholder");
+        Directory.CreateDirectory(dirA);
+        Directory.CreateDirectory(dirB);
+        Directory.CreateDirectory(dirEmpty);
+
+        File.WriteAllBytes(Path.Combine(dirA, "001.jpg"), [1, 2, 3]);
+        File.WriteAllText(Path.Combine(dirA, "001.json"), JsonSerializer.Serialize(new DatasetItem
+        {
+            Id = 1, Title = "Картина 1", Author = "Автор 1", File = "001.jpg"
+        }));
+
+        File.WriteAllBytes(Path.Combine(dirB, "002.jpg"), [4, 5, 6]);
+        File.WriteAllText(Path.Combine(dirB, "002.json"), JsonSerializer.Serialize(new DatasetItem
+        {
+            Id = 2, Title = "Картина 2", Author = "Автор 2", File = "002.jpg"
+        }));
+
+        var catalog = new ContentCatalog([dirA, dirEmpty, dirB]);
+        var day0 = DateOnly.FromDayNumber(0);
+        var day1 = DateOnly.FromDayNumber(1);
+
+        var art1 = catalog.GetByDate(day0);
+        var art2 = catalog.GetByDate(day1);
+
+        Assert.NotNull(art1);
+        Assert.NotNull(art2);
+        Assert.Equal("1", art1.Id);
+        Assert.Equal("2", art2.Id);
+        Assert.Equal(Path.GetFullPath(Path.Combine(dirA, "001.jpg")), catalog.GetImagePath(art1));
+        Assert.Equal(Path.GetFullPath(Path.Combine(dirB, "002.jpg")), catalog.GetImagePath(art2));
+    }
+
+    [Fact]
+    public void ValidateFromDirectories_RejectsDuplicateIdAcrossDatasets()
+    {
+        var dirA = Path.Combine(_tempDir, "dupA");
+        var dirB = Path.Combine(_tempDir, "dupB");
+        Directory.CreateDirectory(dirA);
+        Directory.CreateDirectory(dirB);
+
+        File.WriteAllBytes(Path.Combine(dirA, "001.jpg"), [1, 2, 3]);
+        File.WriteAllText(Path.Combine(dirA, "001.json"), JsonSerializer.Serialize(new DatasetItem
+        {
+            Id = 1, Title = "Картина 1", Author = "Автор 1", File = "001.jpg"
+        }));
+
+        File.WriteAllBytes(Path.Combine(dirB, "001.jpg"), [4, 5, 6]);
+        File.WriteAllText(Path.Combine(dirB, "001.json"), JsonSerializer.Serialize(new DatasetItem
+        {
+            Id = 1, Title = "Картина 2", Author = "Автор 2", File = "001.jpg"
+        }));
+
+        var result = ContentValidator.ValidateFromDirectories([dirA, dirB], out _, out _);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("Duplicate Id 1"));
     }
 
     private DatasetItem CreateItem(

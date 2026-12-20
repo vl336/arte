@@ -1,8 +1,8 @@
 """
-Dataset migration script (stub) for populating `alternative_titles` in dataset/dataset.json.
+Dataset migration script (stub) for populating `alternative_titles` in dataset/paintings/*.json.
 
 Context:
-    `dataset/dataset.json` is built reproducibly by `download_paintings.py` and enriched
+    `dataset/paintings/` is built reproducibly by `download_paintings.py` and enriched
     by `enrich_dataset.py`. This script represents the next migration step: adding 6
     curated, plausible Russian `alternative_titles` per artwork for harder title quizzes.
 
@@ -17,7 +17,7 @@ Usage:
     # Apply a JSON mapping ({ "<id>": ["...", ...] } or [{"id": 1, "alternative_titles": [...]}]):
     python enrich_alternative_titles.py --apply <mapping.json>
 
-    # Validate dataset/dataset.json alternative_titles:
+    # Validate dataset/paintings/*.json alternative_titles:
     python enrich_alternative_titles.py --validate
 """
 
@@ -189,7 +189,7 @@ def main() -> int:
     parser.add_argument("--export-batches", type=Path, help="Export compact metadata batches to directory")
     parser.add_argument("--batch-size", type=int, default=20)
     parser.add_argument("--apply", type=Path, nargs="+", help="Apply one or more JSON mapping files")
-    parser.add_argument("--validate", action="store_true", help="Validate alternative_titles in dataset.json")
+    parser.add_argument("--validate", action="store_true", help="Validate alternative_titles in dataset directory")
     args = parser.parse_args()
 
     items = load_dataset(args.dataset)

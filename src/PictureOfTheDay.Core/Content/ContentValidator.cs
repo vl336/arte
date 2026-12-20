@@ -6,7 +6,7 @@ namespace PictureOfTheDay.Core.Content;
 public sealed record ContentValidationResult(bool IsValid, IReadOnlyList<string> Errors);
 
 /// <summary>
-/// Validates dataset.json structure, quiz option constraints, and image file presence.
+/// Validates per-artwork JSON files in dataset directories, quiz option constraints, and image file presence.
 /// </summary>
 public static class ContentValidator
 {
@@ -223,7 +223,8 @@ public static class ContentValidator
 
         var normalizedRelative = imageFile.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
         var combinedPath = Path.GetFullPath(Path.Combine(fullDatasetRoot, normalizedRelative));
-        if (!combinedPath.StartsWith(fullDatasetRoot, StringComparison.OrdinalIgnoreCase))
+        var normalizedRoot = fullDatasetRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!combinedPath.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
         {
             return $"{prefix}: File '{imageFile}' must reside inside '{fullDatasetRoot}'.";
         }
