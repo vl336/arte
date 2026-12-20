@@ -15,18 +15,8 @@ public sealed class ActiveSubscriberTelegramSender(
     public Task SendPhotoAsync(long chatId, string imagePath, CancellationToken cancellationToken) =>
         ExecuteAsync(chatId, () => inner.SendPhotoAsync(chatId, imagePath, cancellationToken));
 
-    public async Task<string> SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await inner.SendQuizPollAsync(chatId, quiz, cancellationToken);
-        }
-        catch (BotBlockedByUserException)
-        {
-            await DeactivateBlockedSafeAsync(chatId);
-            throw;
-        }
-    }
+    public Task<string> SendQuizPollAsync(long chatId, QuizQuestion quiz, CancellationToken cancellationToken) =>
+        ExecuteAsync(chatId, () => inner.SendQuizPollAsync(chatId, quiz, cancellationToken));
 
     public Task SendTextAsync(
         long chatId,
@@ -40,6 +30,19 @@ public sealed class ActiveSubscriberTelegramSender(
         try
         {
             await action();
+        }
+        catch (BotBlockedByUserException)
+        {
+            await DeactivateBlockedSafeAsync(chatId);
+            throw;
+        }
+    }
+
+    private async Task<T> ExecuteAsync<T>(long chatId, Func<Task<T>> action)
+    {
+        try
+        {
+            return await action();
         }
         catch (BotBlockedByUserException)
         {

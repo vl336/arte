@@ -20,13 +20,14 @@ public sealed class TelegramUpdateHandler(
         Update update,
         CancellationToken cancellationToken)
     {
-        if (update.PollAnswer is { } pollAnswer)
+        if (update.PollAnswer is not null)
         {
-            await pollAnswerHandler.HandleAsync(pollAnswer, cancellationToken);
+            await pollAnswerHandler.HandleAsync(update.PollAnswer, cancellationToken);
             return;
         }
 
-        if (update.Message is not { } message)
+        var message = update.Message;
+        if (message is null)
         {
             return;
         }
