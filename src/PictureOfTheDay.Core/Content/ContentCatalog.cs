@@ -43,7 +43,11 @@ public sealed class ContentCatalog : IContentCatalog
         IReadOnlyDictionary<string, string> datasets,
         ISelector<string>? authorSelector = null,
         ISelector<string>? titleSelector = null)
-        : this(datasets, DatasetNames.Paintings, authorSelector, titleSelector)
+        : this(
+            datasets,
+            datasets.ContainsKey(DatasetNames.Paintings) ? DatasetNames.Paintings : null,
+            authorSelector,
+            titleSelector)
     {
     }
 
@@ -183,14 +187,26 @@ public sealed class ContentCatalog : IContentCatalog
         IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset,
         string? defaultDataset)
     {
-        if (!string.IsNullOrWhiteSpace(defaultDataset) &&
-            itemsByDataset.TryGetValue(defaultDataset.Trim(), out var defaultMap) &&
-            defaultMap.Count > 0)
+        if (string.IsNullOrWhiteSpace(defaultDataset))
         {
-            return defaultMap.Values.OrderBy(i => i.Id).ToList();
+            return allItems;
         }
 
-        return allItems;
+        var normalized = defaultDataset.Trim();
+        if (!itemsByDataset.TryGetValue(normalized, out var defaultMap))
+        {
+            var available = string.Join(", ", itemsByDataset.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase));
+            throw new InvalidOperationException(
+                $"Configured DefaultDataset '{normalized}' was not found in configured datasets ({available}).");
+        }
+
+        if (defaultMap.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"Configured DefaultDataset '{normalized}' does not contain any artworks.");
+        }
+
+        return defaultMap.Values.OrderBy(i => i.Id).ToList();
     }
 
     private static IReadOnlyDictionary<string, string> ToNamedDictionary(IReadOnlyList<string> datasetDirectories)

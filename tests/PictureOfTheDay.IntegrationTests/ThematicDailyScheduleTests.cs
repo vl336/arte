@@ -56,6 +56,12 @@ public sealed class ThematicDailyScheduleTests(PostgresContainerFixture postgres
         Assert.True(history.IsPhotoSent);
         Assert.True(history.IsAuthorQuizSent);
         Assert.True(history.IsTitleQuizSent);
+
+        // Next broadcast tick on the same day must not resend pre-message, photo, or quizzes
+        await app.AdvanceToNextBroadcastTickAsync();
+        Assert.Single(app.Telegram.ForChat(subscriber.ChatId).Messages);
+        Assert.Single(app.Telegram.ForChat(subscriber.ChatId).Photos);
+        Assert.Equal(2, app.Telegram.ForChat(subscriber.ChatId).Polls.Count);
     }
 
     [Fact]
@@ -94,8 +100,14 @@ public sealed class ThematicDailyScheduleTests(PostgresContainerFixture postgres
         var sent = app.Telegram.ForChat(chatId);
         var preMessage = Assert.Single(sent.Messages);
         Assert.Equal("<b>День Вермеера!</b>", preMessage.Text);
+        Assert.Equal("HTML", preMessage.ParseMode, ignoreCase: true);
 
         var photo = Assert.Single(sent.Photos);
         Assert.Equal("03.jpg", photo.FileName);
+
+        var history = await app.Db.FindSentHistoryAsync(chatId, app.Today);
+        Assert.NotNull(history);
+        Assert.Equal("3", history.ArtworkId);
+        Assert.True(history.IsPreMessageSent);
     }
 }

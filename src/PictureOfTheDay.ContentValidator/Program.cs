@@ -2,6 +2,7 @@
 
 var datasets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 string? themesDir = null;
+var themesExplicitlySpecified = false;
 
 for (var i = 0; i < args.Length; i++)
 {
@@ -15,7 +16,21 @@ for (var i = 0; i < args.Length; i++)
         }
 
         themesDir = args[++i];
+        themesExplicitlySpecified = true;
         continue;
+    }
+
+    if (arg.StartsWith("--themes=", StringComparison.OrdinalIgnoreCase))
+    {
+        themesDir = arg["--themes=".Length..].Trim();
+        themesExplicitlySpecified = true;
+        continue;
+    }
+
+    if (arg.StartsWith("--", StringComparison.Ordinal))
+    {
+        Console.Error.WriteLine($"Unknown option '{arg}'. Supported options: --themes <directory>.");
+        return 1;
     }
 
     var separatorIndex = arg.IndexOf('=');
@@ -23,7 +38,11 @@ for (var i = 0; i < args.Length; i++)
     {
         var name = arg[..separatorIndex].Trim();
         var path = arg[(separatorIndex + 1)..].Trim();
-        datasets[name] = path;
+        if (!datasets.TryAdd(name, path))
+        {
+            Console.Error.WriteLine($"Duplicate dataset name '{name}'.");
+            return 1;
+        }
     }
     else
     {
@@ -52,7 +71,11 @@ IReadOnlyList<PictureOfTheDay.Core.Models.ThematicPeriodDataset> periods = [];
 
 if (datasetResult.IsValid)
 {
-    var themesResult = ContentValidator.ValidateThematicPeriods(themesDir, itemsByDataset, out periods);
+    var themesResult = ContentValidator.ValidateThematicPeriods(
+        themesDir,
+        itemsByDataset,
+        out periods,
+        requireDirectoryExists: themesExplicitlySpecified);
     errors.AddRange(themesResult.Errors);
 }
 

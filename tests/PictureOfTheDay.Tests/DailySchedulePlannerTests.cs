@@ -223,6 +223,121 @@ public sealed class DailySchedulePlannerTests : IDisposable
         Assert.Contains(result.Errors, e => e.Contains("exceeds Telegram message limit", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public void ContentCatalog_InvalidDefaultDataset_ThrowsInvalidOperationException()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            new ContentCatalog(
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["paintings"] = _paintingsDir
+                },
+                defaultDataset: "nonexistent"));
+
+        Assert.Contains("nonexistent", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("<b>Unclosed bold")]
+    [InlineData("<b>Mismatched</i>")]
+    [InlineData("<br>Unsupported tag")]
+    [InlineData("Unescaped 1 < 2 comparison")]
+    public void ValidateThematicPeriods_InvalidTelegramHtmlInPreMessage_ReturnsValidationError(string badHtml)
+    {
+        WriteThemePeriod("bad_html", new
+        {
+            id = "bad-html",
+            title = "Невалидный HTML",
+            startDate = "2027-06-01",
+            endDate = "2027-06-01",
+            days = new object[]
+            {
+                new
+                {
+                    date = "2027-06-01",
+                    picture = new { dataset = "paintings", id = 1, title = "Впечатление. Восход солнца" },
+                    preMessage = new { text = badHtml }
+                }
+            }
+        });
+
+        var catalog = CreateCatalog();
+        var result = ContentValidator.ValidateThematicPeriods(_themesDir, catalog.ItemsByDataset, out _);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("PreMessage.Text", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ValidateThematicPeriods_MissingRequiredDirectoryOrTopLevelJson_ReturnsValidationErrors()
+    {
+        var catalog = CreateCatalog();
+
+        var missingDirResult = ContentValidator.ValidateThematicPeriods(
+            Path.Combine(_tempDir, "does_not_exist"),
+            catalog.ItemsByDataset,
+            out _,
+            requireDirectoryExists: true);
+        Assert.False(missingDirResult.IsValid);
+        Assert.Contains(missingDirResult.Errors, e => e.Contains("not found", StringComparison.OrdinalIgnoreCase));
+
+        File.WriteAllText(Path.Combine(_themesDir, "stray.json"), "{}");
+        var topLevelResult = ContentValidator.ValidateThematicPeriods(_themesDir, catalog.ItemsByDataset, out _);
+        Assert.False(topLevelResult.IsValid);
+        Assert.Contains(topLevelResult.Errors, e => e.Contains("top-level JSON", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ValidateThematicPeriods_DuplicateIdsDuplicateDatesAndReversedRange_ReturnsValidationErrors()
+    {
+        WriteThemePeriod("p1", new
+        {
+            id = "dup-id",
+            title = "Период 1",
+            startDate = "2027-07-05",
+            endDate = "2027-07-01",
+            days = new object[]
+            {
+                new { date = "2027-07-02", picture = new { dataset = "paintings", id = 1, title = "Впечатление. Восход солнца" } },
+                new { date = "2027-07-02", picture = new { dataset = "paintings", id = 2, title = "Звёздная ночь" } }
+            }
+        });
+        WriteThemePeriod("p2", new
+        {
+            id = "dup-id",
+            title = "Период 2",
+            startDate = "2027-08-01",
+            endDate = "2027-08-01",
+            days = new object[]
+            {
+                new { date = "2027-08-01", picture = new { dataset = "paintings", id = 1, title = "Впечатление. Восход солнца" } }
+            }
+        });
+
+        var catalog = CreateCatalog();
+        var result = ContentValidator.ValidateThematicPeriods(_themesDir, catalog.ItemsByDataset, out _);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("less than or equal to EndDate", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(result.Errors, e => e.Contains("Duplicate date", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(result.Errors, e => e.Contains("Duplicate period Id", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ValidateFromNamedDatasets_DuplicateCaseInsensitiveDatasetNames_ReturnsValidationError()
+    {
+        var caseSensitiveDatasets = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["paintings"] = _paintingsDir,
+            ["Paintings"] = _paintingsDir
+        };
+
+        var result = ContentValidator.ValidateFromNamedDatasets(caseSensitiveDatasets, out _, out _, out _);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.Contains("Duplicate dataset name", StringComparison.OrdinalIgnoreCase));
+    }
+
     private ContentCatalog CreateCatalog() =>
         new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

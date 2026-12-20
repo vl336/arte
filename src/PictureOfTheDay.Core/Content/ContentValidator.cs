@@ -17,6 +17,12 @@ public static class ContentValidator
     public const int MaxTelegramMessageLength = 4096;
     public const string ThematicPeriodFileName = "period.json";
 
+    private static readonly HashSet<string> SupportedTelegramHtmlTags = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "b", "strong", "i", "em", "u", "ins", "s", "strike", "del",
+        "span", "tg-spoiler", "a", "tg-emoji", "code", "pre", "blockquote"
+    };
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -81,9 +87,16 @@ public static class ContentValidator
                 continue;
             }
 
+            var normalizedDatasetName = datasetName.Trim();
+            if (byDataset.ContainsKey(normalizedDatasetName))
+            {
+                errors.Add($"Duplicate dataset name '{normalizedDatasetName}'.");
+                continue;
+            }
+
             if (string.IsNullOrWhiteSpace(rawDir))
             {
-                errors.Add($"Dataset '{datasetName}' directory path must not be empty.");
+                errors.Add($"Dataset '{normalizedDatasetName}' directory path must not be empty.");
                 continue;
             }
 
@@ -99,7 +112,7 @@ public static class ContentValidator
                 .ToList();
 
             var datasetMap = new Dictionary<int, DatasetItem>();
-            byDataset[datasetName] = datasetMap;
+            byDataset[normalizedDatasetName] = datasetMap;
 
             if (jsonFiles.Count == 0)
             {
@@ -167,22 +180,44 @@ public static class ContentValidator
     public static ContentValidationResult ValidateThematicPeriods(
         string? themesDirectory,
         IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset,
-        out IReadOnlyList<ThematicPeriodDataset> periods)
+        out IReadOnlyList<ThematicPeriodDataset> periods,
+        bool requireDirectoryExists = false)
     {
+        ArgumentNullException.ThrowIfNull(itemsByDataset);
+
         var loadedPeriods = new List<ThematicPeriodDataset>();
         var errors = new List<string>();
 
         if (string.IsNullOrWhiteSpace(themesDirectory))
         {
+            if (requireDirectoryExists)
+            {
+                errors.Add("Themes directory path must not be empty.");
+            }
+
             periods = loadedPeriods;
-            return new ContentValidationResult(true, errors);
+            return new ContentValidationResult(errors.Count == 0, errors);
         }
 
         var fullThemesDir = Path.GetFullPath(themesDirectory);
         if (!Directory.Exists(fullThemesDir))
         {
+            if (requireDirectoryExists)
+            {
+                errors.Add($"Themes directory not found: '{themesDirectory}'.");
+            }
+
             periods = loadedPeriods;
-            return new ContentValidationResult(true, errors);
+            return new ContentValidationResult(errors.Count == 0, errors);
+        }
+
+        var topLevelJsons = Directory.GetFiles(fullThemesDir, "*.json", SearchOption.TopDirectoryOnly)
+            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        foreach (var topLevelJson in topLevelJsons)
+        {
+            errors.Add(
+                $"Unexpected top-level JSON file '{topLevelJson}' in themes directory. Each thematic period must be placed in its own subfolder with '{ThematicPeriodFileName}'.");
         }
 
         var periodDirs = Directory.GetDirectories(fullThemesDir, "*", SearchOption.TopDirectoryOnly)
@@ -235,6 +270,9 @@ public static class ContentValidator
         IReadOnlyList<ThematicPeriodDataset> periods,
         IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset)
     {
+        ArgumentNullException.ThrowIfNull(periods);
+        ArgumentNullException.ThrowIfNull(itemsByDataset);
+
         var errors = new List<string>();
         var seenPeriodIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var validRanges = new List<(string Id, DateOnly Start, DateOnly End)>();
@@ -242,6 +280,12 @@ public static class ContentValidator
         for (var pIdx = 0; pIdx < periods.Count; pIdx++)
         {
             var period = periods[pIdx];
+            if (period is null)
+            {
+                errors.Add($"ThematicPeriod[{pIdx}]: Period entry must not be null.");
+                continue;
+            }
+
             var prefix = string.IsNullOrWhiteSpace(period.Id)
                 ? $"ThematicPeriod[{pIdx}]"
                 : $"ThematicPeriod '{period.Id}'";
@@ -409,6 +453,80 @@ public static class ContentValidator
         {
             errors.Add(
                 $"{prefix}: PreMessage.Text length ({preMessage.Text.Length}) exceeds Telegram message limit of {MaxTelegramMessageLength}.");
+        }
+
+        ValidateTelegramHtml(prefix, preMessage.Text, errors);
+    }
+
+    private static void ValidateTelegramHtml(string prefix, string html, List<string> errors)
+    {
+        var openTags = new Stack<string>();
+        var i = 0;
+        while (i < html.Length)
+        {
+            if (html[i] != '<')
+            {
+                i++;
+                continue;
+            }
+
+            var closeIndex = html.IndexOf('>', i + 1);
+            if (closeIndex < 0)
+            {
+                errors.Add($"{prefix}: PreMessage.Text contains an unescaped '<' or unclosed HTML tag at position {i}.");
+                return;
+            }
+
+            var rawTag = html.Substring(i + 1, closeIndex - i - 1).Trim();
+            if (string.IsNullOrEmpty(rawTag))
+            {
+                errors.Add($"{prefix}: PreMessage.Text contains an empty HTML tag '<>' at position {i}.");
+                return;
+            }
+
+            if (rawTag.Contains('<'))
+            {
+                errors.Add($"{prefix}: PreMessage.Text contains an unescaped '<' before '>' at position {i}.");
+                return;
+            }
+
+            var isClosing = rawTag[0] == '/';
+            var tagBody = isClosing ? rawTag[1..].Trim() : rawTag;
+            var nameEnd = 0;
+            while (nameEnd < tagBody.Length && !char.IsWhiteSpace(tagBody[nameEnd]) && tagBody[nameEnd] != '/')
+            {
+                nameEnd++;
+            }
+
+            var tagName = tagBody[..nameEnd];
+            if (string.IsNullOrEmpty(tagName) || !SupportedTelegramHtmlTags.Contains(tagName))
+            {
+                errors.Add($"{prefix}: PreMessage.Text contains unsupported Telegram HTML tag '<{(isClosing ? "/" : string.Empty)}{tagName}>'.");
+                return;
+            }
+
+            if (isClosing)
+            {
+                if (openTags.Count == 0 || !string.Equals(openTags.Peek(), tagName, StringComparison.OrdinalIgnoreCase))
+                {
+                    var expected = openTags.Count > 0 ? $"</{openTags.Peek()}>" : "no closing tag";
+                    errors.Add($"{prefix}: PreMessage.Text has mismatched closing tag '</{tagName}>' (expected {expected}).");
+                    return;
+                }
+
+                openTags.Pop();
+            }
+            else if (!rawTag.EndsWith('/'))
+            {
+                openTags.Push(tagName);
+            }
+
+            i = closeIndex + 1;
+        }
+
+        if (openTags.Count > 0)
+        {
+            errors.Add($"{prefix}: PreMessage.Text has unclosed HTML tag '<{openTags.Peek()}>'.");
         }
     }
 
