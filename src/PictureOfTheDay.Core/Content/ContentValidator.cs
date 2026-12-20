@@ -37,10 +37,7 @@ public static class ContentValidator
         return ValidateFromDirectories([datasetDirectory], out items, out _);
     }
 
-    public static ContentValidationResult ValidateFromDirectories(
-        IReadOnlyList<string> datasetDirectories,
-        out IReadOnlyList<DatasetItem> items,
-        out IReadOnlyDictionary<int, string> itemDirectories)
+    public static IReadOnlyDictionary<string, string> ToNamedDatasets(IReadOnlyList<string> datasetDirectories)
     {
         var named = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < datasetDirectories.Count; i++)
@@ -57,7 +54,15 @@ public static class ContentValidator
             named[candidateName] = rawDir;
         }
 
-        return ValidateFromNamedDatasets(named, out items, out itemDirectories, out _);
+        return named;
+    }
+
+    public static ContentValidationResult ValidateFromDirectories(
+        IReadOnlyList<string> datasetDirectories,
+        out IReadOnlyList<DatasetItem> items,
+        out IReadOnlyDictionary<int, string> itemDirectories)
+    {
+        return ValidateFromNamedDatasets(ToNamedDatasets(datasetDirectories), out items, out itemDirectories, out _);
     }
 
     public static ContentValidationResult ValidateFromNamedDatasets(

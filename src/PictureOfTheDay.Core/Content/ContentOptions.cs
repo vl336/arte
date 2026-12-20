@@ -10,7 +10,6 @@ public sealed class ContentOptions
 {
     public const string SectionName = "Content";
     public string DatasetDirectory { get; set; } = Path.Combine("dataset", DatasetNames.Paintings);
-    public string DefaultDataset { get; set; } = DatasetNames.Paintings;
     public Dictionary<string, string> Datasets { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyDictionary<string, string> GetEffectiveDatasets() =>

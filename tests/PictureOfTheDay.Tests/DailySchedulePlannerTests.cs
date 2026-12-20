@@ -105,39 +105,6 @@ public sealed class DailySchedulePlannerTests : IDisposable
     }
 
     [Fact]
-    public void ContentCatalog_DefaultDatasetIsolatesRotationFromExtraDatasets()
-    {
-        var extraDir = Path.Combine(_tempDir, "extra");
-        Directory.CreateDirectory(extraDir);
-        WriteArtwork(extraDir, 101, "Чёрный квадрат", "Казимир Малевич", "101.jpg");
-
-        var catalog = new ContentCatalog(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["paintings"] = _paintingsDir,
-                ["extra"] = extraDir
-            },
-            defaultDataset: "paintings");
-
-        // All 4 consecutive dates must come only from 'paintings' (Ids 1..4), never Id 101
-        var ids = Enumerable.Range(0, 8)
-            .Select(offset => catalog.GetByDate(new DateOnly(2027, 1, 1).AddDays(offset))!.Id)
-            .ToHashSet();
-
-        Assert.DoesNotContain("101", ids);
-        Assert.Equal(["1", "2", "3", "4"], ids.OrderBy(x => x).ToArray());
-
-        // Extra dataset item is still addressable via GetItemByRef
-        var extraItem = catalog.GetItemByRef(new PictureReference
-        {
-            Dataset = "extra",
-            Id = 101,
-            Title = "Чёрный квадрат"
-        });
-        Assert.NotNull(extraItem);
-    }
-
-    [Fact]
     public void ValidateThematicPeriods_TitleMismatch_ReturnsValidationError()
     {
         WriteThemePeriod("bad_title", new
@@ -222,20 +189,6 @@ public sealed class DailySchedulePlannerTests : IDisposable
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.Contains("within period range", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(result.Errors, e => e.Contains("exceeds Telegram message limit", StringComparison.OrdinalIgnoreCase));
-    }
-
-    [Fact]
-    public void ContentCatalog_InvalidDefaultDataset_ThrowsInvalidOperationException()
-    {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            new ContentCatalog(
-                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["paintings"] = _paintingsDir
-                },
-                defaultDataset: "nonexistent"));
-
-        Assert.Contains("nonexistent", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

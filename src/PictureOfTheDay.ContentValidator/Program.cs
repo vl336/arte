@@ -8,16 +8,7 @@ var datasetDirs = args.Length > 0
             .ToArray()
         : [Path.Combine("dataset", DatasetNames.Paintings)];
 
-var datasets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-foreach (var dir in datasetDirs)
-{
-    var folderName = Path.GetFileName(dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-    var name = string.IsNullOrWhiteSpace(folderName) || datasets.ContainsKey(folderName)
-        ? $"dataset_{datasets.Count}"
-        : folderName;
-    datasets[name] = dir;
-}
-
+var datasets = ContentValidator.ToNamedDatasets(datasetDirs);
 var result = ContentValidator.ValidateFromNamedDatasets(
     datasets,
     out var items,

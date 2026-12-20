@@ -23,7 +23,6 @@ public sealed class ContentCatalog : IContentCatalog
     private const int QuizOptionsCount = 4;
 
     private readonly IReadOnlyList<DatasetItem> _items;
-    private readonly IReadOnlyList<DatasetItem> _defaultItems;
     private readonly IReadOnlyDictionary<string, DatasetItem> _itemsById;
     private readonly IReadOnlyDictionary<string, string> _itemDirectoriesById;
     private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> _itemsByDataset;
@@ -33,29 +32,12 @@ public sealed class ContentCatalog : IContentCatalog
     private readonly string _defaultDatasetDirectory;
 
     public ContentCatalog(IOptions<ContentOptions> options)
-        : this(
-            options.Value.GetEffectiveDatasets(),
-            options.Value.DefaultDataset,
-            authorSelector: null,
-            titleSelector: null)
+        : this(options.Value.GetEffectiveDatasets(), authorSelector: null, titleSelector: null)
     {
     }
 
     public ContentCatalog(
         IReadOnlyDictionary<string, string> datasets,
-        ISelector<string>? authorSelector = null,
-        ISelector<string>? titleSelector = null)
-        : this(
-            datasets,
-            datasets.ContainsKey(DatasetNames.Paintings) ? DatasetNames.Paintings : null,
-            authorSelector,
-            titleSelector)
-    {
-    }
-
-    public ContentCatalog(
-        IReadOnlyDictionary<string, string> datasets,
-        string? defaultDataset,
         ISelector<string>? authorSelector = null,
         ISelector<string>? titleSelector = null)
     {
@@ -78,7 +60,6 @@ public sealed class ContentCatalog : IContentCatalog
         _items = items;
         _itemsByDataset = itemsByDataset;
         _thematicPeriods = thematicPeriods;
-        _defaultItems = ResolveDefaultItems(items, itemsByDataset, defaultDataset);
         _itemsById = items.ToDictionary(
             i => i.Id.ToString(CultureInfo.InvariantCulture),
             StringComparer.Ordinal);
@@ -108,7 +89,7 @@ public sealed class ContentCatalog : IContentCatalog
         IReadOnlyList<string> datasetDirectories,
         ISelector<string>? authorSelector = null,
         ISelector<string>? titleSelector = null)
-        : this(ToNamedDictionary(datasetDirectories), defaultDataset: null, authorSelector, titleSelector)
+        : this(ContentValidator.ToNamedDatasets(datasetDirectories), authorSelector, titleSelector)
     {
     }
 
@@ -118,13 +99,13 @@ public sealed class ContentCatalog : IContentCatalog
 
     public Artwork? GetByDate(DateOnly date)
     {
-        if (_defaultItems.Count == 0)
+        if (_items.Count == 0)
         {
             return null;
         }
 
-        var index = (int)((uint)date.DayNumber % (uint)_defaultItems.Count);
-        var item = _defaultItems[index];
+        var index = (int)((uint)date.DayNumber % (uint)_items.Count);
+        var item = _items[index];
 
         return BuildArtwork(item, date);
     }
@@ -186,53 +167,6 @@ public sealed class ContentCatalog : IContentCatalog
             .Replace('/', Path.DirectorySeparatorChar)
             .Replace('\\', Path.DirectorySeparatorChar);
         return Path.GetFullPath(Path.Combine(baseDirectory, normalizedRelative));
-    }
-
-    private static IReadOnlyList<DatasetItem> ResolveDefaultItems(
-        IReadOnlyList<DatasetItem> allItems,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> itemsByDataset,
-        string? defaultDataset)
-    {
-        if (string.IsNullOrWhiteSpace(defaultDataset))
-        {
-            return allItems;
-        }
-
-        var normalized = defaultDataset.Trim();
-        if (!itemsByDataset.TryGetValue(normalized, out var defaultMap))
-        {
-            var available = string.Join(", ", itemsByDataset.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase));
-            throw new InvalidOperationException(
-                $"Configured DefaultDataset '{normalized}' was not found in configured datasets ({available}).");
-        }
-
-        if (defaultMap.Count == 0)
-        {
-            throw new InvalidOperationException(
-                $"Configured DefaultDataset '{normalized}' does not contain any artworks.");
-        }
-
-        return defaultMap.Values.OrderBy(i => i.Id).ToList();
-    }
-
-    private static IReadOnlyDictionary<string, string> ToNamedDictionary(IReadOnlyList<string> datasetDirectories)
-    {
-        var named = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        for (var i = 0; i < datasetDirectories.Count; i++)
-        {
-            var rawDir = datasetDirectories[i];
-            var candidateName = string.IsNullOrWhiteSpace(rawDir)
-                ? $"dataset_{i}"
-                : Path.GetFileName(rawDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-            if (string.IsNullOrWhiteSpace(candidateName) || named.ContainsKey(candidateName))
-            {
-                candidateName = $"dataset_{i}";
-            }
-
-            named[candidateName] = rawDir;
-        }
-
-        return named;
     }
 
     private static QuizQuestion BuildQuiz(
