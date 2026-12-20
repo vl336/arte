@@ -120,7 +120,7 @@ public sealed class DailyBroadcastService : BackgroundService
             }
             catch (BotBlockedByUserException)
             {
-                // Subscriber deactivation and logging are handled by ArtworkDeliveryService.
+                // Subscriber deactivation and logging are handled by ActiveSubscriberTelegramSender.
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

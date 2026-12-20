@@ -5,6 +5,7 @@ using PictureOfTheDay.Bot.Data;
 using PictureOfTheDay.Bot.Data.Stores;
 using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Bot.Services;
+using PictureOfTheDay.Bot.Services.Commands;
 using PictureOfTheDay.Core.Content;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
@@ -58,8 +59,21 @@ public static class BotHostBuilder
         builder.Services.AddSingleton<ISentHistoryStore, EfSentHistoryStore>();
         builder.Services.AddSingleton<IMessageLogStore, EfMessageLogStore>();
         builder.Services.AddSingleton<IMessageLogService, MessageLogService>();
-        builder.Services.AddSingleton<ITelegramSender, TelegramBotSender>();
+        builder.Services.AddSingleton<ISubscriberService, SubscriberService>();
+        builder.Services.AddSingleton<IQuizStatsService, QuizStatsService>();
+        builder.Services.AddSingleton<TelegramBotSender>();
+        builder.Services.AddSingleton<ITelegramSender>(sp => new ActiveSubscriberTelegramSender(
+            sp.GetRequiredService<TelegramBotSender>(),
+            sp.GetRequiredService<ISubscriberService>(),
+            sp.GetRequiredService<ILogger<ActiveSubscriberTelegramSender>>()));
         builder.Services.AddSingleton<IArtworkDeliveryService, ArtworkDeliveryService>();
+        builder.Services.AddSingleton<IPollAnswerHandler, PollAnswerHandler>();
+        builder.Services.AddSingleton<IBotCommandHandler, StartCommandHandler>();
+        builder.Services.AddSingleton<IBotCommandHandler, StopCommandHandler>();
+        builder.Services.AddSingleton<IBotCommandHandler, StatusCommandHandler>();
+        builder.Services.AddSingleton<IBotCommandHandler, StatsCommandHandler>();
+        builder.Services.AddSingleton<IBotCommandHandler, DailyCommandHandler>();
+        builder.Services.AddSingleton<IBotCommandHandler, HelpCommandHandler>();
         builder.Services.AddSingleton<IUpdateHandler, TelegramUpdateHandler>();
         builder.Services.AddHostedService<TelegramPollingService>();
         builder.Services.AddHostedService<DailyBroadcastService>();

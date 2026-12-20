@@ -3,6 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 using PictureOfTheDay.Bot.Data.Entities;
 using PictureOfTheDay.Bot.Options;
 using PictureOfTheDay.Bot.Services;
+using PictureOfTheDay.Bot.Services.Commands;
 using PictureOfTheDay.Core.Content;
 using PictureOfTheDay.Core.Models;
 using PictureOfTheDay.Tests.Fakes;
@@ -32,27 +33,50 @@ public sealed class TelegramUpdateHandlerTests
         _sender = new RecordingSender();
         _catalog = new FakeContentCatalog();
 
+        var subscriberService = new SubscriberService(
+            _subscriberStore,
+            _timeProvider,
+            NullLogger<SubscriberService>.Instance);
+
+        var activeSender = new ActiveSubscriberTelegramSender(
+            _sender,
+            subscriberService,
+            NullLogger<ActiveSubscriberTelegramSender>.Instance);
+
         _deliveryService = new ArtworkDeliveryService(
             _sentHistoryStore,
-            _subscriberStore,
             _catalog,
-            _sender,
-            _timeProvider,
-            NullLogger<ArtworkDeliveryService>.Instance);
+            activeSender,
+            _timeProvider);
 
         var messageLogService = new MessageLogService(
             _messageLogStore,
             _timeProvider,
             NullLogger<MessageLogService>.Instance);
 
-        _handler = new TelegramUpdateHandler(
-            _subscriberStore,
+        var quizStatsService = new QuizStatsService(_sentHistoryStore);
+
+        var pollAnswerHandler = new PollAnswerHandler(
             _sentHistoryStore,
-            _sender,
             _catalog,
-            _deliveryService,
-            messageLogService,
+            activeSender,
             _timeProvider,
+            NullLogger<PollAnswerHandler>.Instance);
+
+        IBotCommandHandler[] commandHandlers =
+        [
+            new StartCommandHandler(subscriberService, activeSender, NullLogger<StartCommandHandler>.Instance),
+            new StopCommandHandler(subscriberService, activeSender, NullLogger<StopCommandHandler>.Instance),
+            new StatusCommandHandler(subscriberService, activeSender, NullLogger<StatusCommandHandler>.Instance),
+            new StatsCommandHandler(quizStatsService, activeSender, NullLogger<StatsCommandHandler>.Instance),
+            new DailyCommandHandler(_catalog, _deliveryService, activeSender, _timeProvider, NullLogger<DailyCommandHandler>.Instance),
+            new HelpCommandHandler(activeSender, NullLogger<HelpCommandHandler>.Instance)
+        ];
+
+        _handler = new TelegramUpdateHandler(
+            commandHandlers,
+            pollAnswerHandler,
+            messageLogService,
             NullLogger<TelegramUpdateHandler>.Instance);
     }
 
