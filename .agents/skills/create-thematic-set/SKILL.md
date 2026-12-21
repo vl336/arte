@@ -2,31 +2,33 @@
 name: create-thematic-set
 description: >-
   Creates a thematic period (week, mini-series, or special day) for the Picture of the Day bot:
-  checks existing artworks in dataset/paintings/, downloads and enriches any missing paintings
-  from Wikipedia/Wikidata, curates 6 Russian alternative_titles per new painting, visually audits
-  every downloaded image, writes dataset/<theme>/period.json with optional Telegram HTML
-  preMessage entries, registers the dataset in appsettings.json, Dockerfile, and CI, and runs
-  all validators and tests. Use this skill whenever the user asks to create, assemble, or add
-  a thematic week, thematic selection, or scheduled period of paintings.
+  designs the ideal artistic selection first, then checks which artworks already exist in
+  dataset/paintings/ and downloads/enriches missing ones from Wikipedia/Wikidata, curates 6 Russian
+  alternative_titles per new painting, visually audits every downloaded image, writes
+  dataset/<theme>/period.json with optional Telegram HTML preMessage entries, registers the dataset
+  in appsettings.json, Dockerfile, and CI, and runs all validators and tests. Use this skill
+  whenever the user asks to create, assemble, or add a thematic week, thematic selection, or
+  scheduled period of paintings.
 ---
 
 # Create a Thematic Set (`period.json`)
 
 Follow this workflow to add a validated thematic period (e.g. a 7-day thematic week) to the repository.
 
-## 1. Check Existing Content & Dates
+## 1. Design the Selection & Dates First
 
-1. List all existing artworks in `dataset/paintings/*.json` (IDs, authors, titles) so you know what is already available and what the next sequential ID is (`max_id + 1`).
-2. Check existing thematic datasets (`dataset/*/period.json`) to make sure the new date range does not overlap any existing period (`ContentValidator` rejects overlapping ranges).
+Start from the **artistic concept**, not from what is already in the repository — do not bias the selection toward reusing existing artworks.
+
+1. Pick the exact paintings that best serve the user's theme and constraints (era, region, narrative arc, avoiding clichés if requested, count of days).
+2. Identify both Russian (`ru.wikipedia.org`) and fallback English (`en.wikipedia.org`) article titles for each chosen painting.
 3. Verify exact calendar dates and weekdays for the requested range. Remember:
    - `startDate` and `endDate` in `period.json` are **inclusive**.
    - Daily delivery runs at `Schedule:PublishTime` in `src/PictureOfTheDay.Bot/appsettings.json` (`03:00` UTC). Each day's `preMessage` is sent right before that day's photo and quizzes (not the day before).
 
-## 2. Select Artworks
+## 2. Check Existing Content & Date Conflicts
 
-- Reuse existing artworks from `dataset/paintings/` when they fit the theme.
-- For missing artworks, pick specific paintings and verify both Russian (`ru.wikipedia.org`) and fallback English (`en.wikipedia.org`) article titles.
-- Confirm the intended selection matches the user's constraints (era, region, avoiding clichés if requested, count of days).
+1. Now check `dataset/paintings/*.json` to see which of your chosen artworks are already present and which need to be downloaded. Note the next sequential ID (`max_id + 1`) for new artworks.
+2. Check existing thematic datasets (`dataset/*/period.json`) to make sure the new date range does not overlap any existing period (`ContentValidator` rejects overlapping ranges).
 
 ## 3. Download & Enrich Missing Artworks
 
