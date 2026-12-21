@@ -1,0 +1,37 @@
+{
+  "id": 105,
+  "title": "Дож Леонардо Лоредан",
+  "author": "Джованни Беллини",
+  "period": "XVI век · Венецианское Возрождение",
+  "description": "«Портрет дожа Леонардо Лоредана» (около 1501—1502) — картина итальянского мастера венецианской школы Джованни Беллини. Изображает Леонардо Лоредана, дожа Венеции в 1501—1521 годах, в парадном облачении и традиционном головном уборе corno ducale. Работа подписана IOANNES BELLINVS на маленьком листке-картеллино и хранится в Лондонской национальной галерее.",
+  "file": "105_джованни_беллини_дож_леонардо_лоредан.jpg",
+  "wiki_title": "Portrait of Doge Leonardo Loredan",
+  "wiki_url": "https://en.wikipedia.org/wiki/Portrait_of_Doge_Leonardo_Loredan",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Giovanni_Bellini%2C_portrait_of_Doge_Leonardo_Loredan.jpg/1920px-Giovanni_Bellini%2C_portrait_of_Doge_Leonardo_Loredan.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1500,
+  "author_birth_year": 1430,
+  "author_death_year": 1516,
+  "movements": [
+    "Высокий Ренессанс",
+    "Венецианская школа живописи",
+    "Возрождение"
+  ],
+  "countries": [
+    "Венецианская республика"
+  ],
+  "genres": [
+    "портрет"
+  ],
+  "depicts": [
+    "Леонардо Лоредано",
+    "головной убор дожа Венеции"
+  ],
+  "alternative_titles": [
+    "Портрет венецианского правителя",
+    "Патриций в парчовой мантии",
+    "Государь республики на синем фоне",
+    "Сенатор в золотом облачении",
+    "Парадный портрет магистрата",
+    "Глава Светлейшей республики"
+  ]
+}

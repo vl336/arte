@@ -1,0 +1,36 @@
+{
+  "id": 107,
+  "title": "Портрет Бальдассаре Кастильоне",
+  "author": "Рафаэль Санти",
+  "period": "XVI век · Высокое Возрождение",
+  "description": "Портрет Бальдассаре Кастильоне — картина Рафаэля Санти, написанная около 1514—1515 годов. Портрет, изображающий друга Рафаэля Бальдассаре Кастильоне, известного итальянского писателя и дипломата, считается одной из выдающихся работ эпохи Ренессанса, оказавшей значительное влияние на развитие портретной живописи.",
+  "file": "107_рафаэль_санти_портрет_бальдассаре_кастильоне.jpg",
+  "wiki_title": "Портрет Бальдассаре Кастильоне",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%91%D0%B0%D0%BB%D1%8C%D0%B4%D0%B0%D1%81%D1%81%D0%B0%D1%80%D0%B5_%D0%9A%D0%B0%D1%81%D1%82%D0%B8%D0%BB%D1%8C%D0%BE%D0%BD%D0%B5",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Baldassare_Castiglione%2C_by_Raffaello_Sanzio%2C_from_C2RMF_retouched.jpg/1920px-Baldassare_Castiglione%2C_by_Raffaello_Sanzio%2C_from_C2RMF_retouched.jpg?utm_source=ru.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1515,
+  "author_birth_year": 1483,
+  "author_death_year": 1520,
+  "movements": [
+    "итальянское Возрождение",
+    "Высокий Ренессанс"
+  ],
+  "countries": [
+    "Священная Римская империя"
+  ],
+  "genres": [
+    "портрет"
+  ],
+  "depicts": [
+    "Бальдассаре Кастильоне",
+    "борода"
+  ],
+  "alternative_titles": [
+    "Портрет придворного поэта",
+    "Дипломат в сером бархате",
+    "Благородный гуманист в берете",
+    "Учёный при дворе Урбино",
+    "Портрет графа в меховом плаще",
+    "Собеседник из круга Рафаэля"
+  ]
+}

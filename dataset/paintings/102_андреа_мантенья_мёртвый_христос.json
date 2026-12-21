@@ -1,0 +1,36 @@
+{
+  "id": 102,
+  "title": "Мёртвый Христос",
+  "author": "Андреа Мантенья",
+  "period": "XV век · Раннее Возрождение",
+  "description": "«Мёртвый Христос» (около 1480) — одна из самых известных картин итальянского художника эпохи Возрождения Андреа Мантеньи. Хранится в Пинакотеке Брера в Милане и прославилась смелым перспективным сокращением лежащего тела Христа и скорбным молчанием плачущих Марии, Иоанна и Марии Магдалины.",
+  "file": "102_андреа_мантенья_мёртвый_христос.jpg",
+  "wiki_title": "Мёртвый Христос (Мантенья)",
+  "wiki_url": "https://ru.wikipedia.org/wiki/%D0%9C%D1%91%D1%80%D1%82%D0%B2%D1%8B%D0%B9_%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE%D1%81_(%D0%9C%D0%B0%D0%BD%D1%82%D0%B5%D0%BD%D1%8C%D1%8F)",
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/The_dead_Christ_and_three_mourners%2C_by_Andrea_Mantegna.jpg/1920px-The_dead_Christ_and_three_mourners%2C_by_Andrea_Mantegna.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "creation_year": 1483,
+  "author_birth_year": 1430,
+  "author_death_year": 1506,
+  "movements": [
+    "Раннее Возрождение",
+    "итальянское Возрождение"
+  ],
+  "countries": [
+    "Венецианская республика"
+  ],
+  "genres": [
+    "религиозное искусство"
+  ],
+  "depicts": [
+    "Иисус Христос",
+    "оплакивание Христа"
+  ],
+  "alternative_titles": [
+    "Оплакивание на мраморной плите",
+    "Снятие с креста",
+    "Скорбь у погребального камня",
+    "Плач у ног Спасителя",
+    "Тело во гробе",
+    "Три плакальщика"
+  ]
+}
