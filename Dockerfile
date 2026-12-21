@@ -16,7 +16,7 @@ COPY dataset/ dataset/
 # Validate datasets (artwork datasets and thematic period datasets), quiz constraints, and image file presence
 RUN dotnet run --no-restore --configuration Release \
     --project src/PictureOfTheDay.ContentValidator/PictureOfTheDay.ContentValidator.csproj \
-    -- dataset/paintings dataset/test_theme
+    -- dataset/paintings dataset/test_theme dataset/italian_renaissance_week
 
 # Publish bot application
 RUN dotnet publish src/PictureOfTheDay.Bot/PictureOfTheDay.Bot.csproj \
