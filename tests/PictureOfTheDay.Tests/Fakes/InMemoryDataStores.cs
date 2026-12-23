@@ -268,17 +268,21 @@ internal sealed class InMemorySentHistoryStore : ISentHistoryStore
     {
         var artworkId = _items.Values
             .Where(h => h.PublishDate == publishDate)
-            .OrderByDescending(h => h.UpdatedAt)
+            .OrderByDescending(h => h.IsPhotoSent)
+            .ThenByDescending(h => h.UpdatedAt)
+            .ThenBy(h => h.ArtworkId, StringComparer.Ordinal)
             .Select(h => h.ArtworkId)
             .FirstOrDefault();
 
         return Task.FromResult(artworkId);
     }
 
-    public Task<IReadOnlyDictionary<string, DateOnly>> GetLastSentDatesByArtworkAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyDictionary<string, DateOnly>> GetLastSentDatesByArtworkAsync(
+        DateOnly upToDate,
+        CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<string, DateOnly> result = _items.Values
-            .Where(h => h.IsPhotoSent)
+            .Where(h => h.IsPhotoSent && h.PublishDate <= upToDate)
             .GroupBy(h => h.ArtworkId)
             .ToDictionary(g => g.Key, g => g.Max(x => x.PublishDate), StringComparer.Ordinal);
 

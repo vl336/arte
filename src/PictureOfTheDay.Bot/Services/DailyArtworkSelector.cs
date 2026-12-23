@@ -15,8 +15,10 @@ public interface IDailyArtworkSelector
 /// pick randomly from unsent artworks (or least-recently-sent once all have been shown)
 /// using SentHistory, caching the choice per date so all subscribers receive the same painting.
 /// </summary>
-public sealed class DailyArtworkSelector : IDailyArtworkSelector
+public sealed class DailyArtworkSelector : IDailyArtworkSelector, IDisposable
 {
+    private const int CacheRetentionDays = 7;
+
     private readonly IContentCatalog _catalog;
     private readonly IDailySchedulePlanner _schedulePlanner;
     private readonly ISentHistoryStore _sentHistoryStore;
@@ -70,28 +72,22 @@ public sealed class DailyArtworkSelector : IDailyArtworkSelector
                 var persistedItem = _catalog.GetItemById(persistedArtworkId);
                 if (persistedItem is not null)
                 {
-                    _resolvedByDate[date] = persistedArtworkId;
+                    CacheResolvedArtwork(date, persistedArtworkId);
                     return BuildPlan(persistedItem, date);
                 }
             }
 
-            var allItems = _catalog.ItemsByDataset.Values
-                .SelectMany(d => d.Values)
-                .DistinctBy(i => i.Id)
-                .OrderBy(i => i.Id)
-                .ToList();
-
+            var allItems = _catalog.Items;
             if (allItems.Count == 0)
             {
                 return null;
             }
 
-            var lastSentDates = await _sentHistoryStore.GetLastSentDatesByArtworkAsync(cancellationToken);
-            var selected = SelectNextItem(allItems, lastSentDates);
-            var selectedId = selected.Id.ToString(CultureInfo.InvariantCulture);
+            var lastSentDates = await _sentHistoryStore.GetLastSentDatesByArtworkAsync(date, cancellationToken);
+            var (selectedItem, selectedId) = SelectNextItem(allItems, lastSentDates);
 
-            _resolvedByDate[date] = selectedId;
-            return BuildPlan(selected, date);
+            CacheResolvedArtwork(date, selectedId);
+            return BuildPlan(selectedItem, date);
         }
         finally
         {
@@ -99,12 +95,42 @@ public sealed class DailyArtworkSelector : IDailyArtworkSelector
         }
     }
 
-    private DatasetItem SelectNextItem(
+    public void Dispose() => _lock.Dispose();
+
+    private void CacheResolvedArtwork(DateOnly date, string artworkId)
+    {
+        _resolvedByDate[date] = artworkId;
+
+        var cutoff = date.AddDays(-CacheRetentionDays);
+        List<DateOnly>? expired = null;
+        foreach (var existingDate in _resolvedByDate.Keys)
+        {
+            if (existingDate < cutoff)
+            {
+                expired ??= [];
+                expired.Add(existingDate);
+            }
+        }
+
+        if (expired is not null)
+        {
+            foreach (var expiredDate in expired)
+            {
+                _resolvedByDate.Remove(expiredDate);
+            }
+        }
+    }
+
+    private (DatasetItem Item, string Id) SelectNextItem(
         IReadOnlyList<DatasetItem> allItems,
         IReadOnlyDictionary<string, DateOnly> lastSentDates)
     {
-        var unsent = allItems
-            .Where(item => !lastSentDates.ContainsKey(item.Id.ToString(CultureInfo.InvariantCulture)))
+        var candidates = allItems
+            .Select(item => (Item: item, Id: item.Id.ToString(CultureInfo.InvariantCulture)))
+            .ToList();
+
+        var unsent = candidates
+            .Where(c => !lastSentDates.ContainsKey(c.Id))
             .ToList();
 
         if (unsent.Count > 0)
@@ -112,11 +138,9 @@ public sealed class DailyArtworkSelector : IDailyArtworkSelector
             return unsent[_nextRandomIndex(unsent.Count)];
         }
 
-        var oldestDate = allItems
-            .Min(item => lastSentDates[item.Id.ToString(CultureInfo.InvariantCulture)]);
-
-        var leastRecentlySent = allItems
-            .Where(item => lastSentDates[item.Id.ToString(CultureInfo.InvariantCulture)] == oldestDate)
+        var oldestDate = candidates.Min(c => lastSentDates[c.Id]);
+        var leastRecentlySent = candidates
+            .Where(c => lastSentDates[c.Id] == oldestDate)
             .ToList();
 
         return leastRecentlySent[_nextRandomIndex(leastRecentlySent.Count)];
@@ -125,7 +149,7 @@ public sealed class DailyArtworkSelector : IDailyArtworkSelector
     private DailyArtworkPlan BuildPlan(DatasetItem item, DateOnly date)
     {
         var artwork = _catalog.BuildArtwork(item, date);
-        var preMessageText = string.IsNullOrWhiteSpace(item.PreMessage?.Text) ? null : item.PreMessage.Text;
+        var preMessageText = DailySchedulePlanner.ResolvePreMessageText(null, item.PreMessage);
         return new DailyArtworkPlan(date, artwork, preMessageText);
     }
 }

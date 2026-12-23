@@ -20,12 +20,25 @@ public sealed class DailyArtworkSelectorTests
         var planner = new TestSchedulePlanner(new Dictionary<DateOnly, DailyArtworkPlan> { [thematicDate] = thematicPlan });
         var historyStore = new InMemorySentHistoryStore();
 
-        var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ => 0);
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ => 0);
         var result = await selector.GetPlanForDateAsync(thematicDate, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal("3", result.Artwork.Id);
         Assert.Equal("<b>День 1</b>", result.PreMessageText);
+    }
+
+    [Fact]
+    public async Task GetPlanForDateAsync_EmptyCatalog_ReturnsNull()
+    {
+        var catalog = new TestCatalog([]);
+        var planner = new TestSchedulePlanner();
+        var historyStore = new InMemorySentHistoryStore();
+
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ => 0);
+        var result = await selector.GetPlanForDateAsync(new DateOnly(2026, 12, 30), CancellationToken.None);
+
+        Assert.Null(result);
     }
 
     [Fact]
@@ -37,11 +50,11 @@ public sealed class DailyArtworkSelectorTests
         var historyStore = new InMemorySentHistoryStore();
 
         // Mark paintings 1 and 3 as already sent (including one thematic day)
-        await MarkSentAsync(historyStore, "1", new DateOnly(2026, 12, 20));
-        await MarkSentAsync(historyStore, "3", new DateOnly(2026, 12, 23));
+        await MarkPhotoSentAsync(historyStore, "1", new DateOnly(2026, 12, 20));
+        await MarkPhotoSentAsync(historyStore, "3", new DateOnly(2026, 12, 23));
 
         // Unsent pool is [2, 4]; pick index 1 => id 4
-        var selector = new DailyArtworkSelector(catalog, planner, historyStore, max =>
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, max =>
         {
             Assert.Equal(2, max);
             return 1;
@@ -62,7 +75,7 @@ public sealed class DailyArtworkSelectorTests
         var historyStore = new InMemorySentHistoryStore();
 
         var nextIndex = 0;
-        var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ => nextIndex++);
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ => nextIndex++);
         var date = new DateOnly(2026, 12, 30);
 
         var first = await selector.GetPlanForDateAsync(date, CancellationToken.None);
@@ -75,6 +88,33 @@ public sealed class DailyArtworkSelectorTests
     }
 
     [Fact]
+    public async Task GetPlanForDateAsync_ConcurrentCallsForSameDate_SelectsOnlyOnce()
+    {
+        var items = CreateItems(1, 2, 3, 4);
+        var catalog = new TestCatalog(items);
+        var planner = new TestSchedulePlanner();
+        var historyStore = new InMemorySentHistoryStore();
+
+        var calls = 0;
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ =>
+        {
+            Interlocked.Increment(ref calls);
+            return 2;
+        });
+
+        var date = new DateOnly(2026, 12, 30);
+        var results = await Task.WhenAll(
+            Enumerable.Range(0, 8).Select(_ => selector.GetPlanForDateAsync(date, CancellationToken.None)));
+
+        Assert.Equal(1, calls);
+        Assert.All(results, plan =>
+        {
+            Assert.NotNull(plan);
+            Assert.Equal("3", plan.Artwork.Id);
+        });
+    }
+
+    [Fact]
     public async Task GetPlanForDateAsync_AfterRestart_ReusesPersistedArtworkForSameDate()
     {
         var items = CreateItems(1, 2, 3);
@@ -83,10 +123,10 @@ public sealed class DailyArtworkSelectorTests
         var historyStore = new InMemorySentHistoryStore();
         var date = new DateOnly(2026, 12, 30);
 
-        await MarkSentAsync(historyStore, "2", date);
+        await MarkPhotoSentAsync(historyStore, "2", date);
 
         var randomCalled = false;
-        var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ =>
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ =>
         {
             randomCalled = true;
             return 0;
@@ -100,20 +140,90 @@ public sealed class DailyArtworkSelectorTests
     }
 
     [Fact]
+    public async Task GetPlanForDateAsync_MultipleRowsForSameDate_PrefersPhotoSentOverPreMessageOnlyWithNewerUpdatedAt()
+    {
+        var items = CreateItems(1, 2, 3);
+        var catalog = new TestCatalog(items);
+        var planner = new TestSchedulePlanner();
+        var historyStore = new InMemorySentHistoryStore();
+        var date = new DateOnly(2026, 12, 30);
+
+        await historyStore.MarkPhotoSentAsync(
+            new SentHistoryKey("2", 100, date),
+            new DateTimeOffset(2026, 12, 30, 3, 0, 0, TimeSpan.Zero),
+            CancellationToken.None);
+        await historyStore.MarkPreMessageSentAsync(
+            new SentHistoryKey("1", 101, date),
+            new DateTimeOffset(2026, 12, 30, 9, 0, 0, TimeSpan.Zero),
+            CancellationToken.None);
+
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ => 0);
+        var plan = await selector.GetPlanForDateAsync(date, CancellationToken.None);
+
+        Assert.NotNull(plan);
+        Assert.Equal("2", plan.Artwork.Id);
+    }
+
+    [Fact]
+    public async Task GetPlanForDateAsync_PersistedArtworkRemovedFromCatalog_FallsBackToValidItem()
+    {
+        var items = CreateItems(2, 3);
+        var catalog = new TestCatalog(items);
+        var planner = new TestSchedulePlanner();
+        var historyStore = new InMemorySentHistoryStore();
+        var date = new DateOnly(2026, 12, 30);
+
+        await MarkPhotoSentAsync(historyStore, "999", date);
+
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ => 1);
+        var plan = await selector.GetPlanForDateAsync(date, CancellationToken.None);
+
+        Assert.NotNull(plan);
+        Assert.Equal("3", plan.Artwork.Id);
+    }
+
+    [Fact]
+    public async Task GetPlanForDateAsync_PartialDeliveryPreMessageOnly_ReusedSameDayAndUnsentNextDay()
+    {
+        var items = CreateItems(1, 2);
+        var catalog = new TestCatalog(items);
+        var planner = new TestSchedulePlanner();
+        var historyStore = new InMemorySentHistoryStore();
+        var day1 = new DateOnly(2026, 12, 30);
+        var day2 = new DateOnly(2026, 12, 31);
+
+        await historyStore.MarkPreMessageSentAsync(
+            new SentHistoryKey("1", 123, day1),
+            day1.ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc),
+            CancellationToken.None);
+        await MarkPhotoSentAsync(historyStore, "2", new DateOnly(2026, 12, 20));
+
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ => 0);
+
+        var day1Plan = await selector.GetPlanForDateAsync(day1, CancellationToken.None);
+        var day2Plan = await selector.GetPlanForDateAsync(day2, CancellationToken.None);
+
+        Assert.NotNull(day1Plan);
+        Assert.Equal("1", day1Plan.Artwork.Id);
+
+        Assert.NotNull(day2Plan);
+        Assert.Equal("1", day2Plan.Artwork.Id);
+    }
+
+    [Fact]
     public async Task GetPlanForDateAsync_WhenNewArtworksAdded_DoesNotRepeatAlreadySent()
     {
-        var initialItems = CreateItems(1, 2, 3);
         var historyStore = new InMemorySentHistoryStore();
-        await MarkSentAsync(historyStore, "1", new DateOnly(2026, 12, 20));
-        await MarkSentAsync(historyStore, "2", new DateOnly(2026, 12, 21));
-        await MarkSentAsync(historyStore, "3", new DateOnly(2026, 12, 22));
+        await MarkPhotoSentAsync(historyStore, "1", new DateOnly(2026, 12, 20));
+        await MarkPhotoSentAsync(historyStore, "2", new DateOnly(2026, 12, 21));
+        await MarkPhotoSentAsync(historyStore, "3", new DateOnly(2026, 12, 22));
 
         // Add new paintings 101 and 102
         var expandedItems = CreateItems(1, 2, 3, 101, 102);
         var catalog = new TestCatalog(expandedItems);
         var planner = new TestSchedulePlanner();
 
-        var selector = new DailyArtworkSelector(catalog, planner, historyStore, max =>
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, max =>
         {
             Assert.Equal(2, max); // Only 101 and 102 are unsent
             return 0;
@@ -126,20 +236,19 @@ public sealed class DailyArtworkSelectorTests
     }
 
     [Fact]
-    public async Task GetPlanForDateAsync_WhenAllArtworksSent_PicksLeastRecentlySent()
+    public async Task GetPlanForDateAsync_IgnoresFutureDatedSentHistory()
     {
-        var items = CreateItems(1, 2, 3);
+        var items = CreateItems(1, 2);
         var catalog = new TestCatalog(items);
         var planner = new TestSchedulePlanner();
         var historyStore = new InMemorySentHistoryStore();
 
-        await MarkSentAsync(historyStore, "1", new DateOnly(2026, 12, 10));
-        await MarkSentAsync(historyStore, "2", new DateOnly(2026, 12, 2));
-        await MarkSentAsync(historyStore, "3", new DateOnly(2026, 12, 15));
+        await MarkPhotoSentAsync(historyStore, "1", new DateOnly(2026, 12, 20));
+        await MarkPhotoSentAsync(historyStore, "2", new DateOnly(2027, 1, 10));
 
-        var selector = new DailyArtworkSelector(catalog, planner, historyStore, max =>
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, max =>
         {
-            Assert.Equal(1, max);
+            Assert.Equal(1, max); // Only id 2 is unsent as of 2026-12-30
             return 0;
         });
 
@@ -149,7 +258,33 @@ public sealed class DailyArtworkSelectorTests
         Assert.Equal("2", plan.Artwork.Id);
     }
 
-    private static async Task MarkSentAsync(InMemorySentHistoryStore store, string artworkId, DateOnly date)
+    [Fact]
+    public async Task GetPlanForDateAsync_WhenAllArtworksSent_PicksRandomlyFromTiedOldestDate()
+    {
+        var items = CreateItems(1, 2, 3, 4);
+        var catalog = new TestCatalog(items);
+        var planner = new TestSchedulePlanner();
+        var historyStore = new InMemorySentHistoryStore();
+
+        await MarkPhotoSentAsync(historyStore, "1", new DateOnly(2026, 12, 10));
+        await MarkPhotoSentAsync(historyStore, "2", new DateOnly(2026, 12, 2));
+        await MarkPhotoSentAsync(historyStore, "3", new DateOnly(2026, 12, 15));
+        await MarkPhotoSentAsync(historyStore, "4", new DateOnly(2026, 12, 2));
+
+        // Tied oldest pool is [2, 4]; pick index 1 => id 4
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, max =>
+        {
+            Assert.Equal(2, max);
+            return 1;
+        });
+
+        var plan = await selector.GetPlanForDateAsync(new DateOnly(2026, 12, 30), CancellationToken.None);
+
+        Assert.NotNull(plan);
+        Assert.Equal("4", plan.Artwork.Id);
+    }
+
+    private static async Task MarkPhotoSentAsync(InMemorySentHistoryStore store, string artworkId, DateOnly date)
     {
         var key = new SentHistoryKey(artworkId, 123, date);
         await store.MarkPhotoSentAsync(key, date.ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc), CancellationToken.None);
@@ -179,6 +314,7 @@ public sealed class DailyArtworkSelectorTests
 
         public TestCatalog(IReadOnlyList<DatasetItem> items)
         {
+            Items = items;
             _byId = items.ToDictionary(i => i.Id.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal);
             ItemsByDataset = new Dictionary<string, IReadOnlyDictionary<int, DatasetItem>>(StringComparer.OrdinalIgnoreCase)
             {
@@ -190,6 +326,7 @@ public sealed class DailyArtworkSelectorTests
         public DatasetItem? GetItemById(string artworkId) => _byId.GetValueOrDefault(artworkId);
         public DatasetItem? GetItemByRef(PictureReference reference) => null;
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
+        public IReadOnlyList<DatasetItem> Items { get; }
         public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; }
         public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; } = [];
 

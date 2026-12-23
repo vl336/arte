@@ -291,19 +291,25 @@ public sealed class EfSentHistoryStore(IServiceScopeFactory scopeFactory) : ISen
         return await db.SentHistory
             .AsNoTracking()
             .Where(h => h.PublishDate == publishDate)
-            .OrderByDescending(h => h.UpdatedAt)
+            .OrderByDescending(h => h.IsPhotoSent)
+            .ThenByDescending(h => h.UpdatedAt)
+            .ThenBy(h => h.ArtworkId)
             .Select(h => h.ArtworkId)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyDictionary<string, DateOnly>> GetLastSentDatesByArtworkAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, DateOnly>> GetLastSentDatesByArtworkAsync(
+        DateOnly upToDate,
+        CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+        // Only count entries where the photo was actually delivered; partial deliveries
+        // (e.g. pre-message only) remain eligible for retry on the next day.
         return await db.SentHistory
             .AsNoTracking()
-            .Where(h => h.IsPhotoSent)
+            .Where(h => h.IsPhotoSent && h.PublishDate <= upToDate)
             .GroupBy(h => h.ArtworkId)
             .Select(g => new { ArtworkId = g.Key, LastPublishDate = g.Max(x => x.PublishDate) })
             .ToDictionaryAsync(x => x.ArtworkId, x => x.LastPublishDate, StringComparer.Ordinal, cancellationToken);

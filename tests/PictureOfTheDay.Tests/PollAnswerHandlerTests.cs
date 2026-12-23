@@ -147,6 +147,7 @@ public sealed class PollAnswerHandlerTests
         public DatasetItem? GetItemByRef(PictureReference reference) => null;
         public Artwork BuildArtwork(DatasetItem item, DateOnly date) => throw new NotImplementedException();
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
+        public IReadOnlyList<DatasetItem> Items => [.. _items.Values];
         public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; } =
             new Dictionary<string, IReadOnlyDictionary<int, DatasetItem>>();
         public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; } = [];

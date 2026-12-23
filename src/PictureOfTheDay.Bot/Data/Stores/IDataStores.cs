@@ -80,7 +80,9 @@ public interface ISentHistoryStore
 
     Task<string?> GetArtworkIdByPublishDateAsync(DateOnly publishDate, CancellationToken cancellationToken);
 
-    Task<IReadOnlyDictionary<string, DateOnly>> GetLastSentDatesByArtworkAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, DateOnly>> GetLastSentDatesByArtworkAsync(
+        DateOnly upToDate,
+        CancellationToken cancellationToken);
 }
 
 public interface IMessageLogStore

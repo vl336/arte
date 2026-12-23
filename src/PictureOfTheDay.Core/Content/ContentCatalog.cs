@@ -11,6 +11,7 @@ public interface IContentCatalog
     DatasetItem? GetItemByRef(PictureReference reference);
     Artwork BuildArtwork(DatasetItem item, DateOnly date);
     string GetImagePath(Artwork artwork);
+    IReadOnlyList<DatasetItem> Items { get; }
     IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; }
     IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; }
 }
@@ -92,6 +93,8 @@ public sealed class ContentCatalog : IContentCatalog
         : this(ContentValidator.ToNamedDatasets(datasetDirectories), authorSelector, titleSelector)
     {
     }
+
+    public IReadOnlyList<DatasetItem> Items => _items;
 
     public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset => _itemsByDataset;
 

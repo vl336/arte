@@ -56,6 +56,10 @@ public sealed class DailySchedulePlanner : IDailySchedulePlanner
         return new DailyArtworkPlan(date, artwork, preMessageText);
     }
 
+    /// <remarks>
+    /// Uses legacy modulo rotation (<see cref="IContentCatalog.GetByDate"/>) for non-thematic days.
+    /// Prefer <see cref="GetThematicPlanForDate"/> together with the history-aware daily artwork selector in production.
+    /// </remarks>
     public DailyArtworkPlan? GetPlanForDate(DateOnly date)
     {
         var thematicPlan = GetThematicPlanForDate(date);
@@ -75,7 +79,7 @@ public sealed class DailySchedulePlanner : IDailySchedulePlanner
         return new DailyArtworkPlan(date, defaultArtwork, defaultPreMessage);
     }
 
-    private static string? ResolvePreMessageText(PreMessageContent? dayPreMessage, PreMessageContent? itemPreMessage)
+    public static string? ResolvePreMessageText(PreMessageContent? dayPreMessage, PreMessageContent? itemPreMessage)
     {
         if (!string.IsNullOrWhiteSpace(dayPreMessage?.Text))
         {
