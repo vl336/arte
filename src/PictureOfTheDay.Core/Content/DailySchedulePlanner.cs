@@ -5,6 +5,7 @@ namespace PictureOfTheDay.Core.Content;
 public interface IDailySchedulePlanner
 {
     DailyArtworkPlan? GetPlanForDate(DateOnly date);
+    DailyArtworkPlan? GetThematicPlanForDate(DateOnly date);
 }
 
 /// <summary>
@@ -39,17 +40,32 @@ public sealed class DailySchedulePlanner : IDailySchedulePlanner
         _thematicDays = BuildDayIndex(periods);
     }
 
+    public DailyArtworkPlan? GetThematicPlanForDate(DateOnly date)
+    {
+        if (!_thematicDays.TryGetValue(date, out var day))
+        {
+            return null;
+        }
+
+        var item = _catalog.GetItemByRef(day.Picture)
+            ?? throw new InvalidOperationException(
+                $"Referenced picture '{day.Picture.Dataset}:{day.Picture.Id}' ('{day.Picture.Title}') for date {date:yyyy-MM-dd} could not be resolved.");
+
+        var artwork = _catalog.BuildArtwork(item, date);
+        var preMessageText = ResolvePreMessageText(day.PreMessage, item.PreMessage);
+        return new DailyArtworkPlan(date, artwork, preMessageText);
+    }
+
+    /// <remarks>
+    /// Uses legacy modulo rotation (<see cref="IContentCatalog.GetByDate"/>) for non-thematic days.
+    /// Prefer <see cref="GetThematicPlanForDate"/> together with the history-aware daily artwork selector in production.
+    /// </remarks>
     public DailyArtworkPlan? GetPlanForDate(DateOnly date)
     {
-        if (_thematicDays.TryGetValue(date, out var day))
+        var thematicPlan = GetThematicPlanForDate(date);
+        if (thematicPlan is not null)
         {
-            var item = _catalog.GetItemByRef(day.Picture)
-                ?? throw new InvalidOperationException(
-                    $"Referenced picture '{day.Picture.Dataset}:{day.Picture.Id}' ('{day.Picture.Title}') for date {date:yyyy-MM-dd} could not be resolved.");
-
-            var artwork = _catalog.BuildArtwork(item, date);
-            var preMessageText = ResolvePreMessageText(day.PreMessage, item.PreMessage);
-            return new DailyArtworkPlan(date, artwork, preMessageText);
+            return thematicPlan;
         }
 
         var defaultArtwork = _catalog.GetByDate(date);
@@ -63,7 +79,7 @@ public sealed class DailySchedulePlanner : IDailySchedulePlanner
         return new DailyArtworkPlan(date, defaultArtwork, defaultPreMessage);
     }
 
-    private static string? ResolvePreMessageText(PreMessageContent? dayPreMessage, PreMessageContent? itemPreMessage)
+    public static string? ResolvePreMessageText(PreMessageContent? dayPreMessage, PreMessageContent? itemPreMessage)
     {
         if (!string.IsNullOrWhiteSpace(dayPreMessage?.Text))
         {

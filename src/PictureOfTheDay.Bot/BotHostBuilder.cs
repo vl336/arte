@@ -39,6 +39,7 @@ public static class BotHostBuilder
 
         builder.Services.TryAddSingleton<IContentCatalog, ContentCatalog>();
         builder.Services.TryAddSingleton<IDailySchedulePlanner, DailySchedulePlanner>();
+        builder.Services.TryAddSingleton<IDailyArtworkSelector, DailyArtworkSelector>();
 
         builder.Services.TryAddSingleton<ITelegramBotClient>(sp =>
         {

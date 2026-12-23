@@ -77,6 +77,12 @@ public interface ISentHistoryStore
         CancellationToken cancellationToken);
 
     Task ResetDescriptionSentAsync(SentHistoryKey key, CancellationToken cancellationToken);
+
+    Task<string?> GetArtworkIdByPublishDateAsync(DateOnly publishDate, CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<string, DateOnly>> GetLastSentDatesByArtworkAsync(
+        DateOnly upToDate,
+        CancellationToken cancellationToken);
 }
 
 public interface IMessageLogStore

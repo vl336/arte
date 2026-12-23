@@ -264,6 +264,31 @@ internal sealed class InMemorySentHistoryStore : ISentHistoryStore
         return Task.CompletedTask;
     }
 
+    public Task<string?> GetArtworkIdByPublishDateAsync(DateOnly publishDate, CancellationToken cancellationToken)
+    {
+        var artworkId = _items.Values
+            .Where(h => h.PublishDate == publishDate)
+            .OrderByDescending(h => h.IsPhotoSent)
+            .ThenByDescending(h => h.UpdatedAt)
+            .ThenBy(h => h.ArtworkId, StringComparer.Ordinal)
+            .Select(h => h.ArtworkId)
+            .FirstOrDefault();
+
+        return Task.FromResult(artworkId);
+    }
+
+    public Task<IReadOnlyDictionary<string, DateOnly>> GetLastSentDatesByArtworkAsync(
+        DateOnly upToDate,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<string, DateOnly> result = _items.Values
+            .Where(h => h.IsPhotoSent && h.PublishDate <= upToDate)
+            .GroupBy(h => h.ArtworkId)
+            .ToDictionary(g => g.Key, g => g.Max(x => x.PublishDate), StringComparer.Ordinal);
+
+        return Task.FromResult(result);
+    }
+
     private static SentHistory Clone(SentHistory source) => new()
     {
         ArtworkId = source.ArtworkId,

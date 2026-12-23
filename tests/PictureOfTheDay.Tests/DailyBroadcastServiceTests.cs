@@ -246,25 +246,27 @@ public sealed class DailyBroadcastServiceTests
         public DatasetItem? GetItemByRef(PictureReference reference) => null;
         public Artwork BuildArtwork(DatasetItem item, DateOnly date) => throw new NotImplementedException();
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;
+        public IReadOnlyList<DatasetItem> Items { get; } = [];
         public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset { get; } =
             new Dictionary<string, IReadOnlyDictionary<int, DatasetItem>>();
         public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; } = [];
     }
 
-    private sealed class FakeSchedulePlanner(FakeContentCatalog catalog) : IDailySchedulePlanner
+    private sealed class FakeSchedulePlanner(FakeContentCatalog catalog) : IDailyArtworkSelector
     {
         private readonly Dictionary<DateOnly, string> _preMessages = new();
         public void SetPreMessage(DateOnly date, string text) => _preMessages[date] = text;
 
-        public DailyArtworkPlan? GetPlanForDate(DateOnly date)
+        public Task<DailyArtworkPlan?> GetPlanForDateAsync(DateOnly date, CancellationToken cancellationToken)
         {
             var artwork = catalog.GetByDate(date);
             if (artwork is null)
             {
-                return null;
+                return Task.FromResult<DailyArtworkPlan?>(null);
             }
 
-            return new DailyArtworkPlan(date, artwork, _preMessages.GetValueOrDefault(date));
+            return Task.FromResult<DailyArtworkPlan?>(
+                new DailyArtworkPlan(date, artwork, _preMessages.GetValueOrDefault(date)));
         }
     }
 
