@@ -69,7 +69,7 @@ public sealed class TelegramUpdateHandlerTests
             new StopCommandHandler(subscriberService, activeSender, NullLogger<StopCommandHandler>.Instance),
             new StatusCommandHandler(subscriberService, activeSender, NullLogger<StatusCommandHandler>.Instance),
             new StatsCommandHandler(quizStatsService, activeSender, NullLogger<StatsCommandHandler>.Instance),
-            new DailyCommandHandler(new DailySchedulePlanner(_catalog, []), _deliveryService, activeSender, _timeProvider, NullLogger<DailyCommandHandler>.Instance),
+            new DailyCommandHandler(new FakeArtworkSelector(_catalog), _deliveryService, activeSender, _timeProvider, NullLogger<DailyCommandHandler>.Instance),
             new HelpCommandHandler(activeSender, NullLogger<HelpCommandHandler>.Instance)
         ];
 
@@ -165,7 +165,7 @@ public sealed class TelegramUpdateHandlerTests
         });
         var broadcastService = new DailyBroadcastService(
             _subscriberStore,
-            new DailySchedulePlanner(_catalog, []),
+            new FakeArtworkSelector(_catalog),
             _deliveryService,
             _timeProvider,
             scheduleOptions,
@@ -796,6 +796,16 @@ public sealed class TelegramUpdateHandlerTests
             Text = text
         }
     };
+
+    private sealed class FakeArtworkSelector(FakeContentCatalog catalog) : IDailyArtworkSelector
+    {
+        public Task<DailyArtworkPlan?> GetPlanForDateAsync(DateOnly date, CancellationToken cancellationToken)
+        {
+            var artwork = catalog.GetByDate(date);
+            return Task.FromResult<DailyArtworkPlan?>(
+                artwork is null ? null : new DailyArtworkPlan(date, artwork, null));
+        }
+    }
 
     private sealed class FakeContentCatalog : IContentCatalog
     {

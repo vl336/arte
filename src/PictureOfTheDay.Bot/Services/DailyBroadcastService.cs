@@ -13,7 +13,7 @@ namespace PictureOfTheDay.Bot.Services;
 public sealed class DailyBroadcastService : BackgroundService
 {
     private readonly ISubscriberStore _subscriberStore;
-    private readonly IDailySchedulePlanner _schedulePlanner;
+    private readonly IDailyArtworkSelector _artworkSelector;
     private readonly IArtworkDeliveryService _deliveryService;
     private readonly TimeProvider _timeProvider;
     private readonly ScheduleOptions _options;
@@ -22,14 +22,14 @@ public sealed class DailyBroadcastService : BackgroundService
 
     public DailyBroadcastService(
         ISubscriberStore subscriberStore,
-        IDailySchedulePlanner schedulePlanner,
+        IDailyArtworkSelector artworkSelector,
         IArtworkDeliveryService deliveryService,
         TimeProvider timeProvider,
         IOptions<ScheduleOptions> options,
         ILogger<DailyBroadcastService> logger)
     {
         _subscriberStore = subscriberStore;
-        _schedulePlanner = schedulePlanner;
+        _artworkSelector = artworkSelector;
         _deliveryService = deliveryService;
         _timeProvider = timeProvider;
         _options = options.Value;
@@ -85,7 +85,7 @@ public sealed class DailyBroadcastService : BackgroundService
             return;
         }
 
-        var plan = _schedulePlanner.GetPlanForDate(today);
+        var plan = await _artworkSelector.GetPlanForDateAsync(today, cancellationToken);
         if (plan is null)
         {
             _logger.LogDebug("No artwork scheduled for {Date}.", today);

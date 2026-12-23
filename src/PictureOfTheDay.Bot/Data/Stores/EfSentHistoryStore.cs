@@ -282,4 +282,30 @@ public sealed class EfSentHistoryStore(IServiceScopeFactory scopeFactory) : ISen
                 setters => setters.SetProperty(h => h.IsDescriptionSent, false),
                 cancellationToken);
     }
+
+    public async Task<string?> GetArtworkIdByPublishDateAsync(DateOnly publishDate, CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        return await db.SentHistory
+            .AsNoTracking()
+            .Where(h => h.PublishDate == publishDate)
+            .OrderByDescending(h => h.UpdatedAt)
+            .Select(h => h.ArtworkId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<string, DateOnly>> GetLastSentDatesByArtworkAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        return await db.SentHistory
+            .AsNoTracking()
+            .Where(h => h.IsPhotoSent)
+            .GroupBy(h => h.ArtworkId)
+            .Select(g => new { ArtworkId = g.Key, LastPublishDate = g.Max(x => x.PublishDate) })
+            .ToDictionaryAsync(x => x.ArtworkId, x => x.LastPublishDate, StringComparer.Ordinal, cancellationToken);
+    }
 }

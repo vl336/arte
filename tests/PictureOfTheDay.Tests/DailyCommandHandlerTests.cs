@@ -106,12 +106,13 @@ public sealed class DailyCommandHandlerTests
         TitleQuiz = new QuizQuestion { Question = "t?", Options = ["X", "Y"], CorrectOptionId = 1 }
     };
 
-    private sealed class FakeSchedulePlanner : IDailySchedulePlanner
+    private sealed class FakeSchedulePlanner : IDailyArtworkSelector
     {
         private readonly Dictionary<DateOnly, DailyArtworkPlan> _plans = new();
         public void Add(DateOnly date, Artwork artwork, string? preMessage = null) =>
             _plans[date] = new DailyArtworkPlan(date, artwork, preMessage);
-        public DailyArtworkPlan? GetPlanForDate(DateOnly date) => _plans.GetValueOrDefault(date);
+        public Task<DailyArtworkPlan?> GetPlanForDateAsync(DateOnly date, CancellationToken cancellationToken) =>
+            Task.FromResult(_plans.GetValueOrDefault(date));
     }
 
     private sealed class StubDeliveryService : IArtworkDeliveryService

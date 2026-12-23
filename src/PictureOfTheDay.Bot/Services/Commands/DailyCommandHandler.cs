@@ -4,7 +4,7 @@ using PictureOfTheDay.Core.Content;
 namespace PictureOfTheDay.Bot.Services.Commands;
 
 public sealed class DailyCommandHandler(
-    IDailySchedulePlanner schedulePlanner,
+    IDailyArtworkSelector artworkSelector,
     IArtworkDeliveryService deliveryService,
     ITelegramSender sender,
     TimeProvider timeProvider,
@@ -29,7 +29,7 @@ public sealed class DailyCommandHandler(
         }
 
         var today = DateOnly.FromDateTime(now.UtcDateTime);
-        var plan = schedulePlanner.GetPlanForDate(today);
+        var plan = await artworkSelector.GetPlanForDateAsync(today, cancellationToken);
         if (plan is null)
         {
             await sender.TrySendTextAsync(

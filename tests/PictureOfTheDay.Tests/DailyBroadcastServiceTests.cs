@@ -251,20 +251,21 @@ public sealed class DailyBroadcastServiceTests
         public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods { get; } = [];
     }
 
-    private sealed class FakeSchedulePlanner(FakeContentCatalog catalog) : IDailySchedulePlanner
+    private sealed class FakeSchedulePlanner(FakeContentCatalog catalog) : IDailyArtworkSelector
     {
         private readonly Dictionary<DateOnly, string> _preMessages = new();
         public void SetPreMessage(DateOnly date, string text) => _preMessages[date] = text;
 
-        public DailyArtworkPlan? GetPlanForDate(DateOnly date)
+        public Task<DailyArtworkPlan?> GetPlanForDateAsync(DateOnly date, CancellationToken cancellationToken)
         {
             var artwork = catalog.GetByDate(date);
             if (artwork is null)
             {
-                return null;
+                return Task.FromResult<DailyArtworkPlan?>(null);
             }
 
-            return new DailyArtworkPlan(date, artwork, _preMessages.GetValueOrDefault(date));
+            return Task.FromResult<DailyArtworkPlan?>(
+                new DailyArtworkPlan(date, artwork, _preMessages.GetValueOrDefault(date)));
         }
     }
 
