@@ -210,6 +210,73 @@ public sealed class DailyBroadcastServiceTests
         Assert.Equal(4, _sender.SentEvents.Count);
     }
 
+    [Fact]
+    public async Task ProcessTickAsync_WhenArtworkChangesSameDay_SkipsSubscriberWithPhotoSentForOtherArtwork()
+    {
+        var today = new DateOnly(2026, 12, 2);
+        await SeedSubscriberAsync(chatId: 6001, isActive: true); // full delivery for art-1
+        await SeedSubscriberAsync(chatId: 6002, isActive: true); // photo sent for art-1, quizzes failed
+        await SeedSubscriberAsync(chatId: 6003, isActive: true); // nothing sent yet today
+
+        _sentHistoryStore.AddOrUpdate(new PictureOfTheDay.Bot.Data.Entities.SentHistory
+        {
+            ArtworkId = "art-1",
+            ChatId = 6001,
+            PublishDate = today,
+            IsPhotoSent = true,
+            IsAuthorQuizSent = true,
+            IsTitleQuizSent = true,
+            UpdatedAt = _timeProvider.GetUtcNow()
+        });
+        _sentHistoryStore.AddOrUpdate(new PictureOfTheDay.Bot.Data.Entities.SentHistory
+        {
+            ArtworkId = "art-1",
+            ChatId = 6002,
+            PublishDate = today,
+            IsPhotoSent = true,
+            IsAuthorQuizSent = false,
+            IsTitleQuizSent = false,
+            UpdatedAt = _timeProvider.GetUtcNow()
+        });
+
+        _catalog.Add(today, CreateArtwork("art-2"));
+        _schedulePlanner.SetPreMessage(today, "<b>Replacement</b>");
+        _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 10:05 UTC
+
+        var service = CreateService("10:00");
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        // 6001 and 6002 already received a photo today, so only 6003 gets art-2 (including pre-message).
+        Assert.Equal(4, _sender.SentEvents.Count);
+        Assert.All(_sender.SentEvents, e => Assert.Contains(":6003", e));
+    }
+
+    [Fact]
+    public async Task ProcessTickAsync_WhenArtworkChangesSameDay_StillDeliversIfOnlyPreMessageWasSent()
+    {
+        var today = new DateOnly(2026, 12, 2);
+        await SeedSubscriberAsync(chatId: 7001, isActive: true);
+
+        _sentHistoryStore.AddOrUpdate(new PictureOfTheDay.Bot.Data.Entities.SentHistory
+        {
+            ArtworkId = "art-1",
+            ChatId = 7001,
+            PublishDate = today,
+            IsPreMessageSent = true,
+            IsPhotoSent = false,
+            UpdatedAt = _timeProvider.GetUtcNow()
+        });
+
+        _catalog.Add(today, CreateArtwork("art-2"));
+        _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 10:05 UTC
+
+        var service = CreateService("10:00");
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        Assert.Equal(3, _sender.SentEvents.Count);
+        Assert.All(_sender.SentEvents, e => Assert.Contains(":7001", e));
+    }
+
     private async Task SeedSubscriberAsync(long chatId, bool isActive)
     {
         await _subscriberStore.SubscribeAsync(chatId, _timeProvider.GetUtcNow(), CancellationToken.None);
@@ -241,7 +308,7 @@ public sealed class DailyBroadcastServiceTests
     {
         private readonly Dictionary<DateOnly, Artwork> _items = new();
         public void Add(DateOnly date, Artwork artwork) => _items[date] = artwork;
-        public Artwork? GetByDate(DateOnly date) => _items.GetValueOrDefault(date);
+        public Artwork? GetScheduledArtwork(DateOnly date) => _items.GetValueOrDefault(date);
         public DatasetItem? GetItemById(string artworkId) => null;
         public DatasetItem? GetItemByRef(PictureReference reference) => null;
         public Artwork BuildArtwork(DatasetItem item, DateOnly date) => throw new NotImplementedException();
@@ -259,7 +326,7 @@ public sealed class DailyBroadcastServiceTests
 
         public Task<DailyArtworkPlan?> GetPlanForDateAsync(DateOnly date, CancellationToken cancellationToken)
         {
-            var artwork = catalog.GetByDate(date);
+            var artwork = catalog.GetScheduledArtwork(date);
             if (artwork is null)
             {
                 return Task.FromResult<DailyArtworkPlan?>(null);

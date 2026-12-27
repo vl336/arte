@@ -304,7 +304,6 @@ public sealed class DailyArtworkSelectorTests
     private sealed class TestSchedulePlanner(IReadOnlyDictionary<DateOnly, DailyArtworkPlan>? thematic = null)
         : IDailySchedulePlanner
     {
-        public DailyArtworkPlan? GetPlanForDate(DateOnly date) => GetThematicPlanForDate(date);
         public DailyArtworkPlan? GetThematicPlanForDate(DateOnly date) => thematic?.GetValueOrDefault(date);
     }
 
@@ -322,7 +321,6 @@ public sealed class DailyArtworkSelectorTests
             };
         }
 
-        public Artwork? GetByDate(DateOnly date) => null;
         public DatasetItem? GetItemById(string artworkId) => _byId.GetValueOrDefault(artworkId);
         public DatasetItem? GetItemByRef(PictureReference reference) => null;
         public string GetImagePath(Artwork artwork) => artwork.ImageFile;

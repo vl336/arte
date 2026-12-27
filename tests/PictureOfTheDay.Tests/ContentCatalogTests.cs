@@ -31,7 +31,7 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
-    public void GetByDate_CyclesDeterministicallyAndBuildsValidQuizzes()
+    public void BuildArtwork_IsDeterministicAndBuildsValidQuizzes()
     {
         var items = Enumerable.Range(1, 5).Select(i =>
         {
@@ -51,26 +51,27 @@ public sealed class ContentCatalogTests : IDisposable
         WriteDatasetItems(items);
 
         var catalog = new ContentCatalog(_tempDir);
+        var item1 = catalog.GetItemById("1");
+        var item2 = catalog.GetItemById("2");
+        Assert.NotNull(item1);
+        Assert.NotNull(item2);
 
         var day1 = new DateOnly(2026, 12, 2);
-        var artDay1 = catalog.GetByDate(day1);
-        var artDay1Again = catalog.GetByDate(day1);
-        var artDay2 = catalog.GetByDate(day1.AddDays(1));
-        var artDay6 = catalog.GetByDate(day1.AddDays(5));
+        var artDay1 = catalog.BuildArtwork(item1, day1);
+        var artDay1Again = catalog.BuildArtwork(item1, day1);
+        var artOther = catalog.BuildArtwork(item2, day1);
 
         Assert.NotNull(artDay1);
         Assert.NotNull(artDay1Again);
-        Assert.NotNull(artDay2);
-        Assert.NotNull(artDay6);
+        Assert.NotNull(artOther);
 
-        // Same day returns identical artwork and quizzes
+        // Same item and day return identical artwork and quizzes
         Assert.Equal(artDay1.Id, artDay1Again.Id);
         Assert.Equal(artDay1.AuthorQuiz.Options, artDay1Again.AuthorQuiz.Options);
         Assert.Equal(artDay1.TitleQuiz.Options, artDay1Again.TitleQuiz.Options);
 
-        // Next day returns a different artwork; day + 5 wraps around to same item
-        Assert.NotEqual(artDay1.Id, artDay2.Id);
-        Assert.Equal(artDay1.Id, artDay6.Id);
+        // Different item yields a different artwork id
+        Assert.NotEqual(artDay1.Id, artOther.Id);
 
         // Quiz structure and constraints
         Assert.Equal(4, artDay1.AuthorQuiz.Options.Count);
@@ -89,7 +90,7 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
-    public void GetByDate_PrefersSimilarAuthorsAndVariesAcrossDates()
+    public void BuildArtwork_PrefersSimilarAuthorsAndVariesAcrossDates()
     {
         var similarAuthors = new[]
         {
@@ -127,27 +128,23 @@ public sealed class ContentCatalogTests : IDisposable
         var catalog = new ContentCatalog(_tempDir);
         var similarSet = similarAuthors.Select(a => a.Item1).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        // Find a date that lands on Id=1 ("Клод Моне")
-        var baseDate = new DateOnly(2026, 1, 1);
-        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
-        var targetDate = baseDate.AddDays(offset);
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var targetDate = new DateOnly(2026, 1, 1);
 
-        var first = catalog.GetByDate(targetDate);
-        var sameDay = catalog.GetByDate(targetDate);
-        Assert.NotNull(first);
-        Assert.NotNull(sameDay);
+        var first = catalog.BuildArtwork(targetItem, targetDate);
+        var sameDay = catalog.BuildArtwork(targetItem, targetDate);
         Assert.Equal("1", first.Id);
 
         // Same day stays deterministic
         Assert.Equal(first.AuthorQuiz.Options, sameDay.AuthorQuiz.Options);
 
-        // Across multiple wrap-around dates for the same painting, all options come from similar authors
+        // Across multiple dates for the same painting, all options come from similar authors
         // and different dates produce varied distractor sets.
         var distinctOptionSets = new HashSet<string>(StringComparer.Ordinal);
         for (var cycle = 0; cycle < 10; cycle++)
         {
-            var artwork = catalog.GetByDate(targetDate.AddDays(cycle * items.Count));
-            Assert.NotNull(artwork);
+            var artwork = catalog.BuildArtwork(targetItem, targetDate.AddDays(cycle));
             Assert.Equal("1", artwork.Id);
             Assert.Equal(4, artwork.AuthorQuiz.Options.Count);
             Assert.All(artwork.AuthorQuiz.Options, opt => Assert.Contains(opt, similarSet));
@@ -156,11 +153,11 @@ public sealed class ContentCatalogTests : IDisposable
             distinctOptionSets.Add(sortedKey);
         }
 
-        Assert.True(distinctOptionSets.Count > 1, "Expected different wrap-around dates to produce different author combinations.");
+        Assert.True(distinctOptionSets.Count > 1, "Expected different dates to produce different author combinations.");
     }
 
     [Fact]
-    public void GetByDate_PrefersSimilarArtworksForTitleQuizAndVariesAcrossDates()
+    public void BuildArtwork_PrefersSimilarArtworksForTitleQuizAndVariesAcrossDates()
     {
         var similarArtworks = new[]
         {
@@ -198,22 +195,19 @@ public sealed class ContentCatalogTests : IDisposable
         var catalog = new ContentCatalog(_tempDir);
         var similarTitles = similarArtworks.Select(a => a.Item1).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var baseDate = new DateOnly(2026, 1, 1);
-        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
-        var targetDate = baseDate.AddDays(offset);
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var targetDate = new DateOnly(2026, 1, 1);
 
-        var first = catalog.GetByDate(targetDate);
-        var sameDay = catalog.GetByDate(targetDate);
-        Assert.NotNull(first);
-        Assert.NotNull(sameDay);
+        var first = catalog.BuildArtwork(targetItem, targetDate);
+        var sameDay = catalog.BuildArtwork(targetItem, targetDate);
         Assert.Equal("1", first.Id);
         Assert.Equal(first.TitleQuiz.Options, sameDay.TitleQuiz.Options);
 
         var distinctOptionSets = new HashSet<string>(StringComparer.Ordinal);
         for (var cycle = 0; cycle < 10; cycle++)
         {
-            var artwork = catalog.GetByDate(targetDate.AddDays(cycle * items.Count));
-            Assert.NotNull(artwork);
+            var artwork = catalog.BuildArtwork(targetItem, targetDate.AddDays(cycle));
             Assert.Equal("1", artwork.Id);
             Assert.Equal(4, artwork.TitleQuiz.Options.Count);
             Assert.Equal(4, artwork.TitleQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -223,11 +217,11 @@ public sealed class ContentCatalogTests : IDisposable
             distinctOptionSets.Add(sortedKey);
         }
 
-        Assert.True(distinctOptionSets.Count > 1, "Expected different wrap-around dates to produce different title combinations.");
+        Assert.True(distinctOptionSets.Count > 1, "Expected different dates to produce different title combinations.");
     }
 
     [Fact]
-    public void GetByDate_DeduplicatesDuplicateTitlesInTitleQuiz()
+    public void BuildArtwork_DeduplicatesDuplicateTitlesInTitleQuiz()
     {
         var items = new[]
         {
@@ -241,11 +235,10 @@ public sealed class ContentCatalogTests : IDisposable
 
         WriteDatasetItems(items);
         var catalog = new ContentCatalog(_tempDir);
-        var baseDate = new DateOnly(2026, 1, 1);
-        var offset = (0 - (baseDate.DayNumber % items.Length) + items.Length) % items.Length;
-        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var artwork = catalog.BuildArtwork(targetItem, new DateOnly(2026, 1, 1));
 
-        Assert.NotNull(artwork);
         Assert.Equal("1", artwork.Id);
         Assert.Equal(4, artwork.TitleQuiz.Options.Count);
         Assert.Equal(4, artwork.TitleQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -253,7 +246,7 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
-    public void GetByDate_WeightsRareDepictsTagsHigherThanCommonOnes()
+    public void BuildArtwork_WeightsRareDepictsTagsHigherThanCommonOnes()
     {
         var items = new List<DatasetItem>
         {
@@ -275,17 +268,16 @@ public sealed class ContentCatalogTests : IDisposable
 
         WriteDatasetItems(items);
         var catalog = new ContentCatalog(_tempDir);
-        var baseDate = new DateOnly(2026, 1, 1);
-        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
-        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var artwork = catalog.BuildArtwork(targetItem, new DateOnly(2026, 1, 1));
 
-        Assert.NotNull(artwork);
         Assert.Equal("1", artwork.Id);
         Assert.All(artwork.TitleQuiz.Options, opt => Assert.Contains(opt, violinTitles));
     }
 
     [Fact]
-    public void GetByDate_HandlesZeroScoreDisjointMetadata()
+    public void BuildArtwork_HandlesZeroScoreDisjointMetadata()
     {
         var items = Enumerable.Range(1, 5).Select(i =>
         {
@@ -308,16 +300,17 @@ public sealed class ContentCatalogTests : IDisposable
 
         WriteDatasetItems(items);
         var catalog = new ContentCatalog(_tempDir);
-        var artwork = catalog.GetByDate(new DateOnly(2026, 12, 6));
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var artwork = catalog.BuildArtwork(targetItem, new DateOnly(2026, 12, 6));
 
-        Assert.NotNull(artwork);
         Assert.Equal(4, artwork.TitleQuiz.Options.Count);
         Assert.Equal(4, artwork.TitleQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.InRange(artwork.TitleQuiz.CorrectOptionId, 0, 3);
     }
 
     [Fact]
-    public void GetByDate_MatchesSimilarDescriptionsWhenOtherMetadataIsDisjoint()
+    public void BuildArtwork_MatchesSimilarDescriptionsWhenOtherMetadataIsDisjoint()
     {
         var items = new List<DatasetItem>();
         var matchingDescriptions = new[]
@@ -344,17 +337,16 @@ public sealed class ContentCatalogTests : IDisposable
 
         WriteDatasetItems(items);
         var catalog = new ContentCatalog(_tempDir);
-        var baseDate = new DateOnly(2026, 1, 1);
-        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
-        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var artwork = catalog.BuildArtwork(targetItem, new DateOnly(2026, 1, 1));
 
-        Assert.NotNull(artwork);
         Assert.Equal("1", artwork.Id);
         Assert.All(artwork.TitleQuiz.Options, opt => Assert.Contains(opt, matchingTitles));
     }
 
     [Fact]
-    public void GetByDate_WeightsRareGenresHigherThanCommonGenres()
+    public void BuildArtwork_WeightsRareGenresHigherThanCommonGenres()
     {
         var items = new List<DatasetItem>
         {
@@ -376,17 +368,16 @@ public sealed class ContentCatalogTests : IDisposable
 
         WriteDatasetItems(items);
         var catalog = new ContentCatalog(_tempDir);
-        var baseDate = new DateOnly(2026, 1, 1);
-        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
-        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var artwork = catalog.BuildArtwork(targetItem, new DateOnly(2026, 1, 1));
 
-        Assert.NotNull(artwork);
         Assert.Equal("1", artwork.Id);
         Assert.All(artwork.TitleQuiz.Options, opt => Assert.Contains(opt, rareGenreTitles));
     }
 
     [Fact]
-    public void GetByDate_MatchesRelatedGenresViaSimilarGenreGroups()
+    public void BuildArtwork_MatchesRelatedGenresViaSimilarGenreGroups()
     {
         var items = new List<DatasetItem>
         {
@@ -408,17 +399,16 @@ public sealed class ContentCatalogTests : IDisposable
 
         WriteDatasetItems(items);
         var catalog = new ContentCatalog(_tempDir);
-        var baseDate = new DateOnly(2026, 1, 1);
-        var offset = (0 - (baseDate.DayNumber % items.Count) + items.Count) % items.Count;
-        var artwork = catalog.GetByDate(baseDate.AddDays(offset));
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var artwork = catalog.BuildArtwork(targetItem, new DateOnly(2026, 1, 1));
 
-        Assert.NotNull(artwork);
         Assert.Equal("1", artwork.Id);
         Assert.All(artwork.TitleQuiz.Options, opt => Assert.Contains(opt, portraitTitles));
     }
 
     [Fact]
-    public void GetByDate_HandlesFewerThanFourAuthorsAndNullMetadataCollections()
+    public void BuildArtwork_HandlesFewerThanFourAuthorsAndNullMetadataCollections()
     {
         File.WriteAllBytes(Path.Combine(_tempDir, "images", "1.jpg"), [1, 2, 3]);
         File.WriteAllBytes(Path.Combine(_tempDir, "images", "2.jpg"), [1, 2, 3]);
@@ -473,9 +463,10 @@ public sealed class ContentCatalogTests : IDisposable
         }
 
         var catalog = new ContentCatalog(_tempDir);
-        var artwork = catalog.GetByDate(new DateOnly(2026, 12, 6));
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var artwork = catalog.BuildArtwork(targetItem, new DateOnly(2026, 12, 6));
 
-        Assert.NotNull(artwork);
         Assert.Equal(2, artwork.AuthorQuiz.Options.Count);
         Assert.Equal(2, artwork.AuthorQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.InRange(artwork.AuthorQuiz.CorrectOptionId, 0, 1);
@@ -486,7 +477,7 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
-    public void GetByDate_UsesCuratedAlternativeTitlesAndVariesAcrossDates()
+    public void BuildArtwork_UsesCuratedAlternativeTitlesAndVariesAcrossDates()
     {
         var alternatives = new[]
         {
@@ -510,16 +501,15 @@ public sealed class ContentCatalogTests : IDisposable
         var jsonPath = WriteDataset(items);
         var catalog = new ContentCatalog(_tempDir);
 
-        var startDate = Enumerable.Range(0, items.Length)
-            .Select(offset => new DateOnly(2026, 12, 1).AddDays(offset))
-            .First(d => catalog.GetByDate(d)?.Id == "1");
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var startDate = new DateOnly(2026, 12, 1);
 
         var distinctOptionSets = new HashSet<string>(StringComparer.Ordinal);
         for (var cycle = 0; cycle < 10; cycle++)
         {
-            var date = startDate.AddDays(cycle * items.Length);
-            var artwork = catalog.GetByDate(date);
-            Assert.NotNull(artwork);
+            var date = startDate.AddDays(cycle);
+            var artwork = catalog.BuildArtwork(targetItem, date);
             Assert.Equal("1", artwork.Id);
             Assert.Equal(4, artwork.TitleQuiz.Options.Count);
             Assert.Equal("Утро в сосновом лесу", artwork.TitleQuiz.Options[artwork.TitleQuiz.CorrectOptionId]);
@@ -537,7 +527,7 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
-    public void GetByDate_PartialAlternativeTitles_FallsBackToSimilarityForRemainingOptions()
+    public void BuildArtwork_PartialAlternativeTitles_FallsBackToSimilarityForRemainingOptions()
     {
         var alternatives = new[]
         {
@@ -557,12 +547,9 @@ public sealed class ContentCatalogTests : IDisposable
         var jsonPath = WriteDataset(items);
         var catalog = new ContentCatalog(_tempDir);
 
-        var targetDate = Enumerable.Range(0, items.Length)
-            .Select(offset => new DateOnly(2026, 12, 1).AddDays(offset))
-            .First(d => catalog.GetByDate(d)?.Id == "1");
-
-        var artwork = catalog.GetByDate(targetDate);
-        Assert.NotNull(artwork);
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var artwork = catalog.BuildArtwork(targetItem, new DateOnly(2026, 12, 1));
         Assert.Equal("1", artwork.Id);
         Assert.Equal(4, artwork.TitleQuiz.Options.Count);
         Assert.Equal(4, artwork.TitleQuiz.Options.Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -572,7 +559,7 @@ public sealed class ContentCatalogTests : IDisposable
     }
 
     [Fact]
-    public void GetByDate_TitleSimilarity_ExcludesTargetWikiTitle()
+    public void BuildArtwork_TitleSimilarity_ExcludesTargetWikiTitle()
     {
         var items = new[]
         {
@@ -591,12 +578,9 @@ public sealed class ContentCatalogTests : IDisposable
         var jsonPath = WriteDataset(items);
         var catalog = new ContentCatalog(_tempDir);
 
-        var targetDate = Enumerable.Range(0, items.Length)
-            .Select(offset => new DateOnly(2026, 12, 1).AddDays(offset))
-            .First(d => catalog.GetByDate(d)?.Id == "1");
-
-        var artwork = catalog.GetByDate(targetDate);
-        Assert.NotNull(artwork);
+        var targetItem = catalog.GetItemById("1");
+        Assert.NotNull(targetItem);
+        var artwork = catalog.BuildArtwork(targetItem, new DateOnly(2026, 12, 1));
         Assert.Equal("1", artwork.Id);
         Assert.Equal(4, artwork.TitleQuiz.Options.Count);
         Assert.DoesNotContain("Джоконда", artwork.TitleQuiz.Options);
@@ -672,12 +656,15 @@ public sealed class ContentCatalogTests : IDisposable
         var catalog = new ContentCatalog([dirA, dirEmpty, dirB]);
         var day0 = DateOnly.FromDayNumber(0);
         var day1 = DateOnly.FromDayNumber(1);
+        var item1 = catalog.GetItemById("1");
+        var item2 = catalog.GetItemById("2");
 
-        var art1 = catalog.GetByDate(day0);
-        var art2 = catalog.GetByDate(day1);
+        Assert.NotNull(item1);
+        Assert.NotNull(item2);
 
-        Assert.NotNull(art1);
-        Assert.NotNull(art2);
+        var art1 = catalog.BuildArtwork(item1, day0);
+        var art2 = catalog.BuildArtwork(item2, day1);
+
         Assert.Equal("1", art1.Id);
         Assert.Equal("2", art2.Id);
         Assert.Equal(Path.GetFullPath(Path.Combine(dirA, "001.jpg")), catalog.GetImagePath(art1));

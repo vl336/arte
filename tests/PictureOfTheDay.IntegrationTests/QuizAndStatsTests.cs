@@ -118,8 +118,18 @@ public sealed class QuizAndStatsTests(PostgresContainerFixture postgres) : IAsyn
         await _app.AnswerPollAsync(chatId, polls[1].PollId, optionId: 0);
         var messages = _app.Telegram.ForChat(chatId).Messages;
         Assert.Single(messages);
+        var history = await _app.Db.FindSentHistoryAsync(chatId, _app.Today);
+        Assert.NotNull(history);
+        var expectedDescription = history.ArtworkId switch
+        {
+            "1" => "Манифест импрессионизма.",
+            "2" => "Ночной пейзаж Сен-Реми.",
+            "3" => "Жемчужина голландской живописи.",
+            "4" => "Шедевр Возрождения.",
+            _ => throw new InvalidOperationException($"Unexpected test artwork id '{history.ArtworkId}'.")
+        };
         Assert.Contains("Автор:", messages[0].Text);
-        Assert.Contains("Шедевр Возрождения.", messages[0].Text);
+        Assert.Contains(expectedDescription, messages[0].Text);
         Assert.Equal("Html", messages[0].ParseMode);
 
         // Duplicate answer -> description is not sent again

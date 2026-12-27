@@ -24,6 +24,7 @@ Start from the **artistic concept**, not from what is already in the repository 
 3. Verify exact calendar dates and weekdays for the requested range. Remember:
    - `startDate` and `endDate` in `period.json` are **inclusive**.
    - Daily delivery runs at `Schedule:PublishTime` in `src/PictureOfTheDay.Bot/appsettings.json` (`03:00` UTC). Each day's `preMessage` is sent right before that day's photo and quizzes (not the day before).
+   - Do **not** add or modify a thematic day for today after `PublishTime` (`03:00` UTC) — that scenario is not supported; deploy thematic periods ahead of time.
 
 ## 2. Check Existing Content & Date Conflicts
 

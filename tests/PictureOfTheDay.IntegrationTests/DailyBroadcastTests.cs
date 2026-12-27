@@ -97,4 +97,30 @@ public sealed class DailyBroadcastTests(PostgresContainerFixture postgres) : IAs
         Assert.Single(sent.Photos);
         Assert.Equal(2, sent.Polls.Count);
     }
+
+    [Fact]
+    public async Task Broadcast_WhenOtherArtworkPhotoAlreadySentSameDay_SkipsSubscriber()
+    {
+        var alreadySentSubscriber = await _app.Given.Subscriber().Active().CreateAsync();
+        var freshSubscriber = await _app.Given.Subscriber().Active().CreateAsync();
+
+        // Seed a non-existent ArtworkId with IsPhotoSent=true so DailyArtworkSelector
+        // falls back to picking a different valid painting from the catalog.
+        await _app.Given
+            .SentHistory(alreadySentSubscriber.ChatId, _app.Today, "deleted-art")
+            .WithPhotoSent(true)
+            .CreateAsync();
+
+        await _app.AdvanceToPublishTimeAsync();
+        await _app.WaitUntilAsync(() => _app.Telegram.ForChat(freshSubscriber.ChatId).Polls.Count == 2);
+        await _app.AdvanceToNextBroadcastTickAsync();
+
+        var alreadySent = _app.Telegram.ForChat(alreadySentSubscriber.ChatId);
+        Assert.Empty(alreadySent.Photos);
+        Assert.Empty(alreadySent.Polls);
+
+        var freshSent = _app.Telegram.ForChat(freshSubscriber.ChatId);
+        Assert.Single(freshSent.Photos);
+        Assert.Equal(2, freshSent.Polls.Count);
+    }
 }

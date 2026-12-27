@@ -6,7 +6,6 @@ namespace PictureOfTheDay.Core.Content;
 
 public interface IContentCatalog
 {
-    Artwork? GetByDate(DateOnly date);
     DatasetItem? GetItemById(string artworkId);
     DatasetItem? GetItemByRef(PictureReference reference);
     Artwork BuildArtwork(DatasetItem item, DateOnly date);
@@ -99,19 +98,6 @@ public sealed class ContentCatalog : IContentCatalog
     public IReadOnlyDictionary<string, IReadOnlyDictionary<int, DatasetItem>> ItemsByDataset => _itemsByDataset;
 
     public IReadOnlyList<ThematicPeriodDataset> ThematicPeriods => _thematicPeriods;
-
-    public Artwork? GetByDate(DateOnly date)
-    {
-        if (_items.Count == 0)
-        {
-            return null;
-        }
-
-        var index = (int)((uint)date.DayNumber % (uint)_items.Count);
-        var item = _items[index];
-
-        return BuildArtwork(item, date);
-    }
 
     public Artwork BuildArtwork(DatasetItem item, DateOnly date)
     {
