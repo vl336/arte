@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using PictureOfTheDay.Bot.Data.Entities;
 using PictureOfTheDay.Bot.Data.Stores;
 using PictureOfTheDay.Core.Content;
@@ -26,7 +25,14 @@ public sealed class ArtworkDeliveryService(
     ITelegramSender sender,
     TimeProvider timeProvider) : IArtworkDeliveryService
 {
-    private readonly ConcurrentDictionary<long, SemaphoreSlim> _chatLocks = new();
+    private sealed class RefCountedSemaphore
+    {
+        public SemaphoreSlim Semaphore { get; } = new(1, 1);
+        public int RefCount { get; set; }
+    }
+
+    private readonly object _locksSync = new();
+    private readonly Dictionary<long, RefCountedSemaphore> _chatLocks = new();
 
     public async Task DeliverAsync(
         long chatId,
@@ -36,10 +42,12 @@ public sealed class ArtworkDeliveryService(
     {
         ArgumentNullException.ThrowIfNull(plan);
 
-        var chatLock = _chatLocks.GetOrAdd(chatId, static _ => new SemaphoreSlim(1, 1));
-        await chatLock.WaitAsync(cancellationToken);
+        var entry = AcquireLockEntry(chatId);
+        var acquired = false;
         try
         {
+            await entry.Semaphore.WaitAsync(cancellationToken);
+            acquired = true;
             var artwork = plan.Artwork;
             var publishDate = plan.Date;
             var key = new SentHistoryKey(artwork.Id, chatId, publishDate);
@@ -88,7 +96,46 @@ public sealed class ArtworkDeliveryService(
         }
         finally
         {
-            chatLock.Release();
+            if (acquired)
+            {
+                entry.Semaphore.Release();
+            }
+
+            ReleaseLockEntry(chatId, entry);
+        }
+    }
+
+    private RefCountedSemaphore AcquireLockEntry(long chatId)
+    {
+        lock (_locksSync)
+        {
+            if (!_chatLocks.TryGetValue(chatId, out var entry))
+            {
+                entry = new RefCountedSemaphore();
+                _chatLocks[chatId] = entry;
+            }
+
+            entry.RefCount++;
+            return entry;
+        }
+    }
+
+    private void ReleaseLockEntry(long chatId, RefCountedSemaphore entry)
+    {
+        var shouldDispose = false;
+        lock (_locksSync)
+        {
+            entry.RefCount--;
+            if (entry.RefCount == 0)
+            {
+                _chatLocks.Remove(chatId);
+                shouldDispose = true;
+            }
+        }
+
+        if (shouldDispose)
+        {
+            entry.Semaphore.Dispose();
         }
     }
 }

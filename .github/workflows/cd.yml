@@ -36,13 +36,6 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Generated CalVer: ${VERSION}"
 
-      - name: Create and push Git tag
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag "${{ steps.calver.outputs.version }}"
-          git push origin "${{ steps.calver.outputs.version }}"
-
       - name: Prepare image metadata
         id: meta
         run: |
@@ -62,6 +55,13 @@ jobs:
           context: .
           push: true
           tags: ghcr.io/${{ steps.meta.outputs.image_name }}:${{ steps.calver.outputs.version }}
+
+      - name: Create and push Git tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "${{ steps.calver.outputs.version }}"
+          git push origin "${{ steps.calver.outputs.version }}"
 
   cleanup-ghcr:
     needs: build-and-publish
@@ -95,11 +95,19 @@ jobs:
             echo "DEPLOY_HOST secret is not set, skipping deploy."
             exit 0
           fi
+          if [ -z "$BOT_TOKEN" ]; then
+            echo "BOT_TOKEN secret is not set, aborting deploy."
+            exit 1
+          fi
           if [ -z "$DATABASE_CONNECTION_STRING" ]; then
             echo "DATABASE_CONNECTION_STRING secret is not set, aborting deploy."
             exit 1
           fi
+          BOT_TOKEN_ESCAPED=$(printf '%q' "$BOT_TOKEN")
           DB_CONN_ESCAPED=$(printf '%q' "$DATABASE_CONNECTION_STRING")
+          GHCR_TOKEN_ESCAPED=$(printf '%q' "$GHCR_TOKEN")
+          GHCR_USER_ESCAPED=$(printf '%q' "$GHCR_USER")
+          IMAGE_ESCAPED=$(printf '%q' "$IMAGE")
           ASKPASS_SCRIPT=$(mktemp)
           trap 'rm -f "$ASKPASS_SCRIPT"' EXIT
           chmod 700 "$ASKPASS_SCRIPT"
@@ -107,11 +115,11 @@ jobs:
           SSH_ASKPASS="$ASKPASS_SCRIPT" SSH_ASKPASS_REQUIRE=force \
             ssh -o StrictHostKeyChecking=no "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
             set -e
-            echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
-            docker pull "${IMAGE}"
+            printf '%s\n' ${GHCR_TOKEN_ESCAPED} | docker login ghcr.io -u ${GHCR_USER_ESCAPED} --password-stdin
+            docker pull ${IMAGE_ESCAPED}
             docker rm -f picture-of-the-day-bot || true
             docker run -d --name picture-of-the-day-bot --restart unless-stopped \
-              -e BOT_TOKEN="${BOT_TOKEN}" \
+              -e Bot__Token=${BOT_TOKEN_ESCAPED} \
               -e ConnectionStrings__DefaultConnection=${DB_CONN_ESCAPED} \
-              "${IMAGE}"
+              ${IMAGE_ESCAPED}
           EOF

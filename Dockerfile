@@ -28,4 +28,6 @@ WORKDIR /app
 COPY --from=build /app/publish ./
 COPY --from=build /src/dataset ./dataset
 
+USER $APP_UID
+
 ENTRYPOINT ["dotnet", "PictureOfTheDay.Bot.dll"]

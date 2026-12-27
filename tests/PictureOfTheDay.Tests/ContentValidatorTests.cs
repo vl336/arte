@@ -128,6 +128,38 @@ public sealed class ContentValidatorTests : IDisposable
     }
 
     [Fact]
+    public void Validate_SiblingDirectoryWithSharedPrefix_ReturnsError()
+    {
+        CreateImage("images/1.jpg");
+        var siblingDir = _tempDir + "_other";
+        Directory.CreateDirectory(siblingDir);
+        try
+        {
+            var siblingFile = Path.Combine(siblingDir, "evil.jpg");
+            File.WriteAllBytes(siblingFile, [1, 2, 3]);
+            var relativeToSibling = $"../{Path.GetFileName(siblingDir)}/evil.jpg";
+
+            var items = new[]
+            {
+                CreateItem(1, "Автор 1", "Картина 1", "images/1.jpg"),
+                CreateItem(2, "Автор 2", "Картина 2", relativeToSibling)
+            };
+
+            var result = ContentValidator.Validate(items, _tempDir);
+
+            Assert.False(result.IsValid);
+            Assert.Contains(result.Errors, e => e.Contains("must reside inside"));
+        }
+        finally
+        {
+            if (Directory.Exists(siblingDir))
+            {
+                Directory.Delete(siblingDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void Validate_AlternativeTitleExceedingMaxLength_ReturnsError()
     {
         CreateImage("images/1.jpg");
