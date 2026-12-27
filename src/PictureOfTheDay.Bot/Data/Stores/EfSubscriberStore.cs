@@ -73,11 +73,17 @@ public sealed class EfSubscriberStore(IServiceScopeFactory scopeFactory) : ISubs
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        // Active subscribers with either no SentHistory for today's artwork/date
-        // or incomplete delivery (missing pre-message when required, photo, author quiz, or title quiz).
+        // Active subscribers who have not yet received a photo for any other artwork on publishDate,
+        // and either have no SentHistory for today's artwork/date or have incomplete delivery
+        // (missing pre-message when required, photo, author quiz, or title quiz).
         return await (
             from s in db.Subscribers
             where s.IsActive
+            where !db.SentHistory.Any(other =>
+                other.ChatId == s.ChatId &&
+                other.PublishDate == publishDate &&
+                other.ArtworkId != artworkId &&
+                other.IsPhotoSent)
             join h in db.SentHistory.Where(x => x.ArtworkId == artworkId && x.PublishDate == publishDate)
                 on s.ChatId equals h.ChatId into historyGroup
             from h in historyGroup.DefaultIfEmpty()

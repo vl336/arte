@@ -40,14 +40,14 @@ public sealed class ItalianRenaissanceWeekScheduleTests
     }
 
     [Fact]
-    public void GetPlanForDate_ItalianRenaissanceWeek_ServesExactExpectedPaintingsAndPreMessages()
+    public void GetThematicPlanForDate_ItalianRenaissanceWeek_ServesExactExpectedPaintingsAndPreMessages()
     {
         var catalog = new ContentCatalog(GetRealDatasets());
         var planner = new DailySchedulePlanner(catalog);
 
         foreach (var (date, dayNumber, expectedId, expectedTitle, expectedAuthor) in ExpectedDays)
         {
-            var plan = planner.GetPlanForDate(date);
+            var plan = planner.GetThematicPlanForDate(date);
             Assert.NotNull(plan);
             Assert.Equal(date, plan.Date);
             Assert.Equal(expectedId, plan.Artwork.Id);
@@ -68,19 +68,15 @@ public sealed class ItalianRenaissanceWeekScheduleTests
     [Theory]
     [InlineData(2026, 12, 22)]
     [InlineData(2026, 12, 30)]
-    public void GetPlanForDate_BoundaryDates_DoNotServeItalianRenaissanceThematicDay(int year, int month, int day)
+    public void GetThematicPlanForDate_BoundaryDates_ReturnNull(int year, int month, int day)
     {
         var catalog = new ContentCatalog(GetRealDatasets());
         var planner = new DailySchedulePlanner(catalog);
         var date = new DateOnly(year, month, day);
 
-        var plan = planner.GetPlanForDate(date);
-        var defaultArtwork = catalog.GetByDate(date);
+        var plan = planner.GetThematicPlanForDate(date);
 
-        Assert.NotNull(plan);
-        Assert.NotNull(defaultArtwork);
-        Assert.Equal(defaultArtwork.Id, plan.Artwork.Id);
-        Assert.DoesNotContain(PeriodTitle, plan.PreMessageText ?? string.Empty, StringComparison.Ordinal);
+        Assert.Null(plan);
     }
 
     private static IReadOnlyDictionary<string, string> GetRealDatasets()

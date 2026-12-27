@@ -142,7 +142,6 @@ public sealed class PollAnswerHandlerTests
     {
         private readonly Dictionary<string, DatasetItem> _items = new();
         public void AddItem(string id, DatasetItem item) => _items[id] = item;
-        public Artwork? GetByDate(DateOnly date) => null;
         public DatasetItem? GetItemById(string artworkId) => _items.GetValueOrDefault(artworkId);
         public DatasetItem? GetItemByRef(PictureReference reference) => null;
         public Artwork BuildArtwork(DatasetItem item, DateOnly date) => throw new NotImplementedException();

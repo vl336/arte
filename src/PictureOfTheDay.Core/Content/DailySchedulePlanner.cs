@@ -4,13 +4,11 @@ namespace PictureOfTheDay.Core.Content;
 
 public interface IDailySchedulePlanner
 {
-    DailyArtworkPlan? GetPlanForDate(DateOnly date);
     DailyArtworkPlan? GetThematicPlanForDate(DateOnly date);
 }
 
 /// <summary>
-/// Selects the artwork and optional pre-message for a given date:
-/// thematic period days take priority over the default catalog rotation.
+/// Resolves thematic period artwork and optional pre-message for a given date.
 /// </summary>
 public sealed class DailySchedulePlanner : IDailySchedulePlanner
 {
@@ -54,29 +52,6 @@ public sealed class DailySchedulePlanner : IDailySchedulePlanner
         var artwork = _catalog.BuildArtwork(item, date);
         var preMessageText = ResolvePreMessageText(day.PreMessage, item.PreMessage);
         return new DailyArtworkPlan(date, artwork, preMessageText);
-    }
-
-    /// <remarks>
-    /// Uses legacy modulo rotation (<see cref="IContentCatalog.GetByDate"/>) for non-thematic days.
-    /// Prefer <see cref="GetThematicPlanForDate"/> together with the history-aware daily artwork selector in production.
-    /// </remarks>
-    public DailyArtworkPlan? GetPlanForDate(DateOnly date)
-    {
-        var thematicPlan = GetThematicPlanForDate(date);
-        if (thematicPlan is not null)
-        {
-            return thematicPlan;
-        }
-
-        var defaultArtwork = _catalog.GetByDate(date);
-        if (defaultArtwork is null)
-        {
-            return null;
-        }
-
-        var defaultItem = _catalog.GetItemById(defaultArtwork.Id);
-        var defaultPreMessage = ResolvePreMessageText(null, defaultItem?.PreMessage);
-        return new DailyArtworkPlan(date, defaultArtwork, defaultPreMessage);
     }
 
     public static string? ResolvePreMessageText(PreMessageContent? dayPreMessage, PreMessageContent? itemPreMessage)

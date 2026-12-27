@@ -33,7 +33,7 @@ public sealed class DailySchedulePlannerTests : IDisposable
     }
 
     [Fact]
-    public void GetPlanForDate_ThematicPeriodOverridesDefaultAndReturnsDayPreMessage()
+    public void GetThematicPlanForDate_ThematicPeriodOverridesAndReturnsDayPreMessage()
     {
         var themeDir = WriteThemePeriod("2027_02_impressionism", new
         {
@@ -64,24 +64,21 @@ public sealed class DailySchedulePlannerTests : IDisposable
         });
         var planner = new DailySchedulePlanner(catalog);
 
-        var day1 = planner.GetPlanForDate(new DateOnly(2027, 2, 1));
+        var day1 = planner.GetThematicPlanForDate(new DateOnly(2027, 2, 1));
         Assert.NotNull(day1);
         Assert.Equal("1", day1.Artwork.Id);
         Assert.Equal("<b>День 1!</b> Начинаем неделю.", day1.PreMessageText);
 
         // Day 2 has no day-level preMessage, so it inherits the artwork's own pre_message
-        var day2 = planner.GetPlanForDate(new DateOnly(2027, 2, 2));
+        var day2 = planner.GetThematicPlanForDate(new DateOnly(2027, 2, 2));
         Assert.NotNull(day2);
         Assert.Equal("2", day2.Artwork.Id);
         Assert.Equal("Картина с собственным пре-сообщением", day2.PreMessageText);
 
-        // Day outside thematic period falls back to default catalog rotation
+        // Day outside thematic period returns null so history-aware selector handles it
         var regularDate = new DateOnly(2027, 2, 10);
-        var regularPlan = planner.GetPlanForDate(regularDate);
-        var expectedDefault = catalog.GetByDate(regularDate);
-        Assert.NotNull(regularPlan);
-        Assert.NotNull(expectedDefault);
-        Assert.Equal(expectedDefault.Id, regularPlan.Artwork.Id);
+        var regularPlan = planner.GetThematicPlanForDate(regularDate);
+        Assert.Null(regularPlan);
     }
 
     [Fact]

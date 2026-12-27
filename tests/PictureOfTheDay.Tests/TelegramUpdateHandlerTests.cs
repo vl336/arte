@@ -801,7 +801,7 @@ public sealed class TelegramUpdateHandlerTests
     {
         public Task<DailyArtworkPlan?> GetPlanForDateAsync(DateOnly date, CancellationToken cancellationToken)
         {
-            var artwork = catalog.GetByDate(date);
+            var artwork = catalog.GetScheduledArtwork(date);
             return Task.FromResult<DailyArtworkPlan?>(
                 artwork is null ? null : new DailyArtworkPlan(date, artwork, null));
         }
@@ -814,7 +814,7 @@ public sealed class TelegramUpdateHandlerTests
 
         public void Add(DateOnly date, Artwork artwork) => _items[date] = artwork;
         public void AddItem(DatasetItem item) => _datasetItems[item.Id.ToString()] = item;
-        public Artwork? GetByDate(DateOnly date) => _items.GetValueOrDefault(date);
+        public Artwork? GetScheduledArtwork(DateOnly date) => _items.GetValueOrDefault(date);
         public DatasetItem? GetItemById(string artworkId) => _datasetItems.GetValueOrDefault(artworkId);
         public DatasetItem? GetItemByRef(PictureReference reference) => null;
         public Artwork BuildArtwork(DatasetItem item, DateOnly date) => throw new NotImplementedException();

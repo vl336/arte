@@ -53,12 +53,18 @@ internal sealed class InMemorySubscriberStore(InMemorySentHistoryStore sentHisto
         bool requiresPreMessage,
         CancellationToken cancellationToken)
     {
+        var chatsWithOtherPhotoSent = sentHistoryStore.Items
+            .Where(h => h.PublishDate == publishDate && h.ArtworkId != artworkId && h.IsPhotoSent)
+            .Select(h => h.ChatId)
+            .ToHashSet();
+
         var historyByChat = sentHistoryStore.Items
             .Where(h => h.ArtworkId == artworkId && h.PublishDate == publishDate)
             .ToDictionary(h => h.ChatId);
 
         IReadOnlyList<long> pending = Subscribers.Values
             .Where(s => s.IsActive)
+            .Where(s => !chatsWithOtherPhotoSent.Contains(s.ChatId))
             .Where(s =>
                 !historyByChat.TryGetValue(s.ChatId, out var h) ||
                 (requiresPreMessage && !h.IsPreMessageSent) ||
