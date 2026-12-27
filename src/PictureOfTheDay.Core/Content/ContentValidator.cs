@@ -605,10 +605,7 @@ public static class ContentValidator
         var normalizedRelative = imageFile.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
         var combinedPath = Path.GetFullPath(Path.Combine(fullDatasetRoot, normalizedRelative));
         var normalizedRoot = fullDatasetRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        var pathComparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        if (!combinedPath.StartsWith(normalizedRoot, pathComparison))
+        if (!combinedPath.StartsWith(normalizedRoot, StringComparison.Ordinal))
         {
             return $"{prefix}: File '{imageFile}' must reside inside '{fullDatasetRoot}'.";
         }
@@ -619,7 +616,7 @@ public static class ContentValidator
         }
 
         var linkTarget = new FileInfo(combinedPath).ResolveLinkTarget(returnFinalTarget: true);
-        if (linkTarget is not null && !Path.GetFullPath(linkTarget.FullName).StartsWith(normalizedRoot, pathComparison))
+        if (linkTarget is not null && !Path.GetFullPath(linkTarget.FullName).StartsWith(normalizedRoot, StringComparison.Ordinal))
         {
             return $"{prefix}: File '{imageFile}' resolves outside '{fullDatasetRoot}'.";
         }

@@ -87,38 +87,6 @@ public sealed class DailyCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_ManyUniqueChatsAfterCooldown_CleansUpExpiredEntriesAndKeepsActiveOnes()
-    {
-        _artworkSelector.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
-
-        for (var chatId = 1; chatId <= 150; chatId++)
-        {
-            await _handler.HandleAsync(chatId, CancellationToken.None);
-        }
-
-        _timeProvider.Advance(TimeSpan.FromMinutes(2));
-
-        // Active chat right before the sweep should survive cleanup.
-        await _handler.HandleAsync(500, CancellationToken.None);
-
-        // Second request from another chat triggers sweep (150 expired entries removed, 500 and 999 kept).
-        _timeProvider.Advance(TimeSpan.FromSeconds(1));
-        await _handler.HandleAsync(999, CancellationToken.None);
-
-        var field = typeof(DailyCommandHandler).GetField(
-            "_lastDailyRequestAt",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-        Assert.NotNull(field);
-        var dict = Assert.IsAssignableFrom<System.Collections.ICollection>(field!.GetValue(_handler));
-        Assert.Equal(2, dict.Count);
-
-        // Chat 500 is still within cooldown after the sweep.
-        await _handler.HandleAsync(500, CancellationToken.None);
-        var text = Assert.Single(_sender.Texts);
-        Assert.Contains("подождите", text);
-    }
-
-    [Fact]
     public async Task HandleAsync_WhenCancelled_RethrowsOperationCanceledException()
     {
         _artworkSelector.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));

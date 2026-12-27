@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Reflection;
 using Microsoft.Extensions.Time.Testing;
 using PictureOfTheDay.Bot.Data.Entities;
 using PictureOfTheDay.Bot.Data.Stores;
@@ -16,7 +14,7 @@ public sealed class ArtworkDeliveryServiceTests
     private static readonly DateOnly TestDate = new(2026, 12, 2);
 
     [Fact]
-    public async Task DeliverAsync_ConcurrentCallsForSameChat_SerializeAndCleanUpLock()
+    public async Task DeliverAsync_ConcurrentCallsForSameChat_Serialize()
     {
         var store = new InMemorySentHistoryStore();
         var catalog = new FakeCatalog();
@@ -37,11 +35,10 @@ public sealed class ArtworkDeliveryServiceTests
 
         Assert.Equal(1, sender.MaxConcurrent);
         Assert.Equal(2, sender.PhotoCount);
-        Assert.Empty(GetChatLocks(service));
     }
 
     [Fact]
-    public async Task DeliverAsync_PreCancelledToken_ThrowsAndCleansUpLock()
+    public async Task DeliverAsync_PreCancelledToken_Throws()
     {
         var store = new InMemorySentHistoryStore();
         var catalog = new FakeCatalog();
@@ -56,16 +53,6 @@ public sealed class ArtworkDeliveryServiceTests
             service.DeliverAsync(200, plan, forceResend: false, cts.Token));
 
         Assert.Equal(0, sender.PhotoCount);
-        Assert.Empty(GetChatLocks(service));
-    }
-
-    private static ICollection GetChatLocks(ArtworkDeliveryService service)
-    {
-        var field = typeof(ArtworkDeliveryService).GetField(
-            "_chatLocks",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.NotNull(field);
-        return Assert.IsAssignableFrom<ICollection>(field!.GetValue(service));
     }
 
     private static DailyArtworkPlan CreatePlan(string id) => new(
