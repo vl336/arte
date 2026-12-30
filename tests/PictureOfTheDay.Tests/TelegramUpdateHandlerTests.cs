@@ -788,6 +788,49 @@ public sealed class TelegramUpdateHandlerTests
         await logService.LogIncomingMessageAsync(1, message, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task HandleUpdateAsync_UpdateWithoutMessageOrPollAnswer_DoesNothing()
+    {
+        var update = new Update
+        {
+            Id = 401,
+            EditedMessage = new Message
+            {
+                Id = 90,
+                Chat = new Chat { Id = 555, Type = ChatType.Private },
+                Text = "/start"
+            }
+        };
+
+        await _handler.HandleUpdateAsync(null!, update, CancellationToken.None);
+
+        Assert.Empty(_messageLogStore.Logs);
+        Assert.Empty(_sender.Messages);
+    }
+
+    [Fact]
+    public async Task HandleUpdateAsync_UnknownCommand_LogsMessageAndDoesNotReply()
+    {
+        await _handler.HandleUpdateAsync(null!, CreatePrivateMessage(556, "/unknown_cmd"), CancellationToken.None);
+
+        var log = Assert.Single(_messageLogStore.Logs);
+        Assert.Equal("/unknown_cmd", log.Command);
+        Assert.Empty(_sender.Messages);
+    }
+
+    [Fact]
+    public async Task HandleErrorAsync_CompletesWithoutThrowing()
+    {
+        var ex = await Record.ExceptionAsync(() =>
+            _handler.HandleErrorAsync(
+                null!,
+                new InvalidOperationException("Simulated polling error"),
+                Telegram.Bot.Polling.HandleErrorSource.PollingError,
+                CancellationToken.None));
+
+        Assert.Null(ex);
+    }
+
     private static Update CreatePrivateMessage(long chatId, string text) => new()
     {
         Message = new Message

@@ -109,6 +109,37 @@ public sealed class PollAnswerHandlerTests
         Assert.Empty(_innerSender.SentTexts);
     }
 
+    [Fact]
+    public async Task HandleAsync_BothPollsAnswered_WhenCancelledDuringSendDescription_RethrowsWithoutResettingDescriptionSent()
+    {
+        SeedCompletedPendingSecondAnswer(chatId: 505, artworkId: "art-5", titlePollId: "poll-title-6");
+        _catalog.AddItem("art-5", CreateDatasetItem("art-5"));
+
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        _innerSender.ExceptionToThrow = new OperationCanceledException(cts.Token);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            _handler.HandleAsync(new PollAnswer { PollId = "poll-title-6", OptionIds = [1] }, cts.Token));
+
+        var history = Assert.Single(_historyStore.Items);
+        Assert.True(history.IsDescriptionSent);
+    }
+
+    [Fact]
+    public async Task HandleAsync_UnknownPollId_DoesNotClaimOrSendDescription()
+    {
+        SeedCompletedPendingSecondAnswer(chatId: 506, artworkId: "art-6", titlePollId: "poll-title-7");
+        _catalog.AddItem("art-6", CreateDatasetItem("art-6"));
+
+        await _handler.HandleAsync(new PollAnswer { PollId = "unknown-poll", OptionIds = [1] }, CancellationToken.None);
+
+        Assert.Empty(_innerSender.SentTexts);
+        var history = Assert.Single(_historyStore.Items);
+        Assert.Null(history.TitleSelectedOptionId);
+        Assert.False(history.IsDescriptionSent);
+    }
+
     private void SeedCompletedPendingSecondAnswer(long chatId, string artworkId, string titlePollId)
     {
         _historyStore.AddOrUpdate(new SentHistory
