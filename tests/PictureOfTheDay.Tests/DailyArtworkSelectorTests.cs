@@ -284,6 +284,77 @@ public sealed class DailyArtworkSelectorTests
         Assert.Equal("4", plan.Artwork.Id);
     }
 
+    [Fact]
+    public void Constructor_NullArguments_ThrowArgumentNullException()
+    {
+        var catalog = new TestCatalog(CreateItems(1));
+        var planner = new TestSchedulePlanner();
+        var historyStore = new InMemorySentHistoryStore();
+
+        Assert.Throws<ArgumentNullException>(() => new DailyArtworkSelector(null!, planner, historyStore, _ => 0));
+        Assert.Throws<ArgumentNullException>(() => new DailyArtworkSelector(catalog, null!, historyStore, _ => 0));
+        Assert.Throws<ArgumentNullException>(() => new DailyArtworkSelector(catalog, planner, null!, _ => 0));
+        Assert.Throws<ArgumentNullException>(() => new DailyArtworkSelector(catalog, planner, historyStore, null!));
+    }
+
+    [Fact]
+    public async Task GetPlanForDateAsync_RegularDayWithItemPreMessage_IncludesItemPreMessage()
+    {
+        var item = new DatasetItem
+        {
+            Id = 7,
+            Author = "Автор 7",
+            Title = "Картина 7",
+            Period = "XIX век",
+            Description = "Описание",
+            File = "7.jpg",
+            PreMessage = new PreMessageContent { Text = "<i>Особый выпуск</i>" }
+        };
+        var catalog = new TestCatalog([item]);
+        var planner = new TestSchedulePlanner();
+        var historyStore = new InMemorySentHistoryStore();
+
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, _ => 0);
+        var plan = await selector.GetPlanForDateAsync(new DateOnly(2026, 12, 30), CancellationToken.None);
+
+        Assert.NotNull(plan);
+        Assert.Equal("7", plan.Artwork.Id);
+        Assert.Equal("<i>Особый выпуск</i>", plan.PreMessageText);
+    }
+
+    [Fact]
+    public async Task GetPlanForDateAsync_EvictsCachedDatesOlderThanRetentionWindow()
+    {
+        var items = CreateItems(1, 2, 3);
+        var catalog = new TestCatalog(items);
+        var planner = new TestSchedulePlanner();
+        var historyStore = new InMemorySentHistoryStore();
+
+        var randomCalls = 0;
+        using var selector = new DailyArtworkSelector(catalog, planner, historyStore, max =>
+        {
+            return Interlocked.Increment(ref randomCalls) % max;
+        });
+
+        var day1 = new DateOnly(2026, 12, 1);
+        var day9 = day1.AddDays(8); // Beyond 7-day retention cutoff -> evicts day1
+
+        await selector.GetPlanForDateAsync(day1, CancellationToken.None);
+        Assert.Equal(1, randomCalls);
+
+        // Still cached while within retention window
+        await selector.GetPlanForDateAsync(day1, CancellationToken.None);
+        Assert.Equal(1, randomCalls);
+
+        // Resolving a date > 7 days later evicts day1 from the in-memory cache
+        await selector.GetPlanForDateAsync(day9, CancellationToken.None);
+        Assert.Equal(2, randomCalls);
+
+        // Requesting day1 again now misses cache and re-resolves
+        await selector.GetPlanForDateAsync(day1, CancellationToken.None);
+        Assert.Equal(3, randomCalls);
+    }
+
     private static async Task MarkPhotoSentAsync(InMemorySentHistoryStore store, string artworkId, DateOnly date)
     {
         var key = new SentHistoryKey(artworkId, 123, date);

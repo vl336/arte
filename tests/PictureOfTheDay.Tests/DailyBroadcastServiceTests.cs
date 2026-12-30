@@ -277,6 +277,146 @@ public sealed class DailyBroadcastServiceTests
         Assert.All(_sender.SentEvents, e => Assert.Contains(":7001", e));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("9:00")]
+    [InlineData("25:00")]
+    [InlineData("10:60")]
+    [InlineData("not-a-time")]
+    public void Constructor_InvalidPublishTime_ThrowsInvalidOperationException(string invalidTime)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => CreateService(invalidTime));
+        Assert.Contains("Schedule:PublishTime", ex.Message);
+    }
+
+    [Fact]
+    public async Task ProcessTickAsync_NoArtworkForToday_DoesNotDeliverAnything()
+    {
+        await SeedSubscriberAsync(chatId: 8001, isActive: true);
+        _timeProvider.Advance(TimeSpan.FromMinutes(10)); // 10:05 UTC >= 10:00 UTC
+
+        var service = CreateService("10:00");
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        Assert.Empty(_sender.SentEvents);
+    }
+
+    [Fact]
+    public async Task ProcessTickAsync_TransientFailureAndTimeoutForOneSubscriber_ContinuesToRemainingSubscribers()
+    {
+        await SeedSubscriberAsync(chatId: 8101, isActive: true);
+        await SeedSubscriberAsync(chatId: 8102, isActive: true);
+        await SeedSubscriberAsync(chatId: 8103, isActive: true);
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
+
+        _sender.ExceptionByChatId[8101] = new InvalidOperationException("Temporary error");
+        _sender.ExceptionByChatId[8102] = new TaskCanceledException("HttpClient timeout");
+        _timeProvider.Advance(TimeSpan.FromMinutes(10));
+
+        var service = CreateService("10:00");
+        await service.ProcessTickAsync(CancellationToken.None);
+
+        // Subscriber 8103 still receives all 3 messages; 8101 and 8102 remain active for retry.
+        Assert.Equal(3, _sender.SentEvents.Count);
+        Assert.All(_sender.SentEvents, e => Assert.Contains(":8103", e));
+        Assert.True(_subscriberStore.Subscribers[8101].IsActive);
+        Assert.True(_subscriberStore.Subscribers[8102].IsActive);
+    }
+
+    [Fact]
+    public async Task ProcessTickAsync_WhenCancelledDuringDeliveryLoop_StopsAndRethrows()
+    {
+        await SeedSubscriberAsync(chatId: 8201, isActive: true);
+        await SeedSubscriberAsync(chatId: 8202, isActive: true);
+        _catalog.Add(new DateOnly(2026, 12, 2), CreateArtwork("art-1"));
+
+        using var cts = new CancellationTokenSource();
+        _sender.OnBeforeSend = chatId =>
+        {
+            if (chatId == 8201)
+            {
+                cts.Cancel();
+                cts.Token.ThrowIfCancellationRequested();
+            }
+        };
+
+        _timeProvider.Advance(TimeSpan.FromMinutes(10));
+        var service = CreateService("10:00");
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => service.ProcessTickAsync(cts.Token));
+        Assert.Empty(_sender.SentEvents);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_RunsInitialAndPeriodicTicksAndSurvivesUnhandledTickException()
+    {
+        await SeedSubscriberAsync(chatId: 8301, isActive: true);
+        var today = new DateOnly(2026, 12, 2);
+        _catalog.Add(today, CreateArtwork("art-periodic"));
+
+        // Start at 10:00 UTC so the initial tick is at or after target time.
+        _timeProvider.Advance(TimeSpan.FromMinutes(5));
+
+        var firstTickAttempted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondTickDelivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var selectorCalls = 0;
+
+        var flakySelector = new DelegatingArtworkSelector((date, ct) =>
+        {
+            var call = Interlocked.Increment(ref selectorCalls);
+            if (call == 1)
+            {
+                firstTickAttempted.TrySetResult();
+                throw new InvalidOperationException("Transient DB error on first tick");
+            }
+
+            return _schedulePlanner.GetPlanForDateAsync(date, ct);
+        });
+
+        _sender.OnAfterSend = () =>
+        {
+            if (_sender.SentEvents.Count == 3)
+            {
+                secondTickDelivered.TrySetResult();
+            }
+        };
+
+        var options = Microsoft.Extensions.Options.Options.Create(new ScheduleOptions
+        {
+            PublishTime = "10:00",
+            CheckInterval = TimeSpan.FromMinutes(5)
+        });
+        var deliveryService = new ArtworkDeliveryService(_sentHistoryStore, _catalog, _sender, _timeProvider);
+        var service = new DailyBroadcastService(
+            _subscriberStore,
+            flakySelector,
+            deliveryService,
+            _timeProvider,
+            options,
+            NullLogger<DailyBroadcastService>.Instance);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await service.StartAsync(cts.Token);
+        await firstTickAttempted.Task.WaitAsync(cts.Token);
+
+        // Give PeriodicTimer a moment to register on FakeTimeProvider, then advance one interval.
+        await Task.Delay(50, cts.Token);
+        _timeProvider.Advance(TimeSpan.FromMinutes(5));
+
+        await secondTickDelivered.Task.WaitAsync(cts.Token);
+        await service.StopAsync(CancellationToken.None);
+
+        Assert.Equal(3, _sender.SentEvents.Count);
+        Assert.True(selectorCalls >= 2);
+    }
+
+    private sealed class DelegatingArtworkSelector(
+        Func<DateOnly, CancellationToken, Task<DailyArtworkPlan?>> func) : IDailyArtworkSelector
+    {
+        public Task<DailyArtworkPlan?> GetPlanForDateAsync(DateOnly date, CancellationToken cancellationToken) =>
+            func(date, cancellationToken);
+    }
+
     private async Task SeedSubscriberAsync(long chatId, bool isActive)
     {
         await _subscriberStore.SubscribeAsync(chatId, _timeProvider.GetUtcNow(), CancellationToken.None);
@@ -342,12 +482,16 @@ public sealed class DailyBroadcastServiceTests
         private int _callCounter;
         public List<string> SentEvents { get; } = [];
         public HashSet<long> BlockedChatIds { get; } = [];
+        public Dictionary<long, Exception> ExceptionByChatId { get; } = [];
+        public Action<long>? OnBeforeSend { get; set; }
+        public Action? OnAfterSend { get; set; }
         public int? FailOnCallNumber { get; set; }
 
         public Task SendPhotoAsync(long chatId, string imagePath, CancellationToken cancellationToken)
         {
             CheckFailures(chatId);
             SentEvents.Add($"photo:{chatId}");
+            OnAfterSend?.Invoke();
             return Task.CompletedTask;
         }
 
@@ -357,6 +501,7 @@ public sealed class DailyBroadcastServiceTests
             CheckFailures(chatId);
             SentEvents.Add($"poll:{chatId}:{quiz.Question}");
             _pollCounter++;
+            OnAfterSend?.Invoke();
             return Task.FromResult($"poll-{chatId}-{_pollCounter}");
         }
 
@@ -368,12 +513,19 @@ public sealed class DailyBroadcastServiceTests
         {
             CheckFailures(chatId);
             SentEvents.Add($"text:{chatId}:{parseMode}:{text}");
+            OnAfterSend?.Invoke();
             return Task.CompletedTask;
         }
 
         private void CheckFailures(long chatId)
         {
+            OnBeforeSend?.Invoke(chatId);
             _callCounter++;
+            if (ExceptionByChatId.TryGetValue(chatId, out var specific))
+            {
+                throw specific;
+            }
+
             if (BlockedChatIds.Contains(chatId))
             {
                 throw new BotBlockedByUserException(chatId, new InvalidOperationException("Forbidden"));

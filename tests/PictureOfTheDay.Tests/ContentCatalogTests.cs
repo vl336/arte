@@ -868,4 +868,27 @@ public sealed class ContentCatalogTests : IDisposable
         var formattedInvalidUrl = ArtworkDescriptionFormatter.Format(invalidUrlItem);
         Assert.DoesNotContain("<a href=", formattedInvalidUrl);
     }
+
+    [Fact]
+    public void ContentOptions_GetEffectiveDatasets_ReturnsConfiguredOrFallsBackToDatasetDirectory()
+    {
+        var defaultOptions = new ContentOptions { DatasetDirectory = "/custom/paintings" };
+        var fallback = defaultOptions.GetEffectiveDatasets();
+        Assert.Single(fallback);
+        Assert.Equal("/custom/paintings", fallback[DatasetNames.Paintings]);
+
+        var configuredOptions = new ContentOptions
+        {
+            DatasetDirectory = "/ignored",
+            Datasets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["paintings"] = "/ds/paintings",
+                ["theme"] = "/ds/theme"
+            }
+        };
+        var configured = configuredOptions.GetEffectiveDatasets();
+        Assert.Equal(2, configured.Count);
+        Assert.Equal("/ds/paintings", configured["paintings"]);
+        Assert.Equal("/ds/theme", configured["theme"]);
+    }
 }
